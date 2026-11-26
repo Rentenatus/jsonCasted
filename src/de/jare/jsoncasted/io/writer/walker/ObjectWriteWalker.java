@@ -199,7 +199,8 @@ public class ObjectWriteWalker {
                 // Owned-Objekte erhalten KEINE _woodObjectId, der PREFIXED Level schreibt den Praefix am Start
                 if (woodIdPrefix < 0) {
                     boolean isOwnedFieldContext = parentField != null && parentField.getKind().isOwned();
-                    if (!isOwnedFieldContext) {
+                    if (!isOwnedFieldContext
+                            && objectGetter.getDefinitionsContext().getWoodIdLevel() != JsonWoodIdLevel.INLINE) {
                         DefinitionsContextObjectRecord record = objectGetter.getDefinitionsContext().getRecord(ob);
                         if (record != null) {
                             long localId = record.getLocalId();
@@ -273,7 +274,7 @@ public class ObjectWriteWalker {
      * @return true if the value is a shared list that must be written
      */
     private boolean isSharedListValue(JsonField field, Object attr) {
-        return field != null && field.isSameCollection() && attr instanceof List
+        return field != null && field.isSameCollection() && DefinitionsContext.isListOrArrayValue(attr)
                 && objectGetter.getDefinitionsContext().isSharedList(attr);
     }
 
@@ -407,6 +408,9 @@ public class ObjectWriteWalker {
         if (attr == null) {
             return false;
         }
+        if (objectGetter.getDefinitionsContext().getWoodIdLevel() == JsonWoodIdLevel.INLINE) {
+            return false; // INLINE writes every object inline/cloned, never as a link
+        }
         DefinitionsContextObjectRecord record = objectGetter.getDefinitionsContext().getRecord(attr);
         return record != null && record.isAssigned();
     }
@@ -472,11 +476,13 @@ public class ObjectWriteWalker {
      */
     private boolean writeListAsSharedReference(Object attr, JsonField jField, WriteNodePath iString) {
         if (strategy instanceof DefinitionalStrategy || jField == null
-                || !(jField.isSameCollection() || jField.isEqualsCollection()) || !(attr instanceof List)) {
+                || !(jField.isSameCollection() || jField.isEqualsCollection())
+                || !DefinitionsContext.isListOrArrayValue(attr)) {
             return false;
         }
-        if (objectGetter.getDefinitionsContext().getWoodIdLevel() == JsonWoodIdLevel.NEVER) {
-            return false; // the level forbids the wood id notation, the policy flags are ignored
+        if (objectGetter.getDefinitionsContext().getWoodIdLevel() == JsonWoodIdLevel.NEVER
+                || objectGetter.getDefinitionsContext().getWoodIdLevel() == JsonWoodIdLevel.INLINE) {
+            return false; // these levels forbid the wood id notation, the policy flags are ignored
         }
         if (jField.getKind() != null && jField.getKind().isOwned()) {
             return false; // owned fields stay inline, mirroring the object sharing behavior

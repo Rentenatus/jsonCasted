@@ -27,6 +27,27 @@ public class PostJsonConnection {
     final Object monitor = new Object();
 
     public void createHttpURLConnection(String url, int timeoutDelay) throws MalformedURLException, ProtocolException, IOException {
+        createHttpURLConnection(url, timeoutDelay, "POST", true);
+    }
+
+    public void createHttpURLConnection(String url, int timeoutDelay, java.util.Map<String, String> headers) throws MalformedURLException, ProtocolException, IOException {
+        createHttpURLConnection(url, timeoutDelay, "POST", true, headers);
+    }
+
+    /**
+     * Creates the HTTP connection with an explicit method (POST | GET | ...).
+     *
+     * @param doOutput whether the connection allows a request body (POST) - GET connections read only
+     */
+    public void createHttpURLConnection(String url, int timeoutDelay, String method, boolean doOutput) throws MalformedURLException, ProtocolException, IOException {
+        createHttpURLConnection(url, timeoutDelay, method, doOutput, null);
+    }
+
+    /**
+     * Creates the HTTP connection with explicit method, body flag and extra headers
+     * (e.g. Authorization: Bearer ... for hosted providers).
+     */
+    public void createHttpURLConnection(String url, int timeoutDelay, String method, boolean doOutput, java.util.Map<String, String> headers) throws MalformedURLException, ProtocolException, IOException {
         synchronized (monitor) {
             if (connection != null) {
                 throw new IllegalStateException("Connection allredy exists.");
@@ -34,12 +55,19 @@ public class PostJsonConnection {
             connection = (HttpURLConnection) new URL(url).openConnection();
             // Setzen des Timeouts
             connection.setReadTimeout(timeoutDelay);
-            // Setzen der Methode auf POST
-            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(timeoutDelay);
+            // Setzen der Methode
+            connection.setRequestMethod(method);
             // Setzen des Inhaltstyps auf JSON
             connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Accept", "application/json");
+            if (headers != null) {
+                for (java.util.Map.Entry<String, String> h : headers.entrySet()) {
+                    connection.setRequestProperty(h.getKey(), h.getValue());
+                }
+            }
             // Aktivieren Sie das Schreiben auf die Verbindung
-            connection.setDoOutput(true);
+            connection.setDoOutput(doOutput);
         }
     }
 
@@ -52,6 +80,22 @@ public class PostJsonConnection {
     }
 
     public String read() throws IOException {
+        // bei non-2xx den Error-Body lesen, damit der Aufrufer die API-Fehlermeldung sieht
+        int code;
+        synchronized (monitor) {
+            code = connection.getResponseCode();
+        }
+        if (code >= 400) {
+            InputStream err;
+            synchronized (monitor) {
+                err = connection.getErrorStream();
+            }
+            if (err != null) {
+                String body = new String(err.readAllBytes(), StandardCharsets.UTF_8);
+                throw new IOException("HTTP " + code + ": " + body);
+            }
+            throw new IOException("HTTP " + code);
+        }
         StringBuilder answer = null;
         String line;
         // Erstellen Sie einen Eingabestream, um die Antwort von der Verbindung zu lesen

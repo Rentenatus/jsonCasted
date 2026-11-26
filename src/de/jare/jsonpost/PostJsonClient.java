@@ -49,6 +49,15 @@ public class PostJsonClient {
     }
 
     /**
+     * Like {@link #post(Object, String, int, JsonItemDefinition, JsonClass, JsonClass)}, but
+     * with extra HTTP headers (e.g. {@code Authorization: Bearer <key>} for hosted providers).
+     */
+    public Object post(Object request, String url, int timeoutDelay, JsonItemDefinition definition, final JsonClass writeClass, final JsonClass readClass, java.util.Map<String, String> headers) throws JsonBuildException, IOException {
+        String answer = post(request, url, timeoutDelay, definition, writeClass, headers);
+        return buildObject(answer, definition, readClass);
+    }
+
+    /**
      * Posts a JSON request to the specified URL and returns the raw JSON response as a string.
      *
      * @param request The request object to be serialized and sent.
@@ -61,6 +70,14 @@ public class PostJsonClient {
      * @throws IOException
      */
     public String post(Object request, String url, int timeoutDelay, JsonItemDefinition definition, final JsonClass writeClass) throws JsonBuildException, IOException {
+        return post(request, url, timeoutDelay, definition, writeClass, (java.util.Map<String, String>) null);
+    }
+
+    /**
+     * Like {@link #post(Object, String, int, JsonItemDefinition, JsonClass)}, but with extra
+     * HTTP headers on the connection.
+     */
+    public String post(Object request, String url, int timeoutDelay, JsonItemDefinition definition, final JsonClass writeClass, java.util.Map<String, String> headers) throws JsonBuildException, IOException {
         String post = "{}";
         boolean hasWrite = request != null && writeClass != null;
         if (hasWrite) try {
@@ -74,7 +91,7 @@ public class PostJsonClient {
         // Erstellen Sie eine HTTP-Verbindung zu der URL
         final PostJsonConnection connectionGuard = new PostJsonConnection();
         try {
-            connectionGuard.createHttpURLConnection(url, timeoutDelay);
+            connectionGuard.createHttpURLConnection(url, timeoutDelay, headers);
             if (hasWrite) {
                 connectionGuard.write(post);
                 answer = connectionGuard.read();
@@ -90,6 +107,89 @@ public class PostJsonClient {
             connectionGuard.disconnect();
         }
         return answer;
+    }
+
+    /**
+     * Chat-style typed post: serializes a {@link de.jare.jsonpost.item.PostChatRequest} with
+     * the {@link de.jare.jsonpost.def.JsonPostDefinition} and parses the answer into a
+     * {@link de.jare.jsonpost.item.PostChatResponse} - the definition-driven path for
+     * message-based APIs (ollama /api/chat, hosted chat completions).
+     *
+     * @param request the chat request bean
+     * @param url the URL to post to
+     * @param timeoutDelay read/connect timeout in ms
+     * @return the parsed chat response
+     * @throws JsonBuildException on serialization errors
+     * @throws IOException on transport errors
+     */
+    public de.jare.jsonpost.item.PostChatResponse postChat(de.jare.jsonpost.item.PostChatRequest request, String url, int timeoutDelay) throws JsonBuildException, IOException {
+
+        de.jare.jsonpost.def.JsonPostDefinition def = de.jare.jsonpost.def.JsonPostDefinition.INSTANCE;
+        return (de.jare.jsonpost.item.PostChatResponse) post(request, url, timeoutDelay, def,
+                def.getChatRequestRoot(), def.getChatResponseRoot());
+    }
+
+    /**
+     * Like {@link #postChat(de.jare.jsonpost.item.PostChatRequest, String, int)}, but with
+     * extra HTTP headers - e.g. {@code Authorization: Bearer <apiKey>} for hosted providers.
+     */
+    public de.jare.jsonpost.item.PostChatResponse postChat(de.jare.jsonpost.item.PostChatRequest request, String url, int timeoutDelay, java.util.Map<String, String> headers) throws JsonBuildException, IOException {
+
+        de.jare.jsonpost.def.JsonPostDefinition def = de.jare.jsonpost.def.JsonPostDefinition.INSTANCE;
+        return (de.jare.jsonpost.item.PostChatResponse) post(request, url, timeoutDelay, def,
+                def.getChatRequestRoot(), def.getChatResponseRoot(), headers);
+    }
+
+    /**
+     * Posts a raw JSON string to the specified URL and returns the raw response string -
+     * the lightweight variant for APIs that do not need a JsonItemDefinition (e.g. a local
+     * ollama {@code /api/generate} call).
+     *
+     * @param body the raw JSON request body
+     * @param url the URL to post to
+     * @param timeoutDelay read/connect timeout in ms
+     * @return the raw response body
+     * @throws IOException on transport errors or non-2xx responses
+     */
+    public String postRaw(String body, String url, int timeoutDelay) throws IOException {
+
+        final PostJsonConnection connectionGuard = new PostJsonConnection();
+        try {
+            connectionGuard.createHttpURLConnection(url, timeoutDelay);
+            connectionGuard.write(body);
+            return connectionGuard.read();
+        } finally {
+            connectionGuard.disconnect();
+        }
+    }
+
+    /**
+     * Sends a GET request and returns the raw response string - e.g. for health probes
+     * like ollama's {@code /api/tags}.
+     *
+     * @param url the URL to query
+     * @param timeoutDelay read/connect timeout in ms
+     * @return the raw response body
+     * @throws IOException on transport errors or non-2xx responses
+     */
+    public String getRaw(String url, int timeoutDelay) throws IOException {
+
+        return getRaw(url, timeoutDelay, null);
+    }
+
+    /**
+     * Like {@link #getRaw(String, int)}, but with extra HTTP headers (e.g. Authorization
+     * for authenticated GET endpoints).
+     */
+    public String getRaw(String url, int timeoutDelay, java.util.Map<String, String> headers) throws IOException {
+
+        final PostJsonConnection connectionGuard = new PostJsonConnection();
+        try {
+            connectionGuard.createHttpURLConnection(url, timeoutDelay, "GET", false, headers);
+            return connectionGuard.read();
+        } finally {
+            connectionGuard.disconnect();
+        }
     }
 
     /**
