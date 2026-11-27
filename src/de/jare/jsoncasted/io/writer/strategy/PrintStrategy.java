@@ -27,6 +27,13 @@ public class PrintStrategy implements WriteStrategy {
     private final PrintWriter out;
 
     /**
+     * Recursion guard: max object-nesting depth. start increments, end decrements; exceeding max or negative fails fast
+     * (unchecked, WriteStrategy declares no checked exceptions).
+     */
+    public static final int MAX_OBJECT_DEPTH = 512;
+    private final java.util.concurrent.atomic.AtomicInteger objectDepth = new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
      * Constructs an ObjectWriter instance with default indentation.
      *
      * @param out
@@ -81,6 +88,12 @@ public class PrintStrategy implements WriteStrategy {
 
     @Override
     public void writeStartObject(JsonClass jClass, Object ob, JsonField parentField, Object parent, boolean needsCast, boolean needsClassDef, long woodIdPrefix, WriteNodePath intentPath) {
+
+        int d = objectDepth.incrementAndGet();
+        if (d > MAX_OBJECT_DEPTH) {
+            objectDepth.set(MAX_OBJECT_DEPTH);
+            throw new IllegalStateException("PrintStrategy guard: object nesting depth > " + MAX_OBJECT_DEPTH + " - cyclic structure?");
+        }
         if (jClass != null && needsCast) {
             writeCast(jClass, ob, intentPath);
         }
@@ -121,6 +134,12 @@ public class PrintStrategy implements WriteStrategy {
 
     @Override
     public void writeEndObject(final JsonClass jClass, final Object ob, boolean isFollowing, boolean hasFieldKeys, WriteNodePath intentPath) {
+
+        int d = objectDepth.decrementAndGet();
+        if (d < 0) {
+            objectDepth.set(0);
+            throw new IllegalStateException("PrintStrategy guard: unbalanced writeEndObject (depth negative)");
+        }
         if (isFollowing) {
             out.println();
         }
