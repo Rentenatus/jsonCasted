@@ -30,6 +30,38 @@ import java.util.logging.Logger;
 public class JsonNodeWriter {
 
     /**
+     * Fail-fast size guard: max output bytes before the writer aborts with IOException instead of growing the heap to
+     * OOM (huge or cyclic JsonNode structures).
+     */
+    public static final long MAX_OUTPUT_BYTES = Long.getLong("jsoncasted.maxOutputBytes", 64L * 1024 * 1024);
+
+    /**
+     * Wraps a stream and counts bytes; throws when {@link #MAX_OUTPUT_BYTES} is exceeded.
+     */
+    private static OutputStream bounded(final OutputStream out) {
+        return new java.io.FilterOutputStream(out) {
+            private long count;
+
+            @Override
+            public void write(int b) throws IOException {
+                if (++count > MAX_OUTPUT_BYTES) {
+                    throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes");
+                }
+                out.write(b);
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) throws IOException {
+                count += len;
+                if (count > MAX_OUTPUT_BYTES) {
+                    throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes");
+                }
+                out.write(b, off, len);
+            }
+        };
+    }
+
+    /**
      * Serializes a JsonNode to a JSON string using the specified character encoding.
      *
      * @param node The JsonNode to serialize.
@@ -87,10 +119,14 @@ public class JsonNodeWriter {
      * @throws JsonParseException If parsing fails during serialization.
      */
     public static void write(JsonNode node, OutputStream out) throws IOException, JsonParseException {
+        out = bounded(out);
         PrintWriter prn = new PrintWriter(out);
         PrintStrategy strategy = new PrintStrategy(prn);
         new NodeWriteWalker(strategy, "", JsonDebugLevel.SIMPLE).writeRoot(node);
         prn.flush();
+        if (prn.checkError()) {
+            throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes (or stream error)");
+        }
 
     }
 
@@ -105,10 +141,14 @@ public class JsonNodeWriter {
      * @throws JsonParseException If parsing fails during serialization.
      */
     public static void write(JsonNode node, OutputStream out, JsonDebugLevel debugLevel) throws IOException, JsonWriteException, JsonParseException {
+        out = bounded(out);
         PrintWriter prn = new PrintWriter(out);
         PrintStrategy strategy = new PrintStrategy(prn);
         new NodeWriteWalker(strategy, "", debugLevel).writeRoot(node);
         prn.flush();
+        if (prn.checkError()) {
+            throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes (or stream error)");
+        }
     }
 
     /**

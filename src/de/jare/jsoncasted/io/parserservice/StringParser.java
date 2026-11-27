@@ -49,6 +49,8 @@ public class StringParser {
                 escape = false;
                 if (c == 'u') {
                     sb.append((char) Integer.parseInt(psr.next(4), 16));
+                } else if (c == '\\') {
+                    sb.append('\\');   // \\ unescapes to a single backslash (was: kept both -> doubling on every save)
                 } else if (c == 'r') {
                     sb.append('\r');
                 } else if (c == 'f') {
