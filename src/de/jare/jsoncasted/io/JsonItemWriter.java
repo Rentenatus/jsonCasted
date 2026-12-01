@@ -70,13 +70,22 @@ public class JsonItemWriter {
      * @throws JsonWriteException
      */
     public static void write(JsonItem ob, File file) throws JsonParseException, IOException, JsonWriteException {
-        FileOutputStream out;
         try {
-            out = new FileOutputStream(file);
-            write(ob, out);
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonItemWriter.class.getName()).log(Level.SEVERE, "Failed to create output file for JSON writing", ex);
+            AtomicFileWrite.write(file.toPath(), out -> {
+                try {
+                    write(ob, out);
+                } catch (JsonWriteException | JsonParseException e) {
+                    throw new IOException(e);
+                }
+            });
+        } catch (IOException e) {
+            if (e.getCause() instanceof JsonWriteException jwe) {
+                throw jwe;
+            }
+            if (e.getCause() instanceof JsonParseException jpe) {
+                throw jpe;
+            }
+            throw e;
         }
     }
 
@@ -90,10 +99,14 @@ public class JsonItemWriter {
      * @throws JsonParseException If parsing fails during serialization.
      */
     public static void write(JsonItem ob, OutputStream out) throws IOException, JsonWriteException, JsonParseException {
-        final PrintWriter prn = new PrintWriter(out);
+        final PrintWriter prn = new PrintWriter(AtomicFileWrite.bounded(out));
         final PrintStrategy strategy = new PrintStrategy(prn);
         new ItemWriteWalker(strategy, "").writeRoot(ob);
         prn.flush();
+        if (prn.checkError()) {
+            throw new IOException("JsonItemWriter guard: output exceeds " + AtomicFileWrite.maxOutputBytes()
+                    + " bytes (or stream error)");
+        }
     }
 
 }

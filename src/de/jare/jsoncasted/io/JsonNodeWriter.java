@@ -33,32 +33,14 @@ public class JsonNodeWriter {
      * Fail-fast size guard: max output bytes before the writer aborts with IOException instead of growing the heap to
      * OOM (huge or cyclic JsonNode structures).
      */
-    public static final long MAX_OUTPUT_BYTES = Long.getLong("jsoncasted.maxOutputBytes", 64L * 1024 * 1024);
+    public static final long MAX_OUTPUT_BYTES = AtomicFileWrite.maxOutputBytes();
 
     /**
      * Wraps a stream and counts bytes; throws when {@link #MAX_OUTPUT_BYTES} is exceeded.
+     * The guard itself lives in {@link AtomicFileWrite#bounded(OutputStream)} - one knob for all writers.
      */
     private static OutputStream bounded(final OutputStream out) {
-        return new java.io.FilterOutputStream(out) {
-            private long count;
-
-            @Override
-            public void write(int b) throws IOException {
-                if (++count > MAX_OUTPUT_BYTES) {
-                    throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes");
-                }
-                out.write(b);
-            }
-
-            @Override
-            public void write(byte[] b, int off, int len) throws IOException {
-                count += len;
-                if (count > MAX_OUTPUT_BYTES) {
-                    throw new IOException("JsonNodeWriter guard: output exceeds " + MAX_OUTPUT_BYTES + " bytes");
-                }
-                out.write(b, off, len);
-            }
-        };
+        return AtomicFileWrite.bounded(out);
     }
 
     /**

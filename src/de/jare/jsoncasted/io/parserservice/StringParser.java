@@ -61,6 +61,8 @@ public class StringParser {
                     sb.append('\n');
                 } else if (c == 'b') {
                     sb.append('\b');
+                } else if (c == '"' || c == '\'' || c == '/') {
+                    sb.append(c);   // \" \' \/ unescape to the plain char (was: backslash kept -> doubling on every save)
                 } else {
                     sb.append('\\').append(c);
                 }
