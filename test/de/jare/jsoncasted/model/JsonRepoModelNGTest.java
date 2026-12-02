@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.model;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
@@ -32,9 +33,9 @@ public class JsonRepoModelNGTest {
         model.addBasicModel();
         final JsonClass repo = model.getOrCreateRepo();
 
-        final JsonAnnotation ann = repo.getAnnotation("allowedTypeKeys");
+        final JsonAnnotation ann = repo.getAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
         assertNotNull(ann, "the repo class must declare allowedTypeKeys (repositories-konzept.md)");
-        assertEquals(ann.getName(), "allowedTypeKeys");
+        assertEquals(ann.getName(), JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
     }
 
     /**
@@ -50,7 +51,7 @@ public class JsonRepoModelNGTest {
         final JsonModelDescriptor descriptor = new JsonModelDescriptor("repoDescTest");
         final JsonTypeDescriptor head = repo.describeHead(descriptor);
 
-        assertTrue(head.getAnnotations().stream().anyMatch(a -> "allowedTypeKeys".equals(a.getName())),
+        assertTrue(head.getAnnotations().stream().anyMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
                 "describeHead must carry allowedTypeKeys into the descriptor: " + head.getAnnotations());
     }
 
@@ -66,7 +67,7 @@ public class JsonRepoModelNGTest {
 
         assertSame(model.getOrCreateRepo(), repo, "one repo class, created once");
         assertNotNull(repo.getField("contents"), "contents field exists");
-        assertEquals(repo.getField("contents").getjType().getcName(), "Object",
+        assertEquals(repo.getField("contents").getjType().getcName(), JsonTerms.ROOT_OBJECT_TYPE,
                 "contents stays a list of the root Object interface");
     }
 }

@@ -83,4 +83,18 @@ public class JsonTerms {
      * Used in JSON: {@code "fileName": "path/to/model.json"}</p>
      */
     public static final String TERM_FILE_NAME = "fileName";
+
+    /**
+     * Annotation name (without the {@code @} prefix) of the repository restriction (repositories-konzept.md):
+     * the allowed concrete type keys of an object's root-Object collection fields, e.g. on a JsonRepo instance.
+     * <p>
+     * Used in JSON: {@code "@allowedTypeKeys": ["Calculator22", "Calculator42"]}</p>
+     */
+    public static final String TERM_ANNOTATION_ALLOWED_TYPE_KEYS = "allowedTypeKeys";
+
+    /**
+     * Type name of the root Object interface - the element type of unrestricted (polymorphic) collection fields
+     * such as JsonRepo.contents.
+     */
+    public static final String ROOT_OBJECT_TYPE = "Object";
 }

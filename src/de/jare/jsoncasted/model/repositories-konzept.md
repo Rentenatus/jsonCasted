@@ -55,11 +55,28 @@ Die Modellierung traegt die Einschaenkung in der Instanz:
 
 ## Anwendbarkeitsregel
 
-Die Objekt-Level-Annotation wirkt auf die Array-Felder des annotierten Objekts,
-deren **Elementtyp das Root-Interface `Object`** ist - bei `JsonRepo` also auf
-`contents`, nicht auf `subRepos` (Elementtyp `JsonRepo`, konkrete Klasse).
-Damit bleibt die Regel generisch: jedes polymorphe Root-Object-Feld ist
-einschraenkbar, jedes typisierte Feld nicht.
+Zwei Formen, **Feld-Level schlaegt Objekt-Level**:
+
+1. **Feld-Level** (Composite-Key, Ziel direkt am Feldknoten verankert) - gilt fuer genau dieses Array-Feld,
+   unabhaengig vom Elementtyp:
+
+   ```json
+   { "_class": "JsonRepo", "repoName": "calcs",
+     "@allowedTypeKeys:contents": ["Calculator22", "Calculator42"],
+     "contents": [ ... ] }
+   ```
+
+2. **Objekt-Level** - wirkt auf die Array-Felder des annotierten Objekts, deren **Elementtyp das Root-Interface
+   `Object`** ist - bei `JsonRepo` also auf `contents`, nicht auf `subRepos` (Elementtyp `JsonRepo`):
+
+   ```json
+   { "_class": "JsonRepo", "repoName": "calcs",
+     "@allowedTypeKeys": ["Calculator22", "Calculator42"],
+     "contents": [ ... ] }
+   ```
+
+Eine Annotation kann **nie Array-Element** sein: JSON-Arrays enthalten nur Werte (keine Key-Value-Paare), und
+`@`-Kinder eines Property-Knotens sind laut Annotationskonzept (Entscheidung 6) keine Collection-Elemente.
 
 ## jce: die Annotation als Edit-Information (Hard-Parse-Modus)
 
@@ -108,10 +125,12 @@ Schritt 0).
 
 - jsonCasted (2e77506): `repo.addAnnotation("allowedTypeKeys")` in
   `JsonRepoModel.getOrCreateRepo()`; `JsonRepoModelNGTest` 3/3, jc-Suite 217/217.
-- jsonCasted_edit (65ef223): `AnnotationKeys.ALLOWED_TYPE_KEYS` / `ROOT_OBJECT_TYPE`,
-  `EditNodeObject.getAnnotationValues`, `EditNodeProperty.getAllowedTypeKeys`
-  (abgeleitet; nur Array-Felder mit Elementtyp `Object`, nur bei aufgeloestem
+- jsonCasted_edit (65ef223, Feld-Level-Ergaenzung folgt): `AnnotationKeys.ALLOWED_TYPE_KEYS` /
+  `ROOT_OBJECT_TYPE` (Aliase auf `JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS` / `JsonTerms.ROOT_OBJECT_TYPE`),
+  `EditNodeAnnotation.getValues`, `EditNodeObject.getAnnotationValues`,
+  `EditNodeProperty.getAllowedTypeKeys` (abgeleitet; Feld-Level `@allowedTypeKeys:<feld>` schlaegt
+  Objekt-Level; Objekt-Level nur fuer Array-Felder mit Elementtyp `Object`; nur bei aufgeloestem
   Feld = Hard-Parse; `EditNodePropertyArr` erbt das Verhalten), Advisor-Filter in
   `HardEditAdvisor`, `AllowedTypeKeysValidator` (Code `model.allowedTypeKeys`) im
-  `CoreEditValidatorContributor` registriert; `AllowedTypeKeysNGTest` 7/7,
-  jce-Suite 238/238.
+  `CoreEditValidatorContributor` registriert; `AllowedTypeKeysNGTest` 9/9,
+  jce-Suite 240/240.
