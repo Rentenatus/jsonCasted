@@ -9,7 +9,6 @@ package de.jare.jsoncasted.model;
 import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
-import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonClass;
 import static org.testng.Assert.*;
 import org.testng.annotations.Test;
@@ -24,55 +23,25 @@ import org.testng.annotations.Test;
 public class JsonRepoModelNGTest {
 
     /**
-     * The repo class declares {@code allowedTypeKeys} as an object level annotation (without the {@code @} prefix
-     * in the model, the JSON key carries it).
+     * The repo class itself declares NO annotation - only the contents field does (field level form
+     * {@code "@allowedTypeKeys:contents"}). A bare object level {@code "@allowedTypeKeys"} on a repo instance
+     * therefore stays undeclared (WARNING in the editor).
      */
     @Test
-    public void repoClassDeclaresAllowedTypeKeysAnnotation() {
+    public void repoClassDeclaresNoAnnotationItself() {
         final JsonRepoModel model = new JsonRepoModel("repoAnnTest");
         model.addBasicModel();
         final JsonClass repo = model.getOrCreateRepo();
 
-        final JsonAnnotation ann = repo.getAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
-        assertNotNull(ann, "the repo class must declare allowedTypeKeys (repositories-konzept.md)");
-        assertEquals(ann.getName(), JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
+        assertNull(repo.getAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS),
+                "the repo class must NOT declare allowedTypeKeys - only the contents field does");
+        assertTrue(repo.getAnnotations().stream()
+                        .noneMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
+                "no object level allowedTypeKeys on the repo class: " + repo.getAnnotations());
     }
 
     /**
-     * The declaration flows into the type descriptor (describeHead), so the editor knows the annotation is
-     * declared - no WARNING for repo instances carrying it.
-     */
-    @Test
-    public void allowedTypeKeysFlowsIntoTypeDescriptor() {
-        final JsonRepoModel model = new JsonRepoModel("repoDescTest");
-        model.addBasicModel();
-        final JsonClass repo = model.getOrCreateRepo();
-
-        final JsonModelDescriptor descriptor = new JsonModelDescriptor("repoDescTest");
-        final JsonTypeDescriptor head = repo.describeHead(descriptor);
-
-        assertTrue(head.getAnnotations().stream().anyMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
-                "describeHead must carry allowedTypeKeys into the descriptor: " + head.getAnnotations());
-    }
-
-    /**
-     * The repo class itself stays unrestricted: no restriction state on the class, only the annotation
-     * declaration; contents stays a plain list of the root Object interface.
-     */
-    @Test
-    public void repoClassStaysASingleUnrestrictedClass() {
-        final JsonRepoModel model = new JsonRepoModel("repoPlainTest");
-        model.addBasicModel();
-        final JsonClass repo = model.getOrCreateRepo();
-
-        assertSame(model.getOrCreateRepo(), repo, "one repo class, created once");
-        assertNotNull(repo.getField("contents"), "contents field exists");
-        assertEquals(repo.getField("contents").getjType().getcName(), JsonTerms.ROOT_OBJECT_TYPE,
-                "contents stays a list of the root Object interface");
-    }
-
-    /**
-     * The contents field declares the annotation on field level too, so the composite form
+     * The contents field declares the annotation on field level, so the composite form
      * {@code "@allowedTypeKeys:contents"} is a declared annotation (no WARNING in the editor), and it flows into
      * the field descriptor.
      */
@@ -92,5 +61,24 @@ public class JsonRepoModelNGTest {
         assertTrue(repoType.getField("contents").getAnnotations().stream()
                         .anyMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
                 "the field descriptor must carry the field level allowedTypeKeys declaration");
+        assertTrue(repoType.getAnnotations().stream()
+                        .noneMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
+                "but the type itself must not declare it");
+    }
+
+    /**
+     * The repo class itself stays unrestricted: one class, contents stays a plain list of the root Object
+     * interface - the restriction lives only in the instance annotation.
+     */
+    @Test
+    public void repoClassStaysASingleUnrestrictedClass() {
+        final JsonRepoModel model = new JsonRepoModel("repoPlainTest");
+        model.addBasicModel();
+        final JsonClass repo = model.getOrCreateRepo();
+
+        assertSame(model.getOrCreateRepo(), repo, "one repo class, created once");
+        assertNotNull(repo.getField("contents"), "contents field exists");
+        assertEquals(repo.getField("contents").getjType().getcName(), JsonTerms.ROOT_OBJECT_TYPE,
+                "contents stays a list of the root Object interface");
     }
 }

@@ -36,23 +36,24 @@ Eine **Objekt-Level-Annotation** `allowedTypeKeys`, deklariert am JsonRepo-Typ:
 ```java
 // JsonRepoModel.getOrCreateRepo()
 repo = newJsonReflectIndividually(JsonRepo.class, "JsonRepo");
-repo.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);        // Objekt-Level
 repo.addCParam("repoName", getJsonClass("String"));
 JsonField contents = repo.addField("contents", asObject, LIST).makeAsDefinitional();
-contents.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);    // Feld-Level: "@allowedTypeKeys:contents"
+// ONLY the field level form is declared for JsonRepo: "@allowedTypeKeys:contents",
+// anchored at the contents field node. A bare object level "@allowedTypeKeys" stays undeclared (WARNING).
+contents.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
 repo.addField("subRepos", repo, LIST).makeAsDefinitional();
 ```
 
 `JsonRepo.java` (die Java-Bohne) bleibt unangetastet - Annotationen haben keine
 Java-Abbildung, der Builder bleibt `@`-blind (Annotationskonzept, Entscheidung 1/3).
 
-Die Modellierung traegt die Einschaenkung in der Instanz:
+Die Modellierung traegt die Einschaenkung in der Instanz (Feld-Level, Composite-Key gequoted):
 
 ```json
 {
   "_class": "JsonRepo",
   "repoName": "calcs",
-  "@allowedTypeKeys": ["Calculator22", "Calculator42"],
+  "@allowedTypeKeys:contents": ["Calculator22", "Calculator42"],
   "contents": [ {"_class": "Calculator22", "...": "..."}, {"_woodLink": "calc::42"} ]
 }
 ```
@@ -62,7 +63,7 @@ Die Modellierung traegt die Einschaenkung in der Instanz:
 Zwei Formen, **Feld-Level schlaegt Objekt-Level**:
 
 1. **Feld-Level** (Composite-Key, Ziel direkt am Feldknoten verankert) - gilt fuer genau dieses Array-Feld,
-   unabhaengig vom Elementtyp:
+   unabhaengig vom Elementtyp. **Fuer JsonRepo deklariert** (siehe oben):
 
    ```json
    { "_class": "JsonRepo", "repoName": "calcs",
@@ -70,8 +71,10 @@ Zwei Formen, **Feld-Level schlaegt Objekt-Level**:
      "contents": [ ... ] }
    ```
 
-2. **Objekt-Level** - wirkt auf die Array-Felder des annotierten Objekts, deren **Elementtyp das Root-Interface
-   `Object`** ist - bei `JsonRepo` also auf `contents`, nicht auf `subRepos` (Elementtyp `JsonRepo`):
+2. **Objekt-Level** (generisch, fuer Typen, die die Annotation am Typ deklarieren) - wirkt auf die
+   Array-Felder des annotierten Objekts, deren **Elementtyp das Root-Interface `Object`** ist - bei
+   `JsonRepo` also auf `contents`, nicht auf `subRepos` (Elementtyp `JsonRepo`). **Nicht fuer JsonRepo
+   deklariert** - dort bleibt die bare Objekt-Level-Form undeklariert (WARNING).
 
    ```json
    { "_class": "JsonRepo", "repoName": "calcs",
