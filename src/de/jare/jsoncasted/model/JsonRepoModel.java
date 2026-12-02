@@ -99,6 +99,7 @@ public class JsonRepoModel extends JsonModel {
             addInterface(asObject = new JsonUnknown("Object"));
         }
         repo = newJsonReflectIndividually(JsonRepo.class, "JsonRepo");
+        repo.addAnnotation("allowedTypeKeys"); // repositories-konzept.md: restriction of the contents element types per instance
         repo.addCParam("repoName", getJsonClass("String"));
         repo.addField("contents", asObject, LIST).makeAsDefinitional();
         repo.addField("subRepos", repo, LIST).makeAsDefinitional();
