@@ -106,8 +106,12 @@ Schritt 0).
 
 ## Umsetzungsstand
 
-- jsonCasted: `repo.addAnnotation("allowedTypeKeys")` in
-  `JsonRepoModel.getOrCreateRepo()` + Test.
-- jsonCasted_edit: `AnnotationKeys.ALLOWED_TYPE_KEYS`,
-  `EditNodeObject.getAnnotationValues`, `EditNodePropertyArr.getAllowedTypeKeys`,
-  Advisor-Filter, `AllowedTypeKeysValidator` inkl. Registrierung + Tests.
+- jsonCasted (2e77506): `repo.addAnnotation("allowedTypeKeys")` in
+  `JsonRepoModel.getOrCreateRepo()`; `JsonRepoModelNGTest` 3/3, jc-Suite 217/217.
+- jsonCasted_edit (65ef223): `AnnotationKeys.ALLOWED_TYPE_KEYS` / `ROOT_OBJECT_TYPE`,
+  `EditNodeObject.getAnnotationValues`, `EditNodeProperty.getAllowedTypeKeys`
+  (abgeleitet; nur Array-Felder mit Elementtyp `Object`, nur bei aufgeloestem
+  Feld = Hard-Parse; `EditNodePropertyArr` erbt das Verhalten), Advisor-Filter in
+  `HardEditAdvisor`, `AllowedTypeKeysValidator` (Code `model.allowedTypeKeys`) im
+  `CoreEditValidatorContributor` registriert; `AllowedTypeKeysNGTest` 7/7,
+  jce-Suite 238/238.
