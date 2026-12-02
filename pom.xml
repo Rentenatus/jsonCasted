@@ -26,6 +26,8 @@
     </dependencies>
 
     <build>
+        <!-- build output stays OUTSIDE src/ (the old stray .class files in src were removed on the branch) -->
+        <directory>${project.basedir}/target</directory>
         <sourceDirectory>${project.basedir}/src</sourceDirectory>
         <testSourceDirectory>${project.basedir}/test</testSourceDirectory>
         <plugins>
@@ -37,7 +39,7 @@
                     <useModulePath>false</useModulePath>
                     <workingDirectory>${project.basedir}/test_assets</workingDirectory>
                     <suiteXmlFiles>
-                        <suiteXmlFile>testng.xml</suiteXmlFile>
+                        <suiteXmlFile>test_assets/jc_testng.xml</suiteXmlFile>
                     </suiteXmlFiles>
                 </configuration>
             </plugin>
