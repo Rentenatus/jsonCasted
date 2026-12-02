@@ -36,7 +36,11 @@ Eine **Objekt-Level-Annotation** `allowedTypeKeys`, deklariert am JsonRepo-Typ:
 ```java
 // JsonRepoModel.getOrCreateRepo()
 repo = newJsonReflectIndividually(JsonRepo.class, "JsonRepo");
-repo.addAnnotation("allowedTypeKeys");   // Objekt-Ebene, ohne @
+repo.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);        // Objekt-Level
+repo.addCParam("repoName", getJsonClass("String"));
+JsonField contents = repo.addField("contents", asObject, LIST).makeAsDefinitional();
+contents.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);    // Feld-Level: "@allowedTypeKeys:contents"
+repo.addField("subRepos", repo, LIST).makeAsDefinitional();
 ```
 
 `JsonRepo.java` (die Java-Bohne) bleibt unangetastet - Annotationen haben keine

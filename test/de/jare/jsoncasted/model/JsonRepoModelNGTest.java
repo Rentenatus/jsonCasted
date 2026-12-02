@@ -70,4 +70,27 @@ public class JsonRepoModelNGTest {
         assertEquals(repo.getField("contents").getjType().getcName(), JsonTerms.ROOT_OBJECT_TYPE,
                 "contents stays a list of the root Object interface");
     }
+
+    /**
+     * The contents field declares the annotation on field level too, so the composite form
+     * {@code "@allowedTypeKeys:contents"} is a declared annotation (no WARNING in the editor), and it flows into
+     * the field descriptor.
+     */
+    @Test
+    public void contentsFieldDeclaresFieldLevelAnnotation() {
+        final JsonRepoModel model = new JsonRepoModel("repoFieldAnnTest");
+        model.addBasicModel();
+        final JsonClass repo = model.getOrCreateRepo();
+
+        assertNotNull(repo.getField("contents").getAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS),
+                "contents must declare allowedTypeKeys on field level (repositories-konzept.md)");
+
+        final JsonModelDescriptor descriptor = model.describe();
+        final JsonTypeDescriptor repoType = descriptor.getType("JsonRepo");
+        assertNotNull(repoType, "the repo type in the full descriptor");
+        assertNotNull(repoType.getField("contents"), "contents in the type descriptor");
+        assertTrue(repoType.getField("contents").getAnnotations().stream()
+                        .anyMatch(a -> JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS.equals(a.getName())),
+                "the field descriptor must carry the field level allowedTypeKeys declaration");
+    }
 }
