@@ -14,7 +14,11 @@ Parse->Edit existiert nur transient im Conversion-Walk (`IdentityHashMap` in
 
 ## Entscheidung
 
-Ein kleines Interface **`SstNode` in jc** (`de.jare.jsoncasted.lang`). Beide Knotenhierarchien
+Ein kleines Interface **`SstNode` im eigenen Package `de.jare.jsoncasted.sst`** (jc). Es **erweitert die bereits
+bestehende gemeinsame Read-only-Projektion `DifferableNode`** (`de.jare.jsoncasted.diff` - implementiert von
+`JsonNode` (Parse) und `EditNodeAbstract` (Edit)), sodass der Baum-walk-Vertrag (`children()`, `getMemberKey()`,
+`getValue()`, `getLinkTarget()`) geerbt statt dupliziert wird. Darauf setzt `SstNode` die typisierten Skalar-
+Accessoren, `nodeType()` (`JsonNodeType` auf beiden Seiten) und die Resolution-Guards. Beide Hierarchien
 implementieren es **direkt** - kein Adapter, kein Doppel-DOM:
 
 - **jc:** `JsonNode implements SstNode` (JsonNode ist eine einzige konkrete Klasse - keine
@@ -27,28 +31,22 @@ implementieren es **direkt** - kein Adapter, kein Doppel-DOM:
 ## Der Vertrag
 
 ```java
-public interface SstNode {
-    String name();                    // Member-Key bzw. Property-Name
-    JsonNodeType nodeType();          // OBJECT/ARRAY/STRING/NUMBER/LONG/BOOLEAN - beide Seiten haben JsonNodeType schon
-    SstNode child(String name);       // direktes Kind mit Namen (Subbaum-Durchdringung)
-    List<SstNode> children();         // alle Kinder (Objekt-Member bzw. Array-Rows)
+public interface SstNode extends DifferableNode {   // de.jare.jsoncasted.sst (jc)
+    default String name() { return getMemberKey(); }
+    JsonNodeType nodeType();                          // OBJECT/ARRAY/STRING/NUMBER/LONG/BOOLEAN - beide Seiten haben JsonNodeType
+    SstNode child(String name);                       // direktes Kind (Subbaum-Durchdringung); null auf Arrays
+    // children() kommt von DifferableNode: List<DifferableNode>
 
     // typisierte Skalar-Zugriffe, Durchschliff aus jc: null bei Typ-Mismatch (nicht werfend)
-    String asText();                  // JsonNode: textValue; jce: getValue() bei STRING
-    Double asNumber();                // JsonNode: numberValue; jce: getType()==NUMBER -> parse getValue()
-    Long asLong();                    // JsonNode: numberLongValue; jce: getType()==LONG -> parse getValue()
-    Boolean asBoolean();              // JsonNode: boolValue; jce: getType()==BOOLEAN -> parse getValue()
+    String asText();                                  // JsonNode: textValue; jce: getValue() bei STRING
+    Double asNumber();                                // JsonNode: numberValue; jce: getType()==NUMBER -> parse getValue()
+    Long asLong();                                    // JsonNode: numberLongValue; jce: getType()==LONG -> parse getValue()
+    Boolean asBoolean();                              // JsonNode: boolValue; jce: getType()==BOOLEAN -> parse getValue()
 
-    default String scalarValue() {    // Roh-String-Ansicht egal welcher Skalar-Typ, null bei Objekt/Array
-        if (asText() != null) return asText();
-        if (asNumber() != null) return asNumber().toString();
-        if (asLong() != null) return asLong().toString();
-        if (asBoolean() != null) return asBoolean().toString();
-        return null;
-    }
+    default String scalarValue() { return getValue(); }   // Roh-String-Ansicht (geerbt aus DifferableNode)
 
-    boolean isModelResolved();        // nicht werfend: Typ/Feld aufgeloest (auch im Soft-Parse)
-    void requireModelResolved();      // wirft IllegalStateException wenn nicht aufgeloest
+    boolean isModelResolved();                        // nicht werfend: Typ/Feld aufgeloest (auch im Soft-Parse)
+    void requireModelResolved();                      // wirft IllegalStateException wenn nicht aufgeloest
 }
 ```
 
@@ -105,10 +103,11 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
 - Keine Komparatoren im Modell/Descriptor (ueberfluessig - Sortieren der Modellierung ist
   EditNode-Sache; generiertes System kann der User selbst programmieren).
 
-## Umsetzungsreihenfolge (wenn freigegeben)
+## Umsetzungsstand (Branch `feature/sstnode`)
 
-1. jc: `SstNode`-Interface + `JsonNode implements SstNode` + Tests (Mapping-Tabelle oben).
-2. jce: `EditNode extends SstNode`, Implementierung in den vier permitted Klassen inkl.
-   Annotations-/Link-/Array-Semantik; `isModelResolved()`/`requireModelResolved()`; Tests.
-3. jc: `SstNodeComparators` (byFieldPath, numerisch/string, nulls-last, Coalesce, mehrstufig) + Tests.
-4. wjj: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern.
+1. jc DONE: `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`
+   (nodeType/child/guards; as* exist already), `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware,
+   nulls-last, Coalesce `a|b`, mehrstufig mit `-`, stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest`
+   5/5, jc-Suite 226/226.
+2. jce TODO: `EditNode extends SstNode` (sealed), Implementierung in den permitted Klassen inkl. Annotations-/Link-/Array-Semantik; `isModelResolved()`/`requireModelResolved()`; Tests.
+3. wjj TODO: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern (nur gruene Teilbaeume).

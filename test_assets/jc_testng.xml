@@ -41,6 +41,8 @@
     <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.NullHardeningNGTest"/>
     <class name="de.jare.jsoncasted.model.JsonRepoModelNGTest"/>
+    <class name="de.jare.jsoncasted.sst.SstNodeNGTest"/>
+    <class name="de.jare.jsoncasted.sst.SstNodeComparatorsNGTest"/>
     <class name="de.jare.jsoncasted.model.item.AnnotationValueNGTest"/>
     <class name="de.jare.jsoncasted.parser.JsonParserNodeInputNGTest"/>
     <class name="de.jare.jsoncasted.project.BundleImportResolverNGTest"/>
