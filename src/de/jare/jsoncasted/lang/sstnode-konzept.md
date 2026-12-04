@@ -29,10 +29,24 @@ implementieren es **direkt** - kein Adapter, kein Doppel-DOM:
 ```java
 public interface SstNode {
     String name();                    // Member-Key bzw. Property-Name
-    String scalarValue();             // skalarer Wert, null bei Objekt/Array
-    boolean isObject();
+    JsonNodeType nodeType();          // OBJECT/ARRAY/STRING/NUMBER/LONG/BOOLEAN - beide Seiten haben JsonNodeType schon
     SstNode child(String name);       // direktes Kind mit Namen (Subbaum-Durchdringung)
     List<SstNode> children();         // alle Kinder (Objekt-Member bzw. Array-Rows)
+
+    // typisierte Skalar-Zugriffe, Durchschliff aus jc: null bei Typ-Mismatch (nicht werfend)
+    String asText();                  // JsonNode: textValue; jce: getValue() bei STRING
+    Double asNumber();                // JsonNode: numberValue; jce: getType()==NUMBER -> parse getValue()
+    Long asLong();                    // JsonNode: numberLongValue; jce: getType()==LONG -> parse getValue()
+    Boolean asBoolean();              // JsonNode: boolValue; jce: getType()==BOOLEAN -> parse getValue()
+
+    default String scalarValue() {    // Roh-String-Ansicht egal welcher Skalar-Typ, null bei Objekt/Array
+        if (asText() != null) return asText();
+        if (asNumber() != null) return asNumber().toString();
+        if (asLong() != null) return asLong().toString();
+        if (asBoolean() != null) return asBoolean().toString();
+        return null;
+    }
+
     boolean isModelResolved();        // nicht werfend: Typ/Feld aufgeloest (auch im Soft-Parse)
     void requireModelResolved();      // wirft IllegalStateException wenn nicht aufgeloest
 }
@@ -43,21 +57,26 @@ public interface SstNode {
 | SstNode | JsonNode |
 |---|---|
 | `name()` | `getMemberKey()` |
-| `scalarValue()` | `asText()` (null bei Objekt/Array) |
-| `isObject()` | `isObject()` |
+| `nodeType()` | `getType()` (JsonNodeType: STRING/NUMBER/LONG/BOOLEAN/OBJECT/ARRAY) |
+| `asText()/asNumber()/asLong()/asBoolean()` | `asText()/asNumber()/asLong()/asBoolean()` — existieren bereits, Felder schon typisiert, null bei Mismatch |
 | `child(name)` | `asObjectValues().get(name)` |
 | `children()` | `asObjectValues().values()` bzw. `asArray()` |
 
-JsonNode hat keine Links/Annotationen im Edit-Sinne; `isModelResolved()` = true (Parse ist immer "gruen").
+JsonNode hat keine Links/Annotationen im Edit-Sinne; `isModelResolved()` = true (Parse ist immer "gruen"). `scalarValue()` ist die default-Methode des Interface.
 
 ### Abbildung Edit-Seite (EditNode), Semantik pro Klasse
 
 | Knotentyp | Semantik |
 |---|---|
-| `EditNodeObject` | `child(name)` ueberspringt Annotations-Kinder (Komparatoren wollen Datenfelder); `scalarValue()` = `getValue()` |
-| `EditNodeProperty` | `scalarValue()` = `getValue()`; Link-Stub: Linkziel-String bzw. aufgelockerter Wert des Ziels wenn resolved |
+| `EditNodeObject` | `child(name)` ueberspringt Annotations-Kinder (Komparatoren wollen Datenfelder); `scalarValue()`/as* aus `getValue()` + `getType()` |
+| `EditNodeProperty` | as* aus `getValue()` + `getType()` (NUMBER/LONG/BOOLEAN -> parse, sonst null); Link-Stub: `asText()` = Linkziel-String bzw. aufgelockerter Wert des Ziels wenn resolved |
 | `EditNodePropertyArr` | `children()` = Array-Rows; `child(name)` = null (Elemente haben synthetische Namen) |
 | `EditNodeAnnotation` | `children()` = String-Zeilen; wird von Objekt-`child()` sowieso nicht geliefert |
+
+Typisierte as*-Zugriffe auf der Edit-Seite leiten aus `getValue()` (String) + `getType()`
+(`JsonNodeType`, vom On-the-Fly-Parser gepflegt) ab — kein eigenes Parsen des Knotens noetig,
+gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte Zahlen
+(`asNumber()`/`asLong()`), `nodeType()` sagt welcher Accessor greift.
 
 ## Green/Throw-Regel (beschlossen)
 
