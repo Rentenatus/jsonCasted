@@ -105,9 +105,12 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
 
 ## Umsetzungsstand (Branch `feature/sstnode`)
 
-1. jc DONE: `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`
-   (nodeType/child/guards; as* exist already), `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware,
-   nulls-last, Coalesce `a|b`, mehrstufig mit `-`, stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest`
-   5/5, jc-Suite 226/226.
-2. jce TODO: `EditNode extends SstNode` (sealed), Implementierung in den permitted Klassen inkl. Annotations-/Link-/Array-Semantik; `isModelResolved()`/`requireModelResolved()`; Tests.
-3. wjj TODO: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern (nur gruene Teilbaeume).
+1. jc DONE (1197002): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
+   `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware, nulls-last, Coalesce `a|b`, mehrstufig mit `-`,
+   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 226/226.
+2. jce DONE (b37dffe): `EditNode extends SstNode` (sealed), Implementierung zentral in `EditNodeAbstract`
+   (nodeType, child() skippt Annotations-Kinder/null auf Arrays, as* aus getValue()+getType() mit null bei
+   Mismatch, isModelResolved = OKAY-Status, requireModelResolved wirft); `SstNodeEditNGTest` 3/3,
+   jce-Suite 243/243, wjj-Suite 270/270.
+3. wjj TODO: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern (nur gruene Teilbaeume,
+   `isModelResolved()`).
