@@ -110,9 +110,9 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
 
 ## Umsetzungsstand (Branch `feature/sstnode`)
 
-1. jc DONE (1197002): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
+1. jc DONE (1197002 + ab957d6): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
    `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware, nulls-last, Coalesce `a|b`, mehrstufig mit `-`,
-   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 226/226.
+   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 231/231 (mit ComparatorSstNodeNGTest 5/5).
 2. jce DONE (b37dffe): `EditNode extends SstNode` (sealed), Implementierung zentral in `EditNodeAbstract`
    (nodeType, child() skippt Annotations-Kinder/null auf Arrays, as* aus getValue()+getType() mit null bei
    Mismatch, isModelResolved = OKAY-Status, requireModelResolved wirft); `SstNodeEditNGTest` 3/3,
