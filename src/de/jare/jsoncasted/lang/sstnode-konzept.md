@@ -1,0 +1,95 @@
+# SstNode-Konzept: eine gemeinsame Knotensicht fuer Parse- und Edit-Layer
+
+**Status**: Konzept beschlossen, noch nicht implementiert. Branch `feature/repo-allowed-type-keys`.
+
+## Motivation
+
+Komparatoren (z. B. fuer das Sortieren von Array-Elementen im Editor) sollen auf **einer**
+abstrakten Knotensicht laufen koennen - unabhaengig davon, ob darunter Parse-Nodes (jc,
+`JsonNode`) oder Edit-Nodes (jce, `EditNode`) liegen. Eine Doppel-Pipeline (jc-Adapter +
+jce-Adapter ueber gemeinsamem Doppel-DOM) widerspricht der Layer-1-Entscheidung (Parse-DOM
+wird nach der Konversion gedroppt, Sidecar statt zweitem DOM). Das Laufzeit-Mapping
+Parse->Edit existiert nur transient im Conversion-Walk (`IdentityHashMap` in
+`JsonTreeConverter`) und ist danach weg.
+
+## Entscheidung
+
+Ein kleines Interface **`SstNode` in jc** (`de.jare.jsoncasted.lang`). Beide Knotenhierarchien
+implementieren es **direkt** - kein Adapter, kein Doppel-DOM:
+
+- **jc:** `JsonNode implements SstNode` (JsonNode ist eine einzige konkrete Klasse - keine
+  Subklassen, keine Ripple-Effekte).
+- **jce:** `EditNode extends SstNode` (sealed interface `permits EditNodeAbstract,
+  EditNodeObject, EditNodeProperty, EditNodePropertyArr`). Weil `EditNode` sealed ist,
+  **erzwingt der Compiler**, dass jede Knotenklasse den Vertrag beantwortet - keine vergessenen
+  Faelle zur Laufzeit. jce darf jc kennen (Abhaengungsrichtung jc <- jce), jc kennt jce nicht.
+
+## Der Vertrag
+
+```java
+public interface SstNode {
+    String name();                    // Member-Key bzw. Property-Name
+    String scalarValue();             // skalarer Wert, null bei Objekt/Array
+    boolean isObject();
+    SstNode child(String name);       // direktes Kind mit Namen (Subbaum-Durchdringung)
+    List<SstNode> children();         // alle Kinder (Objekt-Member bzw. Array-Rows)
+    boolean isModelResolved();        // nicht werfend: Typ/Feld aufgeloest (auch im Soft-Parse)
+    void requireModelResolved();      // wirft IllegalStateException wenn nicht aufgeloest
+}
+```
+
+### Abbildung Parse-Seite (JsonNode)
+
+| SstNode | JsonNode |
+|---|---|
+| `name()` | `getMemberKey()` |
+| `scalarValue()` | `asText()` (null bei Objekt/Array) |
+| `isObject()` | `isObject()` |
+| `child(name)` | `asObjectValues().get(name)` |
+| `children()` | `asObjectValues().values()` bzw. `asArray()` |
+
+JsonNode hat keine Links/Annotationen im Edit-Sinne; `isModelResolved()` = true (Parse ist immer "gruen").
+
+### Abbildung Edit-Seite (EditNode), Semantik pro Klasse
+
+| Knotentyp | Semantik |
+|---|---|
+| `EditNodeObject` | `child(name)` ueberspringt Annotations-Kinder (Komparatoren wollen Datenfelder); `scalarValue()` = `getValue()` |
+| `EditNodeProperty` | `scalarValue()` = `getValue()`; Link-Stub: Linkziel-String bzw. aufgelockerter Wert des Ziels wenn resolved |
+| `EditNodePropertyArr` | `children()` = Array-Rows; `child(name)` = null (Elemente haben synthetische Namen) |
+| `EditNodeAnnotation` | `children()` = String-Zeilen; wird von Objekt-`child()` sowieso nicht geliefert |
+
+## Green/Throw-Regel (beschlossen)
+
+- Ist ein (Teil-)Baum **geparst** - auch im Soft-Parse, also `isModelResolved() == true` -,
+  antwortet der Knoten **throw-frei** wie ein Parse-Node.
+- Ist er **nicht** geparst, wird er vom Aufrufer (z. B. Sortierung) einfach **nicht** einbezogen
+  ("nicht geparst = nicht sortiert"). Soft-Parse ist damit kein Problem.
+- `requireModelResolved()` wirft `IllegalStateException` nur bei hartem Vertragsverstoss
+  (Hard-Parse-Modus: Modellanfrage an unaufgeloesten Knoten). `isModelResolved()` ist der
+  nicht-werfende Guard fuer Soft-Parse.
+
+## Nutzung
+
+- **Komparatoren liegen in jc** und sind gegen `SstNode` geschrieben (`byFieldPath("a/b")`,
+  numerisch wenn beide skalaren Werte als BigDecimal parsen, sonst String; nulls-last;
+  Coalesce `a|b`; mehrstufig `[a, -b]` mit editId-Tiebreaker). Sie laufen auf beiden Seiten.
+- **Editor (wjj):** `SortCommand` auf einem Array-Property sortiert die Kinder per Komparator
+  (ein Undo-Schritt, ein Journal-Eintrag - Array-Reihenfolge ist in JSON semantisch). Aufruf nur
+  ueber gruene Teilbaeume (`isModelResolved()`), siehe `@sortableList`-Annotation
+  (repositories-konzept.md als aehnliches Feld-Annotation-Muster).
+
+## Bewusst NICHT included
+
+- Kein permanentes Parse<->Edit-Mapping (Layer-1-Drop bleibt).
+- Kein Doppel-DOM, kein Adapter-Wrapper.
+- Keine Komparatoren im Modell/Descriptor (ueberfluessig - Sortieren der Modellierung ist
+  EditNode-Sache; generiertes System kann der User selbst programmieren).
+
+## Umsetzungsreihenfolge (wenn freigegeben)
+
+1. jc: `SstNode`-Interface + `JsonNode implements SstNode` + Tests (Mapping-Tabelle oben).
+2. jce: `EditNode extends SstNode`, Implementierung in den vier permitted Klassen inkl.
+   Annotations-/Link-/Array-Semantik; `isModelResolved()`/`requireModelResolved()`; Tests.
+3. jc: `SstNodeComparators` (byFieldPath, numerisch/string, nulls-last, Coalesce, mehrstufig) + Tests.
+4. wjj: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern.
