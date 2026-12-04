@@ -93,8 +93,8 @@ public class SstNodeComparatorsNGTest {
     @Test
     public void fieldPathThroughSubObject() throws Exception {
         final List<SstNode> sorted = new ArrayList<>(items());
-        sorted.sort(SstNodeComparators.byFieldPath("addr/city"));
-        assertEquals(names(sorted).get(0), "b", "only b has addr/city=Z; others null -> last, stable order kept");
+        sorted.sort(SstNodeComparators.byFieldPath("addr.city"));
+        assertEquals(names(sorted).get(0), "b", "only b has addr.city=Z; others null -> last, stable order kept");
         assertEquals(names(sorted), List.of("b", "a", "c", "d"));
     }
 }

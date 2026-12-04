@@ -88,9 +88,14 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
 
 ## Nutzung
 
-- **Komparatoren liegen in jc** und sind gegen `SstNode` geschrieben (`byFieldPath("a/b")`,
-  numerisch wenn beide skalaren Werte als BigDecimal parsen, sonst String; nulls-last;
-  Coalesce `a|b`; mehrstufig `[a, -b]` mit editId-Tiebreaker). Sie laufen auf beiden Seiten.
+- **Komparatoren liegen in jc gegen `SstNode`** und laufen auf beiden Seiten (Parse wie Edit):
+  - `de.jare.jsoncasted.sst.ComparatorSstNode` — Interface extends `Comparator<SstNode>` mit `key()`
+    (Sort-Key-Beschreibung) und `then(fallback)` als Fallback-Kette (2., 3., ... Ebene bei Gleichheit).
+  - `de.jare.jsoncasted.sst.impl` — die klassischen Sortierungen: `ByString`, `ByNumber`, `ByScalar`
+    (typ-aware auto) über `AbstractFieldComparator` (Feldpfad **dot-rekursiv** `a.b.c`, Coalesce `a|b`,
+    explizites JSON-`null` gilt als fehlend, nulls-last, `desc`-Flag), sowie `ByName` (Member-Key) und `ByType`
+    (nodeType). Statisch sortiert (TimSort), daher deterministisch.
+  - `SstNodeComparators` bleibt als Factory (`byFieldPath`/`byFieldPaths`, `-` = desc, Liste = Fallback-Kette).
 - **Editor (wjj):** `SortCommand` auf einem Array-Property sortiert die Kinder per Komparator
   (ein Undo-Schritt, ein Journal-Eintrag - Array-Reihenfolge ist in JSON semantisch). Aufruf nur
   ueber gruene Teilbaeume (`isModelResolved()`), siehe `@sortableList`-Annotation
