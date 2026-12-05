@@ -872,6 +872,9 @@ public class JsonClass implements JsonType {
             for (JsonAnnotation annotation : jf.getAnnotations()) {
                 fd.addAnnotation(annotation);
             }
+            if (!jf.getComparators().isEmpty()) {
+                fd.setComparators(new ArrayList<>(jf.getComparators()));
+            }
 
             if (jf.isConstructorParam()) {
                 target.addConstructorParam(fd);

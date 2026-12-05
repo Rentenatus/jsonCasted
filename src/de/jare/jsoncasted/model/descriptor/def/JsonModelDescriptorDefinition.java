@@ -20,6 +20,7 @@ import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonMap;
+import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 
 /**
  * Definition of the JSON model descriptor structure. This class defines the structure of a JSON model descriptor,
@@ -70,6 +71,17 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptField.addCParam("getter", asString).withSortKey(15000);
         descriptField.addCParam("setter", asString).withSortKey(16000);
         descriptField.addField("sortKey", asInteger, "getSortKey", "setSortKey").withSortKey(17000);
+
+        // sortableList concept (sstnode-konzept.md): a collection field can declare named comparators as plain
+        // data (DslComparatorDef: name + unparsed DSL spec + params), so description files carry them and the
+        // editor offers them for sorting. Same registration as in DslDescriptorDefinition.
+        JsonClass dslComparatorDef = model.newJsonReflect(DslComparatorDef.class)
+                .withSkippingNulls(true)
+                .withSkippingEmpty(true);
+        dslComparatorDef.addField("name", asString, "getName", "setName").withSortKey(10000);
+        dslComparatorDef.addField("spec", asString, "getSpec", "setSpec").withSortKey(11000);
+        dslComparatorDef.addField("params", asString, JsonCollectionType.LIST).withSortKey(12000);
+        descriptField.addField("comparators", dslComparatorDef, JsonCollectionType.LIST).withSortKey(18000);
 
         descriptAnnotation = model.newJsonReflect(JsonAnnotation.class)
                 .withSkippingNulls(true)
