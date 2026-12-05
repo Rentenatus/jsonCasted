@@ -45,6 +45,7 @@
     <class name="de.jare.jsoncasted.sst.SstNodeComparatorsNGTest"/>
     <class name="de.jare.jsoncasted.sst.ComparatorSstNodeNGTest"/>
     <class name="de.jare.jsoncasted.sst.DslComparatorNGTest"/>
+    <class name="de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest"/>
     <class name="de.jare.jsoncasted.model.item.AnnotationValueNGTest"/>
     <class name="de.jare.jsoncasted.parser.JsonParserNodeInputNGTest"/>
     <class name="de.jare.jsoncasted.project.BundleImportResolverNGTest"/>

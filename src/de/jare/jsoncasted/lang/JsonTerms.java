@@ -97,4 +97,13 @@ public class JsonTerms {
      * such as JsonRepo.contents.
      */
     public static final String ROOT_OBJECT_TYPE = "Object";
+
+    /**
+     * Annotation name (without the {@code @} prefix) of the sortable list whitelist (sstnode-konzept.md): the names
+     * of the comparator declarations (DslComparatorDef) that may be offered for sorting this collection field, e.g.
+     * on a model instance.
+     * <p>
+     * Field level composite form only, used in JSON: {@code "@sortableList:contents": ["byAge", "byNameDesc"]}</p>
+     */
+    public static final String TERM_ANNOTATION_SORTABLE_LIST = "sortableList";
 }

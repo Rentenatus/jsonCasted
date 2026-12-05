@@ -101,12 +101,48 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
   ueber gruene Teilbaeume (`isModelResolved()`), siehe `@sortableList`-Annotation
   (repositories-konzept.md als aehnliches Feld-Annotation-Muster).
 
-## Bewusst NICHT included
+## Sortier-Annotation `@sortableList` und Komparator-Deklarationen im Descriptor
+
+**Beschlossen** (war vorher "keine Komparatoren im Modell" - revidiert): die *Deklaration* eines
+Komparators ist Modell-Wissen und wandert als Daten in den Descriptor, die *Ausfuehrung* bleibt
+Editor-Sache. Konkret:
+
+- **`de.jare.jsoncasted.sst.dsl.DslComparatorDef`** — serialisierbare Deklaration: `name` (String,
+  Referenz-Name fuer die Whitelist), `spec` (String, die DSL aus `sst.impl.DslComparator`, wird
+  **ungeparst** gespeichert), `params` (LIST String, Platzhalter `${0}`, `${1}`, ... im Spec).
+  `toComparator()` substituiert die Params und ruft `DslComparator.parse(spec)` - erst dort wird
+  die Grammatik geprueft. Kein Classloading: jc laedt nie Comparator-Implementierungen.
+- **`de.jare.jsoncasted.sst.dsl.DslComparatorList`** — Root-Objekt fuer globale Registry-Dateien
+  (eine Datei, viele Defs).
+- **`de.jare.jsoncasted.sst.dsl.def.DslDescriptorDefinition implements JsonItemDefinition`** —
+  eigenes Modell fuer solche Registry-Dateien (`model.newJsonReflect(DslComparatorDef.class)`,
+  Root-Cast auf `DslComparatorList`), analog `JsonModelDescriptorDefinition`.
+- **Feld-Deklaration:** `JsonField.addComparator("byAge", "age")` haengt eine `DslComparatorDef`
+  an die neue LIST `comparators` des Feldes. `JsonClass.describeDependencies` kopiert sie in den
+  `JsonFieldDescriptor`; `JsonModelDescriptorDefinition` registriert `DslComparatorDef` und das
+  Feld `comparators` am `descriptField` - damit ist die Deklaration roundtrip-faehig in der
+  description.json. Reihenfolge der `addComparator`-Aufrufe = Angebots-Reihenfolge im UI.
+- **Whitelist-Annotation:** `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST = "sortableList"`, nur
+  Feld-Level-Form `"@sortableList:contents": ["byAge", "byNameDesc"]` (Namen, nie Specs),
+  hart-parse only. Deklaration im Modell per `field.addAnnotation(TERM_ANNOTATION_SORTABLE_LIST)`.
+  jce liest sie als `EditNodeProperty.getSortableList()` (gleiches Muster wie
+  `getAllowedTypeKeys()`).
+
+**Reihenfolge (wann passiert was):**
+`Java-Modellbau (name+spec als Daten an die Feld-Liste haengen)` -> `Description generieren
+(comparators landen im JsonFieldDescriptor)` -> `Description parsen (Daten, kein parse)` ->
+`Edit: Whitelist-Namen lesen + gegen Feld-Comparatoren/Registry aufloesen` -> `Sort: erst hier
+`DslComparator.parse(spec)` + Anwenden auf die EditNodes` (nur gruene Teilbaeume,
+`isModelResolved()`; ungeparst = nicht sortiert).
+
+**Bewusst NICHT included**
 
 - Kein permanentes Parse<->Edit-Mapping (Layer-1-Drop bleibt).
 - Kein Doppel-DOM, kein Adapter-Wrapper.
-- Keine Komparatoren im Modell/Descriptor (ueberfluessig - Sortieren der Modellierung ist
-  EditNode-Sache; generiertes System kann der User selbst programmieren).
+- Kein `newComparatorSstNode(Class, params)`: keine Comparator-Klassen als JsonClass im Modell -
+  das waere Classloading durch die Hintertuer. Specs bleiben Strings in `DslComparatorDef`.
+- Die DSL-Grammatik wird **nicht** strukturell modelliert (Level/Pfad/Funktion als Objekte):
+  doppelte Repraesentation, Divergenzrisiko. `DslComparator.parse` validiert beim Sortieren.
 
 ## Umsetzungsstand (Branch `feature/sstnode`)
 
