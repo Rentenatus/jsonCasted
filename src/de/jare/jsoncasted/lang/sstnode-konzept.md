@@ -96,10 +96,9 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
     explizites JSON-`null` gilt als fehlend, nulls-last, `desc`-Flag), sowie `ByName` (Member-Key) und `ByType`
     (nodeType). Statisch sortiert (TimSort), daher deterministisch.
   - `SstNodeComparators` bleibt als Factory (`byFieldPath`/`byFieldPaths`, `-` = desc, Liste = Fallback-Kette).
-- **Editor (wjj):** `SortCommand` auf einem Array-Property sortiert die Kinder per Komparator
+- **Editor (wjj):** `SortNodesCommand` (jce) auf einem Array-Property sortiert die Kinder per Komparator
   (ein Undo-Schritt, ein Journal-Eintrag - Array-Reihenfolge ist in JSON semantisch). Aufruf nur
-  ueber gruene Teilbaeume (`isModelResolved()`), siehe `@sortableList`-Annotation
-  (repositories-konzept.md als aehnliches Feld-Annotation-Muster).
+  ueber gruene Teilbaeume (`isModelResolved()`), siehe Kapitel "Sortier-Annotation `@sortableList`" oben.
 
 ## Sortier-Annotation `@sortableList` und Komparator-Deklarationen im Descriptor
 
@@ -146,12 +145,23 @@ Editor-Sache. Konkret:
 
 ## Umsetzungsstand (Branch `feature/sstnode`)
 
-1. jc DONE (1197002 + ab957d6): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
-   `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware, nulls-last, Coalesce `a|b`, mehrstufig mit `-`,
-   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 236/236 (SstNodeNGTest 4, SstNodeComparatorsNGTest 5, ComparatorSstNodeNGTest 5, DslComparatorNGTest 5). DSL: DslComparator.parse (Levels per Komma mit then()-Fallback, - desc, fn lower/upper/len/abs, Pfad dot-rekursiv, | Coalesce, @meta); Meta: SstNode.metaNumber(size/length/type, jce +id), metaString(literal/value/key, jce +name via permittedValues).
-2. jce DONE (b37dffe): `EditNode extends SstNode` (sealed), Implementierung zentral in `EditNodeAbstract`
-   (nodeType, child() skippt Annotations-Kinder/null auf Arrays, as* aus getValue()+getType() mit null bei
-   Mismatch, isModelResolved = OKAY-Status, requireModelResolved wirft); `SstNodeEditNGTest` 3/3,
-   jce-Suite 244/244 (SstNodeEditNGTest 4/4 inkl. Meta id/enum-name), wjj-Suite 270/270.
-3. wjj TODO: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern (nur gruene Teilbaeume,
-   `isModelResolved()`).
+1. jc DONE (1197002 + ab957d6 + 80f7919): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
+   `SstNodeComparators` + `ComparatorSstNode` + `sst.impl` (ByString/ByNumber/ByScalar/ByName/ByType,
+   AbstractFieldComparator: dot-rekursiv, Coalesce `a|b`, nulls-last, desc; `DslComparator.parse`: Levels per Komma
+   mit then()-Fallback, `-` desc, fn lower/upper/len/abs, `@meta`); Meta-Durchreichung
+   (metaNumber size/length/type, metaString literal/value/key, jce +id/+name). Tests: SstNodeNGTest 4,
+   SstNodeComparatorsNGTest 5, ComparatorSstNodeNGTest 5, DslComparatorNGTest 5.
+2. jce DONE (b37dffe + 43f1a74): `EditNode extends SstNode` (sealed), Implementierung in `EditNodeAbstract`;
+   SstNodeEditNGTest 4/4.
+3. jc DONE (dcdcdad + 1a83112): Sortier-Konzept umgesetzt - `sst.dsl.DslComparatorDef`/`DslComparatorList`/
+   `sst.dsl.def.DslDescriptorDefinition` (Registry-Dateien als JsonItemDefinition), `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST`,
+   `JsonField.addComparator(name, spec)` + `comparators`-Liste, Transport ueber `JsonFieldDescriptor.comparators`
+   in die Description (`JsonModelDescriptorDefinition` registriert DslComparatorDef + das Feld), Roundtrip-getestet.
+   Tests: DslDescriptorDefinitionNGTest 6, SortableFieldDescriptorNGTest 4; jc-Suite 247/247.
+4. jce DONE (15742cf + 333f347): `AnnotationKeys.SORTABLE_LIST`, `EditNodeProperty.getSortableList()` +
+   `getComparatorDefs()` (feld-level composite, hard parse only), `SortableListValidator` (model.sortableList),
+   `SortNodesCommand` (nur gruene Kinder werden sortiert, unresolved bleiben an ihrer Position; undo restores).
+   Tests: SortableListNGTest 6, SortNodesCommandNGTest 4; jce-Suite 254/254.
+5. wjj DONE: Popup-Untermenue "Sort" an sortierbaren Array-Properties (ein Eintrag pro whitelisted Name mit
+   Spec-Label), `EDIT_SORT_PREFIX`-Command in `JackEditTree.sortBy(...)` -> `SortNodesCommand` ueber UndoManager
+   (ein Undo-Schritt). wjj-Suite 270/270.
