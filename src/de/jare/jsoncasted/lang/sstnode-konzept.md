@@ -112,10 +112,10 @@ gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte 
 
 1. jc DONE (1197002 + ab957d6): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
    `SstNodeComparators` (byFieldPath/byFieldPaths: numerisch-aware, nulls-last, Coalesce `a|b`, mehrstufig mit `-`,
-   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 231/231 (mit ComparatorSstNodeNGTest 5/5).
+   stabil); Tests `SstNodeNGTest` 4/4 + `SstNodeComparatorsNGTest` 5/5, jc-Suite 236/236 (SstNodeNGTest 4, SstNodeComparatorsNGTest 5, ComparatorSstNodeNGTest 5, DslComparatorNGTest 5). DSL: DslComparator.parse (Levels per Komma mit then()-Fallback, - desc, fn lower/upper/len/abs, Pfad dot-rekursiv, | Coalesce, @meta); Meta: SstNode.metaNumber(size/length/type, jce +id), metaString(literal/value/key, jce +name via permittedValues).
 2. jce DONE (b37dffe): `EditNode extends SstNode` (sealed), Implementierung zentral in `EditNodeAbstract`
    (nodeType, child() skippt Annotations-Kinder/null auf Arrays, as* aus getValue()+getType() mit null bei
    Mismatch, isModelResolved = OKAY-Status, requireModelResolved wirft); `SstNodeEditNGTest` 3/3,
-   jce-Suite 243/243, wjj-Suite 270/270.
+   jce-Suite 244/244 (SstNodeEditNGTest 4/4 inkl. Meta id/enum-name), wjj-Suite 270/270.
 3. wjj TODO: `SortCommand` + Popup/Collection-Editor-Aktion an sortierbaren Array-Feldern (nur gruene Teilbaeume,
    `isModelResolved()`).
