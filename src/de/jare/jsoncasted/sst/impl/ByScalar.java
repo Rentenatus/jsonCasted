@@ -16,55 +16,45 @@ import de.jare.jsoncasted.sst.SstNode;
  */
 public final class ByScalar extends AbstractFieldComparator {
 
-    private ByScalar(String field, boolean desc) {
-        super(field, desc);
+    private ByScalar(String field, boolean desc, String fn) {
+        super(field, desc, fn);
     }
 
     /**
      * Ascending type-aware comparator by field path.
      *
-     * @param field dot path, '|' coalesce
+     * @param field dot path, '|' coalesce, trailing '@meta' allowed
      * @return the comparator
      */
     public static ByScalar field(String field) {
-        return new ByScalar(field, false);
+        return new ByScalar(field, false, null);
     }
 
     /**
      * Type-aware comparator by field path.
      *
-     * @param field dot path, '|' coalesce
+     * @param field dot path, '|' coalesce, trailing '@meta' allowed
      * @param desc true for descending
      * @return the comparator
      */
     public static ByScalar field(String field, boolean desc) {
-        return new ByScalar(field, desc);
+        return new ByScalar(field, desc, null);
+    }
+
+    /**
+     * Type-aware comparator by field path with a value function (lower/upper/len/abs).
+     *
+     * @param field dot path, '|' coalesce, trailing '@meta' allowed
+     * @param desc true for descending
+     * @param fn function name: null, "lower", "upper", "len", "abs"
+     * @return the comparator
+     */
+    public static ByScalar field(String field, boolean desc, String fn) {
+        return new ByScalar(field, desc, fn);
     }
 
     @Override
     protected int compareValues(SstNode v1, SstNode v2) {
-        final Long l1 = v1.asLong();
-        final Long l2 = v2.asLong();
-        if (l1 != null && l2 != null) {
-            return Long.compare(l1, l2);
-        }
-        final Double d1 = numeric(v1);
-        final Double d2 = numeric(v2);
-        if (d1 != null && d2 != null) {
-            return Double.compare(d1, d2);
-        }
-        final String s1 = v1.scalarValue();
-        final String s2 = v2.scalarValue();
-        return (s1 != null ? s1 : "").compareTo(s2 != null ? s2 : "");
-    }
-
-    private static Double numeric(SstNode node) {
-        if (node.asNumber() != null) {
-            return node.asNumber();
-        }
-        if (node.asLong() != null) {
-            return node.asLong().doubleValue();
-        }
-        return null;
+        return compareScalar(v1, v2, true);
     }
 }

@@ -108,4 +108,52 @@ public interface SstNode extends DifferableNode {
      * @throws IllegalStateException when {@link #isModelResolved()} is false
      */
     void requireModelResolved();
+
+    /**
+     * Numeric meta value of this node, addressed by name: {@code "size"} = number of children (arrays and
+     * objects), {@code "length"} = length of the scalar text, {@code "type"} = ordinal of {@link #nodeType()}.
+     * Layers may add their own ({@code "id"} on the edit side = edit id). Unknown names return null.
+     *
+     * @param name the meta name, e.g. {@code "size"}
+     * @return the meta value, or null when unknown/not applicable
+     */
+    default Long metaNumber(String name) {
+        if (name == null) {
+            return null;
+        }
+        switch (name) {
+            case "size":
+                return (long) children().size();
+            case "length": {
+                final String s = scalarValue();
+                return s != null ? (long) s.length() : null;
+            }
+            case "type":
+                return (long) nodeType().ordinal();
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * String meta value of this node: {@code "literal"}/{@code "value"}/{@code "key"} = the raw scalar text
+     * (for enum scalars the literal). {@code "name"} = the enum constant name - needs the model's
+     * permittedValues (literal->name map); the edit side resolves it, the parse side returns null by default.
+     *
+     * @param name the meta name, e.g. {@code "literal"} or {@code "name"}
+     * @return the meta text, or null when unknown/not applicable
+     */
+    default String metaString(String name) {
+        if (name == null) {
+            return null;
+        }
+        switch (name) {
+            case "literal":
+            case "value":
+            case "key":
+                return scalarValue();
+            default:
+                return null;
+        }
+    }
 }

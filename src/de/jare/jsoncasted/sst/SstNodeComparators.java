@@ -6,6 +6,7 @@
 package de.jare.jsoncasted.sst;
 
 import de.jare.jsoncasted.sst.impl.ByScalar;
+import de.jare.jsoncasted.sst.impl.DslComparator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,6 +34,17 @@ public final class SstNodeComparators {
     public static ComparatorSstNode byFieldPath(String path) {
         final boolean desc = path != null && path.startsWith("-");
         return ByScalar.field(desc ? path.substring(1) : path, desc);
+    }
+
+    /**
+     * Parses a full DSL spec (levels comma-separated, chained as fallback levels), e.g.
+     * {@code "age, -lower(name), tags.@size"} - see {@link de.jare.jsoncasted.sst.impl.DslComparator}.
+     *
+     * @param spec the DSL spec
+     * @return the comparator
+     */
+    public static ComparatorSstNode bySpec(String spec) {
+        return DslComparator.parse(spec);
     }
 
     /**

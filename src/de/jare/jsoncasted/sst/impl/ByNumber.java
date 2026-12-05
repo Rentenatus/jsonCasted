@@ -42,28 +42,6 @@ public final class ByNumber extends AbstractFieldComparator {
 
     @Override
     protected int compareValues(SstNode v1, SstNode v2) {
-        final Long l1 = v1.asLong();
-        final Long l2 = v2.asLong();
-        if (l1 != null && l2 != null) {
-            return Long.compare(l1, l2);
-        }
-        final Double d1 = numeric(v1);
-        final Double d2 = numeric(v2);
-        if (d1 != null && d2 != null) {
-            return Double.compare(d1, d2);
-        }
-        final String s1 = v1.scalarValue();
-        final String s2 = v2.scalarValue();
-        return (s1 != null ? s1 : "").compareTo(s2 != null ? s2 : "");
-    }
-
-    private static Double numeric(SstNode node) {
-        if (node.asNumber() != null) {
-            return node.asNumber();
-        }
-        if (node.asLong() != null) {
-            return node.asLong().doubleValue();
-        }
-        return null;
+        return compareScalar(v1, v2, true);
     }
 }

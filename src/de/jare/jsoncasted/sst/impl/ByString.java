@@ -43,8 +43,6 @@ public final class ByString extends AbstractFieldComparator {
 
     @Override
     protected int compareValues(SstNode v1, SstNode v2) {
-        final String s1 = v1.asText() != null ? v1.asText() : (v1.scalarValue() != null ? v1.scalarValue() : "");
-        final String s2 = v2.asText() != null ? v2.asText() : (v2.scalarValue() != null ? v2.scalarValue() : "");
-        return s1.compareTo(s2);
+        return compareScalar(v1, v2, false);
     }
 }
