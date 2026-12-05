@@ -41,7 +41,7 @@ public class EditStringDeclarationNGTest {
     public void selfDescriptorCarriesDefaultTemplates() {
         final JsonModelDescriptor descriptor = JsonModelDescriptorDefinition.getInstance().getModel().getOrCreateDescriptor();
 
-        assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor"), "${typeName}");
+        assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor"), "Type ${typeName}:${nodeType}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor"), "${fieldName}: ${typeName}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor"), "${modelName}");
@@ -58,7 +58,7 @@ public class EditStringDeclarationNGTest {
         final JsonModelDescriptor descriptor = def.getModel().getOrCreateDescriptor();
         final String json = JsonObjectWriter.writeToString(descriptor, def, def.getRootClass());
         assertTrue(json.contains("\"@editString\""), "the description carries @editString values");
-        assertTrue(json.contains("${typeName}"), "the typeName template is written");
+        assertTrue(json.contains("Type ${typeName}:${nodeType}"), "the typeName template is written");
 
         // reparse the raw tree and adopt the annotation values onto a fresh descriptor (editor load path)
         final JsonResource res = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
@@ -66,7 +66,7 @@ public class EditStringDeclarationNGTest {
         final int adopted = reloaded.adoptAnnotationValues(res.getRoot());
         assertTrue(adopted >= 4, "at least the four descriptor type templates are adopted: " + adopted);
 
-        assertEquals(templateOf(reloaded, "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor"), "${typeName}",
+        assertEquals(templateOf(reloaded, "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor"), "Type ${typeName}:${nodeType}",
                 "the template is adopted back as declaration value");
         assertEquals(templateOf(reloaded, "de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor"), "${fieldName}: ${typeName}");
         assertEquals(templateOf(reloaded, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");

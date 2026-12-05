@@ -114,8 +114,8 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.
         // The declaration value is the default template of the description model itself: a type entry of
-        // describedTypes renders as its typeName instead of a bare Object row.
-        descriptType.addAnnotation(JsonAnnotation.editString("${typeName}"));
+        // describedTypes renders as "Type <typeName>:<nodeType>" instead of a bare Object row.
+        descriptType.addAnnotation(JsonAnnotation.editString("Type ${typeName}:${nodeType}"));
 
         JsonMap typeMap = model.newRawJsonMapIndividually((new JsonInstance<JsonTypeDescriptor>()).getClass(), (String) null, descriptType);
         JsonMap modeldMap = model.newRawJsonMapIndividually((new JsonInstance<JsonModelDescriptor>()).getClass(), (String) null, descriptField);

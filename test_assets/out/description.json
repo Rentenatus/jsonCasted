@@ -1,5 +1,16 @@
 {
   "_woodDefinitions": [{
+      "_woodObjectId": 62,
+      "fieldName": "typeName",
+      "typeName": "String",
+      "collectionType": "none",
+      "required": true,
+      "constructorParam": true,
+      "getter": "getTypeName",
+      "setter": "setTypeName",
+      "sortKey": 11000
+    }, 
+    {
       "_woodObjectId": 63,
       "fieldName": "collectionType",
       "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
@@ -9,10 +20,6 @@
       "getter": "getCollectionType",
       "setter": "setCollectionType",
       "sortKey": 12000
-    }, 
-    {
-      "_woodObjectId": 64,
-      "name": "doc:*"
     }, 
     {
       "_woodObjectId": 61,
@@ -48,15 +55,8 @@
         ]
     }, 
     {
-      "_woodObjectId": 62,
-      "fieldName": "typeName",
-      "typeName": "String",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": true,
-      "getter": "getTypeName",
-      "setter": "setTypeName",
-      "sortKey": 11000
+      "_woodObjectId": 64,
+      "name": "doc:*"
     }],
   "_woodObjectId": 1,
   "modelName": "Full Model",
@@ -140,7 +140,7 @@
     "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor": {
       "_woodObjectId": 13,
       "@editString": [
-      "${typeName}"],
+      "Type ${typeName}:${nodeType}"],
       "typeName": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
       "constructorParams": [{
           "fieldName": "typeName",
