@@ -71,6 +71,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptField.addCParam("getter", asString).withSortKey(15000);
         descriptField.addCParam("setter", asString).withSortKey(16000);
         descriptField.addField("sortKey", asInteger, "getSortKey", "setSortKey").withSortKey(17000);
+        // editString display templates (annotation concept): every field entry renders as "fieldName: typeName"
+        // in the tree instead of a bare Object row.
+        descriptField.addAnnotation(JsonAnnotation.editString("${fieldName}: ${typeName}"));
 
         // sortableList concept (sstnode-konzept.md): a collection field can declare named comparators as plain
         // data (DslComparatorDef: name + unparsed DSL spec + params), so description files carry them and the
@@ -87,6 +90,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
                 .withSkippingNulls(true)
                 .withSkippingEmpty(true);
         descriptAnnotation.addCParam("name", asString).withSortKey(10000);
+        descriptAnnotation.addAnnotation(JsonAnnotation.editString("@${name}"));
         descriptField.addField("annotations", descriptAnnotation, JsonCollectionType.LIST);
 
         descriptType = model.newJsonReflect(JsonTypeDescriptor.class)
@@ -109,7 +113,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.
-        descriptType.addAnnotation(JsonAnnotation.EDIT_STRING);
+        // The declaration value is the default template of the description model itself: a type entry of
+        // describedTypes renders as its typeName instead of a bare Object row.
+        descriptType.addAnnotation(JsonAnnotation.editString("${typeName}"));
 
         JsonMap typeMap = model.newRawJsonMapIndividually((new JsonInstance<JsonTypeDescriptor>()).getClass(), (String) null, descriptType);
         JsonMap modeldMap = model.newRawJsonMapIndividually((new JsonInstance<JsonModelDescriptor>()).getClass(), (String) null, descriptField);
@@ -122,6 +128,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
                 .makeAsDefinitional();
         descriptModel.addField("withSelfDescription", asBoolean, "isWithSelfDescription", "withSelfDescription");
         descriptModel.addField("rootNodeCast", asString, "getRootNodeCast", "setRootNodeCast");
+        descriptModel.addAnnotation(JsonAnnotation.editString("${modelName}"));
 
         model.setRootNodeCast(descriptModel.getcName());
 
