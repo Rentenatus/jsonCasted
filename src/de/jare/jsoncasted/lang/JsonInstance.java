@@ -20,6 +20,35 @@ import java.util.HashMap;
 public class JsonInstance<T> extends HashMap<String, T> {
 
     /**
+     * Type name prefix of the raw map wrapper: a JsonMap type is named
+     * {@code "de.jare.jsoncasted.lang.JsonInstance<elementType>"}.
+     */
+    public static final String WRAPPER_TYPE_PREFIX = "de.jare.jsoncasted.lang.JsonInstance<";
+
+    /**
+     * Checks whether the given type name is a raw map wrapper type ({@link #WRAPPER_TYPE_PREFIX}...).
+     *
+     * @param typeName the type name, may be null
+     * @return true when the type name denotes a JsonInstance map wrapper
+     */
+    public static boolean isWrapperTypeName(String typeName) {
+        return typeName != null && typeName.startsWith(WRAPPER_TYPE_PREFIX) && typeName.endsWith(">");
+    }
+
+    /**
+     * Unwraps a raw map wrapper type name to the element type name.
+     *
+     * @param typeName the type name, may be null
+     * @return the element type name, or {@code null} when the type is no JsonInstance wrapper
+     */
+    public static String unwrapElementTypeName(String typeName) {
+        if (!isWrapperTypeName(typeName)) {
+            return null;
+        }
+        return typeName.substring(WRAPPER_TYPE_PREFIX.length(), typeName.length() - 1);
+    }
+
+    /**
      * Stores an object in the JSON structure, casting it to the expected type.
      *
      * @param key The name of the JSON property.

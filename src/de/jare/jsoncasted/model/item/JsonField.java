@@ -11,7 +11,11 @@ import de.jare.jsoncasted.io.JsonValidationMethod;
 import de.jare.jsoncasted.model.FieldKind;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonType;
+import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The JsonField class represents a single field in a JSON object. It defines the field name, type, collection behavior,
@@ -44,6 +48,7 @@ public class JsonField {
     private boolean sameCollection = true;
     private boolean equalsCollection = false;
     private final JsonAnnotationSupport annotationSupport = new JsonAnnotationSupport();
+    private final List<DslComparatorDef> comparators = new ArrayList<>();
 
     /**
      * Constructs a JsonField instance with collection type and validation method.
@@ -380,6 +385,41 @@ public class JsonField {
      */
     public List<JsonAnnotation> getAnnotations() {
         return annotationSupport.getAnnotations();
+    }
+
+    /**
+     * Declares a named comparator for this collection field (sstnode-konzept.md, sortableList concept): the
+     * declaration is plain data (name + DSL spec) and flows into the field descriptor, so the editor can offer it
+     * for sorting. The spec is NOT parsed here - that happens on use via {@link DslComparatorDef#toComparator()}.
+     * The call order is the offer order in the editor.
+     *
+     * @param name the reference name used by the {@code @sortableList:<thisField>} whitelist.
+     * @param spec the DSL spec, e.g. {@code "age, -lower(name)"}.
+     * @return this field, for a fluent declaration.
+     */
+    public JsonField addComparator(String name, String spec) {
+        comparators.add(new DslComparatorDef(name, spec));
+        return this;
+    }
+
+    /**
+     * Declares a comparator for this collection field (sstnode-konzept.md, sortableList concept).
+     *
+     * @param def the comparator declaration.
+     * @return this field, for a fluent declaration.
+     */
+    public JsonField addComparator(DslComparatorDef def) {
+        comparators.add(Objects.requireNonNull(def, "def"));
+        return this;
+    }
+
+    /**
+     * Returns the declared comparators of this collection field, in declaration order.
+     *
+     * @return An unmodifiable list of declarations, empty if none are declared.
+     */
+    public List<DslComparatorDef> getComparators() {
+        return Collections.unmodifiableList(comparators);
     }
 
     /**

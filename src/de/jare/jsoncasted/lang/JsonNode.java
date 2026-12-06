@@ -10,6 +10,7 @@ import de.jare.jsoncasted.diff.DifferableNode;
 import de.jare.jsoncasted.diff.MerkleHasher;
 import de.jare.jsoncasted.diff.NodeKind;
 import de.jare.jsoncasted.io.JsonParseException;
+import de.jare.jsoncasted.sst.SstNode;
 import de.jare.jsoncasted.tools.SimpleStringSplitter;
 import static de.jare.jsoncasted.lang.JsonNodeType.ARRAY;
 import static de.jare.jsoncasted.lang.JsonNodeType.BOOLEAN;
@@ -33,7 +34,7 @@ import java.util.*;
  *
  * @author Janusch Renteantus
  */
-public class JsonNode implements DifferableNode {
+public class JsonNode implements DifferableNode, SstNode {
 
     private final JsonNodeType type;
     private final Map<String, JsonNode> objectValue;
@@ -161,6 +162,29 @@ public class JsonNode implements DifferableNode {
 
     public JsonNodeType getType() {
         return type;
+    }
+
+    // ========== SstNode (sstnode-konzept.md): parse side of the common node view ==========
+    // children()/getMemberKey()/getValue()/getLinkTarget() come from DifferableNode; as* already exist below.
+
+    @Override
+    public JsonNodeType nodeType() {
+        return getType();
+    }
+
+    @Override
+    public SstNode child(String name) {
+        return objectValue != null && name != null ? objectValue.get(name) : null;
+    }
+
+    @Override
+    public boolean isModelResolved() {
+        return true; // the parse layer is always resolved
+    }
+
+    @Override
+    public void requireModelResolved() {
+        // parse nodes are always resolved - nothing to guard
     }
 
     public boolean isObject() {

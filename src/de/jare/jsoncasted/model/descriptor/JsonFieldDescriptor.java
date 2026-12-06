@@ -9,6 +9,7 @@ package de.jare.jsoncasted.model.descriptor;
 import de.jare.jsoncasted.model.FieldKind;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
+import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +45,7 @@ public class JsonFieldDescriptor extends JsonFieldTypeNote implements de.jare.js
     private FieldKind kind;
     private Integer sortKey;
     private final List<JsonAnnotation> annotations = new ArrayList<>();
+    private List<DslComparatorDef> comparators = new ArrayList<>();
 
     /**
      * Constructs a field descriptor with minimal information.
@@ -226,6 +228,43 @@ public class JsonFieldDescriptor extends JsonFieldTypeNote implements de.jare.js
     public JsonAnnotation getAnnotation(String name) {
         for (JsonAnnotation next : annotations) {
             if (next.getName().equals(name)) {
+                return next;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the declared comparators of this collection field (sstnode-konzept.md, sortableList concept), in
+     * declaration order. Pure data: the DSL spec of each entry is unparsed until the editor builds it.
+     *
+     * @return an unmodifiable list of declarations, empty if none are declared.
+     */
+    public List<DslComparatorDef> getComparators() {
+        return Collections.unmodifiableList(comparators);
+    }
+
+    /**
+     * Sets the declared comparators (used when generating or loading a descriptor).
+     *
+     * @param comparators the declarations, or null to clear.
+     */
+    public void setComparators(List<DslComparatorDef> comparators) {
+        this.comparators = comparators != null ? new ArrayList<>(comparators) : new ArrayList<>();
+    }
+
+    /**
+     * Finds a declared comparator by its reference name (the name the {@code @sortableList:<field>} whitelist uses).
+     *
+     * @param name the reference name.
+     * @return the declaration, or {@code null} if none is declared under that name.
+     */
+    public DslComparatorDef getComparator(String name) {
+        if (name == null) {
+            return null;
+        }
+        for (DslComparatorDef next : comparators) {
+            if (name.equals(next.getName())) {
                 return next;
             }
         }
