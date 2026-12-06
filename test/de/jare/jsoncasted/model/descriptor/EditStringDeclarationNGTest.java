@@ -43,6 +43,8 @@ public class EditStringDeclarationNGTest {
 
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor"), "Type ${typeName}:${nodeType}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor"), "${fieldName}: ${typeName}");
+        assertEquals(templateOf(descriptor, "de.jare.jsoncasted.lang.JsonInstance<de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor>"),
+                "map::${size}", "the describedTypes map type masks the map container with its size");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor"), "${modelName}");
     }

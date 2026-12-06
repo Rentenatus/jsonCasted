@@ -119,6 +119,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
 
         JsonMap typeMap = model.newRawJsonMapIndividually((new JsonInstance<JsonTypeDescriptor>()).getClass(), (String) null, descriptType);
         JsonMap modeldMap = model.newRawJsonMapIndividually((new JsonInstance<JsonModelDescriptor>()).getClass(), (String) null, descriptField);
+        // the maps themselves render as "map::<size>" instead of a bare Object row (meta param ${size})
+        typeMap.addAnnotation(JsonAnnotation.editString("map::${size}"));
+        modeldMap.addAnnotation(JsonAnnotation.editString("map::${size}"));
         descriptModel = model.newJsonReflect(JsonModelDescriptor.class)
                 .withSkippingNulls(true);
         descriptModel.addCParam("modelName", asString);
