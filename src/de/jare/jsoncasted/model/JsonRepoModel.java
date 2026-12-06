@@ -7,6 +7,7 @@
 package de.jare.jsoncasted.model;
 
 import static de.jare.jsoncasted.model.JsonCollectionType.LIST;
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonField;
 import de.jare.jsoncasted.model.item.JsonInter;
@@ -100,7 +101,10 @@ public class JsonRepoModel extends JsonModel {
         }
         repo = newJsonReflectIndividually(JsonRepo.class, "JsonRepo");
         repo.addCParam("repoName", getJsonClass("String"));
-        repo.addField("contents", asObject, LIST).makeAsDefinitional();
+        final JsonField contents = repo.addField("contents", asObject, LIST).makeAsDefinitional();
+        // repositories-konzept.md: only the FIELD level form is declared for JsonRepo — "@allowedTypeKeys:contents",
+        // anchored at the contents field node (a bare object level "@allowedTypeKeys" stays undeclared/WARNING)
+        contents.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
         repo.addField("subRepos", repo, LIST).makeAsDefinitional();
         return repo;
     }

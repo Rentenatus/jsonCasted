@@ -747,6 +747,8 @@ A save file may embed a `_woodModel` subtree containing a serialized `JsonModelD
 
 The result is a self-describing modeling approach: a domain model can be exported, used to create instances, and then edited one level higher by loading the description of that model. Wood Json Jack is therefore both a model-driven content editor and a meta-model editor.
 
+Model-level annotations ride along as plain data in the description: `@editString` (display template per type, declaration value as default), `@allowedTypeKeys:<field>` (whitelist of allowed element type keys of a collection field) and `@sortableList:<field>` (whitelist of named comparator declarations `DslComparatorDef` for sorting that collection in the editor). The annotation names are canonical constants in `JsonTerms`; the editor interprets them only in hard parse mode.
+
 ---
 
 ## JsonConfig: configuration management example
