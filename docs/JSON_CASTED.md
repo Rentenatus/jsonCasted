@@ -43,7 +43,7 @@ jsonCasted is a **flexible JSON deserialization and casting engine** for Java th
 ```
 JSON Input → JsonResource (Parsed Tree) → JsonNode (Typed Tree) 
                                       ↓
-                              WoodResolver (Reference Resolution)
+                    WoodProxyResolver + WoodElementResolver (Reference Resolution)
                                       ↓
                               JsonItem (Model Tree) 
                                       ↓
@@ -59,99 +59,105 @@ jsonCasted can be thought of as **"EMF ResourceSet light + JSON + explicit IDs"*
 The system follows a **multi-stage pipeline** that cleanly separates concerns:
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                                  PROCESSING PIPELINE                                 │
-├──────────────────┬──────────────────┬──────────────────┬──────────────────┤
-│     STAGE 1       │     STAGE 2       │     STAGE 3       │     STAGE 4       │
-│   JSON Parsing    │ Reference Resolution│  JsonNode→JsonItem │  JsonItem→Objects │
-│   (parserservice) │   (pconvertservice) │  (pconvertservice) │   (builder)       │
-├──────────────────┼──────────────────┼──────────────────┼──────────────────┤
-│ JsonParserService │   WoodResolver    │ JsonNodeConverter │   BuilderService  │
-│ RootParser       │   WoodResolution  │ JsonObjectConverter│   JsonReflectBuilder│
-│ StringParser     │   ConvertService   │ RootConverter      │   (and others)    │
-│ ObjectParser     │                   │                    │                   │
-│ ListParser       │                   │                    │                   │
-│ CastingParser    │                   │                    │                   │
-└──────────────────┴──────────────────┴──────────────────┴──────────────────┘
+┌─────────────────────┬──────────────────────┬────────────────────┬─────────────────────┐
+│                            PROCESSING PIPELINE                                       │
+├─────────────────────┼──────────────────────┼────────────────────┼─────────────────────┤
+│       STAGE 1       │       STAGE 2        │      STAGE 3       │      STAGE 4        │
+│    JSON Parsing     │ Reference Resolution │  JsonNode→JsonItem │  JsonItem→Objects   │
+│  (io.parserservice) │ (io.convertservice)  │ (io.convertservice)│  (item.builder)     │
+├─────────────────────┼──────────────────────┼────────────────────┼─────────────────────┤
+│  JsonParserService  │  WoodProxyResolver   │ JsonNodeConverter  │    BuilderService   │
+│  RootParser         │  WoodElementResolver │ JsonObjectConverter│   JsonReflectBuilder│
+│  StringParser       │  WoodResolution      │ RootConverter      │    (and others)     │
+│  ObjectParser       │  ConvertService      │                    │                     │
+│  ListParser         │                      │                    │                     │
+│  CastingParser      │                      │                    │                     │
+└─────────────────────┴──────────────────────┴────────────────────┴─────────────────────┘
 ```
 
 ### Package Structure
 
 ```
-src/de/jare/jsoncasted/
-├── item/              # JsonItem model (objects, lists, values)
-│   ├── JsonItem.java       # Base interface for all JSON values
-│   ├── JsonObject.java     # Typed JSON object with class info
-│   ├── JsonList.java       # Typed JSON array/list
-│   ├── JsonValue.java      # Primitive JSON values
-│   └── builder/            # Object building services
-│       ├── BuilderService.java  # Central building coordinator
-│       └── JsonBuilder.java      # High-level builder API
-│
-├── lang/              # Intermediate representation
-│   ├── JsonNode.java       # Generic JSON tree node
-│   ├── JsonNodeType.java   # Node type enum (OBJECT, ARRAY, STRING, etc.)
-│   ├── JsonResource.java   # Parsed JSON container with metadata
-│   ├── JsonSystem.java     # Multi-resource manager
-│   ├── JsonTerms.java      # Constants (_class, _woodLink, etc.)
-│   ├── LinkingSet.java     # Reference tracking (object IDs and links)
-│   └── calculator/         # Node calculation utilities
-│
-├── model/             # Type registry and model definitions
-│   ├── JsonModel.java           # Main type registry
-│   ├── JsonType.java            # Base interface for all types
-│   ├── JsonClass.java           # Concrete class definition
-│   ├── JsonInter.java           # Interface definition
-│   ├── JsonMap.java             # Map/collection type definition
-│   ├── JsonEnumTemplate.java   # Enum mapping interface
-│   ├── JsonCollectionType.java  # LIST, ARRAY, NONE enum
-│   ├── JsonField.java           # Field definition with validation
-│   ├── JsonCParam.java          # Constructor parameter definition
-│   ├── JsonModellClassBuilder.java  # Builder interface
-│   ├── builder/                # Type-specific builders
-│   │   ├── JsonReflectBuilder.java    # Reflection-based builder
-│   │   ├── JsonEnumByNameBuilder.java # Enum builder
-│   │   ├── JsonStringBuilder.java      # String builder
-│   │   ├── JsonIntegerObjBuilder.java  # Integer builder
-│   │   └── ... (other primitive builders)
-│   └── descriptor/             # Model introspection
-│       ├── JsonModelDescriptor.java  # Complete type hierarchy
-│       ├── JsonTypeDescriptor.java    # Type metadata
-│       └── JsonFieldDescriptor.java   # Field metadata
-│
-├── parserwriter/      # Parsing and writing
-│   ├── JsonParser.java        # High-level parser entry point
-│   ├── JsonWriter.java        # JSON writing
-│   ├── JsonCastingLevel.java  # Casting strictness levels
-│   ├── JsonItemDefinition.java # Model definition interface
-│   └── JsonValidationMethod.java # Field validation methods
-│
-├── parserservice/    # JSON parsing implementation
-│   ├── JsonParserService.java # Main parsing service
-│   ├── RootParser.java        # Root-level parser
-│   ├── ObjectParser.java      # Object parser
-│   ├── ListParser.java        # Array parser
-│   ├── StringParser.java      # String parser
-│   ├── CastingParser.java    # Inline type notation parser
-│   ├── ParseStreamReader.java # Stream reader
-│   └── WoodIdFinder.java      # Wood ID/Link extractor
-│
-├── pconvertservice/  # Conversion from JsonNode to JsonItem
-│   ├── RootConverter.java     # Main converter entry point
-│   ├── JsonNodeConverter.java # Node type dispatcher
-│   ├── JsonObjectConverter.java # Object conversion with casting
-│   ├── JsonObjectConverter.java # Object conversion with casting
-│   ├── ConvertService.java    # Conversion context
-│   ├── WoodConverter.java     # Wood-specific conversion
-│   ├── WoodResolver.java     # Reference resolution
-│   └── WoodResolution.java   # Resolution results
-│
-├── tools/             # Utility classes
-│
-└── wood/              # Wood reference system
-    ├── WoodProvider.java      # External resource reference
-    ├── WoodProviderBox.java   # Provider container
-    └── WoodProviderDefinition.java # Provider definition interface
+src/de/jare/
+├── debug/             # JsonDebugLevel (SIMPLE/WARNING/INFO)
+├── jsoncasted/
+│   ├── io/                     # Entry points and I/O
+│   │   ├── JsonParser.java         # High-level parser entry point (returns WoodResolution)
+│   │   ├── JsonObjectWriter.java   # JSON writing (also JsonItemWriter/JsonNodeWriter)
+│   │   ├── JsonCastingLevel.java   # Casting strictness levels
+│   │   ├── JsonValidationMethod.java # Field validation methods
+│   │   ├── JsonItemDefinition.java # Model definition interface
+│   │   ├── parserservice/          # JSON parsing implementation
+│   │   │   ├── JsonParserService.java # Main parsing service
+│   │   │   ├── RootParser.java        # Root-level parser
+│   │   │   ├── ObjectParser.java      # Object parser
+│   │   │   ├── ListParser.java        # Array parser
+│   │   │   ├── StringParser.java      # String parser
+│   │   │   ├── CastingParser.java     # Inline type notation parser
+│   │   │   ├── ParseStreamReader.java # Stream reader
+│   │   │   └── WoodIdFinder.java      # Wood ID/Link extractor
+│   │   ├── convertservice/         # JsonNode → JsonItem conversion + Wood resolution
+│   │   │   ├── RootConverter.java     # Main converter entry point
+│   │   │   ├── JsonNodeConverter.java # Node type dispatcher
+│   │   │   ├── JsonObjectConverter.java # Object conversion with casting
+│   │   │   ├── ConvertService.java    # Conversion context
+│   │   │   ├── WoodProxyResolver.java # Provider loading (Kahn order, bundle-aware)
+│   │   │   ├── WoodElementResolver.java # _woodLink resolution against LinkingSets
+│   │   │   └── WoodResolution.java   # Resolution results
+│   │   └── writer/                 # Wood-aware writing (walker/strategy/record)
+│   ├── item/              # JsonItem model (objects, lists, values)
+│   │   ├── JsonItem.java       # Base interface for all JSON values
+│   │   ├── JsonObject.java     # Typed JSON object with class info
+│   │   ├── JsonList.java       # Typed JSON array/list
+│   │   ├── JsonValue.java      # Primitive JSON values
+│   │   └── builder/            # Object building services
+│   │       ├── BuilderService.java  # Central building coordinator
+│   │       └── JsonBuilder.java      # High-level builder API
+│   ├── lang/              # Intermediate representation
+│   │   ├── JsonNode.java       # Generic JSON tree node
+│   │   ├── JsonNodeType.java   # Node type enum (OBJECT, ARRAY, STRING, etc.)
+│   │   ├── JsonResource.java   # Parsed JSON container with metadata
+│   │   ├── JsonSystem.java     # Multi-resource manager
+│   │   ├── JsonBundle.java     # Bundle-level resource registry (identity matrix)
+│   │   ├── JsonTerms.java      # Constants (_class, _woodLink, etc.)
+│   │   ├── LinkingSet.java     # Reference tracking (object IDs and links)
+│   │   └── calculator/         # Node calculation utilities
+│   ├── model/             # Type registry and model definitions
+│   │   ├── JsonModel.java           # Main type registry
+│   │   ├── JsonType.java            # Base interface for all types
+│   │   ├── JsonCollectionType.java  # LIST, ARRAY, NONE enum
+│   │   ├── JsonEnumTemplate.java    # Enum mapping interface
+│   │   ├── JsonRepoModel.java       # Repository (per-synonym) model
+│   │   ├── item/                   # Type definitions
+│   │   │   ├── JsonClass.java           # Concrete class definition
+│   │   │   ├── JsonInter.java           # Interface type (interface)
+│   │   │   ├── JsonInterface.java       # Default JsonInter implementation
+│   │   │   ├── JsonMap.java             # Map/collection type definition
+│   │   │   ├── JsonField.java           # Field definition with validation
+│   │   │   ├── JsonCParam.java          # Constructor parameter definition
+│   │   │   └── JsonModellClassBuilder.java is in model/ (builder interface)
+│   │   ├── builder/                # Type-specific builders
+│   │   │   ├── JsonReflectBuilder.java    # Reflection-based builder
+│   │   │   ├── JsonEnumByNameBuilder.java # Enum builder
+│   │   │   ├── JsonStringBuilder.java      # String builder
+│   │   │   ├── JsonIntegerObjBuilder.java  # Integer builder
+│   │   │   └── ... (other primitive builders)
+│   │   └── descriptor/             # Model introspection
+│   │       ├── JsonModelDescriptor.java  # Complete type hierarchy
+│   │       ├── JsonTypeDescriptor.java    # Type metadata
+│   │       └── JsonFieldDescriptor.java   # Field metadata
+│   ├── diff/              # Tree diff & 3-way merge (DeltaOp, TreeDiffer, ThreeWayDiffer, MerkleHasher)
+│   ├── project/           # Project layer (.wood/project.json, .woodbundle.json, BundleReroller)
+│   ├── sst/               # Sorting/comparator DSL (sst.dsl, sst.impl)
+│   ├── validation/        # Validation framework (core + model)
+│   ├── tools/             # Utility classes
+│   └── wood/              # Wood reference system
+│       ├── WoodProvider.java      # External resource reference
+│       ├── WoodProviderBox.java   # Provider container
+│       └── def/WoodProviderDefinition.java # Provider definition interface
+├── jsonconfig/            # JSON config model
+├── jsonpost/              # PostJsonClient (HTTP)
+└── tree/control/          # Orator (shared logging core)
 ```
 
 ---
@@ -223,7 +229,9 @@ public class JsonClass implements JsonType {
     public boolean isSubOf(JsonType check)
     
     // Object building
-    public Object build(JsonItem jsonItem, BuilderService service) throws JsonBuildException
+    public Object construct(JsonItem jsonItem, BuilderService builderService) throws JsonBuildException
+    public Object buildFields(Object constructed, JsonItem jsonItem, BuilderService builderService) throws JsonBuildException
+    public Object build(BuilderService builderService, Iterator<JsonItem> listIterator, boolean asList, int size) throws JsonBuildException
 }
 ```
 
@@ -236,17 +244,18 @@ public class JsonClass implements JsonType {
 
 ---
 
-### 3. JsonInter
+### 3. JsonInter / JsonInterface
 
-Represents an **interface** with its allowed implementations.
+`JsonInter` is the interface type (a Java interface in `model.item`); `JsonInterface` is its
+default implementation holding the allowed concrete implementations.
 
 ```java
-public class JsonInter implements JsonType, Iterable<JsonClass> {
-    private final String cName;
-    private final JsonModellClassBuilder builder;
-    private final List<JsonClass> implementations;  // Allowed concrete types
+public interface JsonInter extends JsonType {
+    Iterable<JsonClass> iterable();
+    JsonTypeDescriptor describeHeadInterface(JsonModelDescriptor context);
     
-    public JsonInter(String cName, JsonModellClassBuilder builder, JsonClass... jClass)
+    public JsonInterface(String cName, JsonModellClassBuilder builder)
+    public JsonInterface(String cName, JsonModellClassBuilder builder, JsonClass... jClasses)
 }
 ```
 
@@ -358,8 +367,11 @@ public class JsonResource {
     private LinkingSet linkingSet;        // Object IDs and links
     
     // Factory methods
-    public static JsonResource forFile(String filename)
-    public static JsonResource forString(String name, String content)
+    public static JsonResource empty()
+    public static JsonResource forFile(String resourceFile)
+    public static JsonResource forRoot(JsonNode root)
+    public static JsonResource loaded(String resourceFile, JsonNode root)
+    public static JsonResource loaded(String resourceFile, JsonNode root, List<String> importedProviderSynonyms)
 }
 ```
 
@@ -373,14 +385,17 @@ Manages **multiple resources** and their interrelationships.
 public class JsonSystem {
     private JsonResource mainResource;
     private final List<JsonResource> resources;
-    private JsonModel mainModel;
     private WoodProviderBox providerBox;
     
     public static JsonSystem of(JsonResource mainResource)
+    public static JsonSystem of(WoodProviderBox providerBox, JsonResource mainResource)
     public void addResource(JsonResource resource)
-    public JsonModel getModelForSynonym(String synonym)
+    public JsonResource findResourcesBySynonym(String synonym)
 }
 ```
+
+(Per-synonym models live on `JsonModel.getModelForSynonym(String)` — `JsonSystem` no longer
+carries a `mainModel`.)
 
 ---
 
@@ -427,22 +442,21 @@ The **central coordinator** for building Java objects from JsonItem structures.
 public class BuilderService {
     private final JsonModel model;
     private final boolean throwClassEx;  // Throw on unknown classes?
-    private final Map<String, Object> builtObjectsByWoodKey;  // Object cache
-    
+    private final Map<Long, Object> buildObjectsById;  // Object cache by resolver id
+
     public BuilderService(JsonModel model, boolean throwClassEx)
-    
+
     // Main building methods
     public Object build(JsonItem item)
+    public void checkCycles(JsonItem item)
     public Object getOrBuild(JsonObject jsonObject, JsonTypeDescriptor contextClass)
     public Object buildObject(JsonItem jsonValue, JsonTypeDescriptor contextClass)
     public Object buildList(JsonItem jsonValue, boolean asList, JsonTypeDescriptor contextClass)
     public Object buildValue(JsonItem jsonValue, JsonTypeDescriptor contextClass)
-    
-    // Caching
-    public Object getBuiltObject(String woodKey)
-    public void putBuiltObject(String woodKey, Object value)
 }
 ```
+
+(The cache is keyed by the node's `_resolverId` (`buildObjectsById`), not by woodKey string.)
 
 ---
 
@@ -469,10 +483,19 @@ public class JsonReflectBuilder implements JsonModellClassBuilder {
 
 ## Processing Pipeline
 
-### Stage 1: JSON Parsing (parserservice)
+### Stage 1: JSON Parsing (io.parserservice)
 
 Converts **raw JSON text → JsonNode tree** with metadata.
 
+```java
+// Entry points in JsonParserService (all return JsonResource)
+public static JsonResource parse(String s, JsonDebugLevel debugLevel)
+public static JsonResource parse(File file, JsonDebugLevel debugLevel)
+public static JsonResource parse(URL url, JsonDebugLevel debugLevel)
+public static JsonResource parse(StringReader reader, String filename, JsonDebugLevel debugLevel)
+public static JsonResource parse(FileReader reader, String filename, JsonDebugLevel debugLevel)
+public static JsonResource parse(BufferedReader reader, String filename, JsonDebugLevel debugLevel)
+public static JsonResource parse(Reader reader, JsonResource container, JsonDebugLevel debugLevel)
 ```java
 // Entry points in JsonParserService
 public static JsonResource parse(String s, JsonDebugLevel debugLevel)
@@ -497,12 +520,23 @@ public static JsonResource parse(Reader reader, JsonDebugLevel debugLevel)
 
 ---
 
-### Stage 2: Reference Resolution (pconvertservice/WoodResolver)
+### Stage 2: Reference Resolution (io.convertservice)
 
-Loads **external resources** and resolves **cross-reference links**. This stage uses
-a **descriptor-level repository lookup** approach, where repository descriptors are retrieved
-directly from the main `JsonModelDescriptor` without requiring access to `JsonModel` instances.
+Split into two classes: `WoodProxyResolver` loads the **external resources** (the
+`_woodProviders` files, Kahn-sorted; bundle-aware via `resolveProviders(sys, bundle, debugLevel)`),
+and `WoodElementResolver` resolves the **cross-reference links** (`_woodLink`) against the
+`LinkingSet`s of all loaded resources. It uses a **descriptor-level repository lookup**
+approach, where repository descriptors are retrieved directly from the main
+`JsonModelDescriptor` without requiring access to `JsonModel` instances.
 
+```java
+// WoodProxyResolver: provider loading
+public static void resolveProviders(JsonSystem sys, JsonDebugLevel debugLevel)
+public static void resolveProviders(JsonSystem sys, JsonBundle bundle, JsonDebugLevel debugLevel)
+
+// WoodElementResolver: element/link resolution
+public static void resolve(JsonResource container, JsonModelDescriptor resourceDescriptor,
+                           WoodResolution resolution, JsonDebugLevel debugLevel)
 ```java
 public static WoodResolution resolve(
     JsonSystem sys,
@@ -522,7 +556,7 @@ public static WoodResolution resolve(
 4. **Iterate**: Repeat until all references resolved or no progress
 
 **Descriptor-Level Lookup:**
-When processing resources, the WoodResolver retrieves the appropriate repository descriptor
+When processing resources, the WoodElementResolver retrieves the appropriate repository descriptor
 using `descriptor.getRepoDescriptor(providerSynonym)`. If no specific descriptor exists for
 a synonym, it falls back to the main descriptor. This enables clean separation between the
 type registry (`JsonModel`) and the introspection layer (`JsonModelDescriptor`).
@@ -546,7 +580,7 @@ type registry (`JsonModel`) and the introspection layer (`JsonModelDescriptor`).
 
 ---
 
-### Stage 3: JsonNode → JsonItem Conversion (pconvertservice/JsonNodeConverter)
+### Stage 3: JsonNode → JsonItem Conversion (io.convertservice/JsonNodeConverter)
 
 Converts the **generic JsonNode tree → typed JsonItem model** with type casting.
 
@@ -616,7 +650,7 @@ JsonType (interface)
 ├── JsonClass          # Concrete classes, primitives, enums
 │   ├── JsonMap        # Map/Collection types
 │   └── (primitive builders: String, Integer, Boolean, etc.)
-└── JsonInter          # Interfaces
+└── JsonInter          # Interface type (default impl: JsonInterface)
 ```
 
 ### Type Resolution
@@ -658,10 +692,11 @@ Control how strict type checking should be:
 
 ```java
 public enum JsonCastingLevel {
-    ALWAYS_CAST,          // Always require _class field
+    NEVER,                // Never perform type casting
+    NECESSARY_CLASS_DEF,  // Require class definition only when needed
     NECESSARY_CAST,       // Require _class only for interfaces/abstract
-    ALWAYS_CLASS_DEF,    // Always require class definition in model
-    NECESSARY_CLASS_DEF  // Require class definition only when needed
+    ALWAYS_CLASS_DEF,     // Always require class definition in model
+    ALWAYS_CAST           // Always require _class field
 }
 ```
 
@@ -729,88 +764,13 @@ The **Wood system** provides EMF-like reference and resource mechanics directly 
 ### Resolution Algorithm
 
 ```java
-// In WoodResolver.resolve()
-public static WoodResolution resolve(JsonSystem sys, JsonModelDescriptor descriptor, JsonDebugLevel debugLevel) {
-    WoodResolution resolution = attempt(sys, descriptor, debugLevel);
-    
-    if (!resolution.isFullyResolved()) {
-        for (String synonym : resolution.unresolvedProvider()) {
-            WoodProvider provider = sys.getProviderBox().findBySynonym(synonym);
-            if (provider != null) {
-                // Load the external resource
-                JsonResource loaded = load(provider, debugLevel);
-                sys.addResource(loaded);
-                sys.getProviderBox().mergeBox(loaded.getExpectedBox());
-                
-                // Retry resolution
-                return resolve(sys, descriptor, debugLevel);
-            }
-        }
-    }
-    
-    return resolution;
-}
-
-private static WoodResolution attempt(JsonSystem sys, JsonModelDescriptor descriptor, JsonDebugLevel debugLevel) {
-    JsonResource container = sys.getMainResource();
-    LinkingSet linkingSet = container.getLinkingSet();
-    WoodResolution resolution = new WoodResolution();
-    Set<String> remainingKeys = new LinkedHashSet<>(linkingSet.getLinkMap().keySet());
-    boolean progress = !remainingKeys.isEmpty();
-    
-    // Process all resources with descriptor-level repository lookup
-    final List<JsonResource> resources = sys.getResources();
-    ConvertService[] services = new ConvertService[resources.size()];
-    for (int i = 0; i < resources.size(); i++) {
-        JsonResource resource = resources.get(i);
-        String providerSynonym = resource.getProviderName();
-        // Repository descriptors are retrieved directly from the main descriptor
-        JsonModelDescriptor resourceDescriptor = descriptor.getRepoDescriptor(providerSynonym);
-        if (resourceDescriptor == null) {
-            resourceDescriptor = descriptor;
-        }
-        services[i] = new ConvertService(resource, resourceDescriptor, resolution, debugLevel);
-    }
-    
-    while (progress) {
-        progress = resolveLoop(remainingKeys, services);
-    }
-    
-    for (String unresolved : remainingKeys) {
-        resolution.addUnresolvedKey(unresolved);
-    }
-    
-    return resolution;
-}
-
-private static boolean resolveLoop(Set<String> remainingKeys, ConvertService[] services) {
-    boolean progress = false;
-    Set<String> resolvedThisRound = new LinkedHashSet<>();
-    
-    for (ConvertService service : services) {
-        LinkingSet linkingSet = service.getLinkingSet();
-        for (String key : remainingKeys) {
-            LinkNodeEntry entry = linkingSet.getObjectIdMap().get(key);
-            if (entry != null) {
-                JsonNode node = entry.getNode();
-                if (isConvertibleNow(node, linkingSet, service.getResolution())) {
-                    // Convert the node to JsonItem
-                    JsonTypeDescriptor typeDescriptor = resolveContextClass(node, service.getDescriptor());
-                    JsonItem convertedObject = JsonObjectConverter.convertObject(node, typeDescriptor, service);
-                    convertedObject.setWoodKey(key);
-                    service.getResolution().putResolvedObject(key, convertedObject);
-                    resolvedThisRound.add(key);
-                    progress = true;
-                }
-            }
-        }
-    }
-    
-    remainingKeys.removeAll(resolvedThisRound);
-    return progress;
-}
+// WoodProxyResolver.resolveProviders(sys, debugLevel) loads every declared _woodProviders
+// file (Kahn-sorted by dependency; bundle-aware lane: resolveProviders(sys, bundle, debugLevel))
+// into the JsonSystem. WoodElementResolver.resolve(container, resourceDescriptor, resolution,
+// debugLevel) then converts the node behind each _woodLink until no further progress is made,
+// iterating over the LinkingSets of all loaded resources. Descriptor lookup per resource:
+// descriptor.getRepoDescriptor(providerSynonym), falling back to the main descriptor.
 ```
-
 ---
 
 ## Model Definition
@@ -976,12 +936,13 @@ File jsonFile = new File("data.json");
 JsonResource resource = JsonParserService.parse(jsonFile, JsonDebugLevel.INFO);
 
 // 3. Parse to JsonItem (with reference resolution)
-JsonItem jsonItem = JsonParser.parse(
+WoodResolution resolution = JsonParser.parse(
     resource,
     definition.getDescriptor(),
     definition.getRootClass().getcName(),
     JsonDebugLevel.INFO
 );
+JsonItem jsonItem = resolution.getAnswer();
 
 // 4. Build Java objects
 Object result = JsonBuilder.buildInstance(
@@ -999,12 +960,13 @@ Root root = (Root) result;
 ```java
 String jsonString = "{\"_class\": \"Root\", \"title\": \"Test\"}";
 
-JsonResource resource = JsonParserService.parseString(jsonString, "input", JsonDebugLevel.SIMPLE);
-JsonItem jsonItem = JsonParser.parse(
+JsonResource resource = JsonParserService.parse(jsonString, JsonDebugLevel.SIMPLE);
+WoodResolution resolution = JsonParser.parse(
     resource,
     definition.getDescriptor(),
     "MyApp.Root"
 );
+JsonItem jsonItem = resolution.getAnswer();
 
 Root root = (Root) JsonBuilder.buildInstance(definition.getModel(), false, jsonItem);
 ```
@@ -1014,11 +976,12 @@ Root root = (Root) JsonBuilder.buildInstance(definition.getModel(), false, jsonI
 ```java
 URL jsonUrl = new URL("https://example.com/config.json");
 JsonResource resource = JsonParserService.parse(jsonUrl, JsonDebugLevel.SIMPLE);
-JsonItem jsonItem = JsonParser.parse(
+WoodResolution resolution = JsonParser.parse(
     resource,
     definition.getDescriptor(),
     definition.getRootClass().getcName()
 );
+JsonItem jsonItem = resolution.getAnswer();
 ```
 
 ### Working with Wood References
@@ -1048,16 +1011,13 @@ String dataJson = """
 
 // Parse both resources
 JsonSystem sys = JsonSystem.of(
-    JsonParserService.parseString(mainJson, "main", JsonDebugLevel.INFO)
+    JsonParserService.parse(mainJson, JsonDebugLevel.INFO)
 );
-sys.setMainModel(definition.getModel());
 
-// The WoodResolver will automatically load data.json when resolving references
-WoodResolution resolution = WoodResolver.resolve(
-    sys,
-    definition.getDescriptor(),
-    JsonDebugLevel.INFO
-);
+// WoodProxyResolver automatically loads data.json while resolving the declared providers
+WoodProxyResolver.resolveProviders(sys, JsonDebugLevel.INFO);
+WoodResolution resolution = new WoodResolution();
+WoodElementResolver.resolve(sys.getMainResource(), definition.getDescriptor(), resolution, JsonDebugLevel.INFO);
 
 // Convert main resource
 JsonItem jsonItem = JsonNodeConverter.convert(
@@ -1137,16 +1097,9 @@ point.addCParam("y", asInteger);  // Constructor parameter
 ```java
 // Custom validation in field definition
 JsonClass person = model.newJsonReflect(Person.class);
-person.addField("age", asInteger, "getAge", "setAge", JsonValidationMethod.CUSTOM);
+person.addField("age", asInteger, "getAge", "setAge", JsonValidationMethod.ENDSWITH);
 
-// Or with validation logic
-public class ValidatedPerson extends JsonClass {
-    @Override
-    public boolean validate(Object newValue, Object currentValue) {
-        int age = ((Number) newValue).intValue();
-        return age >= 0 && age <= 150;
-    }
-}
+// Validation methods (io/JsonValidationMethod): NONE, EQUALS, ENDSWITH
 ```
 
 ### Skipping Null Fields
@@ -1310,7 +1263,7 @@ Class.forName(userInput).newInstance();
 // ✅ Only pre-registered types:
 JsonClass jsonClass = model.getJsonClass(className);
 if (jsonClass != null) {
-    return jsonClass.build(jsonItem, service);
+    return jsonClass.construct(jsonItem, service);
 }
 ```
 
@@ -1404,13 +1357,14 @@ JsonModelDescriptor descriptor = model.describe();
 private static final JsonModel SHARED_MODEL = new MyAppDefinition().getModel();
 
 // 3. Use appropriate debug level
-JsonDebugLevel.NONE  // Fastest, no logging
-JsonDebugLevel.SIMPLE  // Minimal logging
-JsonDebugLevel.INFO  // Detailed logging (slower)
+JsonDebugLevel.SIMPLE   // 0 – minimal output
+JsonDebugLevel.WARNING  // 5 – warnings only
+JsonDebugLevel.INFO     // 10 – detailed conversion info (slower)
 
 // 4. Parse once, build many times
-JsonResource resource = JsonParserService.parse(file, JsonDebugLevel.NONE);
-JsonItem jsonItem = JsonParser.parse(resource, descriptor, rootClassName, JsonDebugLevel.NONE);
+JsonResource resource = JsonParserService.parse(file, JsonDebugLevel.SIMPLE);
+WoodResolution resolution = JsonParser.parse(resource, descriptor, rootClassName, JsonDebugLevel.SIMPLE);
+JsonItem jsonItem = resolution.getAnswer();
 
 // jsonItem can be reused for multiple builds
 ```
@@ -1530,11 +1484,12 @@ for (JsonTypeDescriptor type : descriptor.getTypes()) {
 String aiGeneratedJson = ai.generateCharacterConfig();
 
 // Safely parse with whitelist
-JsonItem jsonItem = JsonParser.parse(
+WoodResolution resolution = JsonParser.parse(
     aiGeneratedJson,
     definition.getDescriptor(),
     "Character"
 );
+JsonItem jsonItem = resolution.getAnswer();
 
 try {
     // Strict mode: reject any unknown classes
@@ -1581,24 +1536,24 @@ for (Plugin plugin : plugins) {
 
 #### JsonParser
 
-High-level parsing API.
+High-level parsing API. All `parse(...)` methods return `WoodResolution`; the root `JsonItem` is `resolution.getAnswer()`.
 
 ```java
 public class JsonParser {
     // Parse from various sources
-    public static JsonItem parse(String s, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
-    public static JsonItem parse(File file, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
-    public static JsonItem parse(URL url, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
-    public static JsonItem parse(JsonResource res, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
+    public static WoodResolution parse(String s, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
+    public static WoodResolution parse(File file, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
+    public static WoodResolution parse(URL url, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
+    public static WoodResolution parse(JsonResource res, JsonModelDescriptor descriptor, String root, JsonDebugLevel debugLevel)
     
     // Convenience methods with default debug level
-    public static JsonItem parse(String s, JsonModelDescriptor descriptor, String root)
-    public static JsonItem parse(File file, JsonModelDescriptor descriptor, String root)
-    public static JsonItem parse(URL url, JsonModelDescriptor descriptor, String root)
+    public static WoodResolution parse(String s, JsonModelDescriptor descriptor, String root)
+    public static WoodResolution parse(File file, JsonModelDescriptor descriptor, String root)
+    public static WoodResolution parse(URL url, JsonModelDescriptor descriptor, String root)
     
     // With Class<?> instead of String for root
-    public static JsonItem parse(File file, JsonModelDescriptor descriptor, Class<?> aClass, JsonDebugLevel debugLevel)
-    public static JsonItem parse(File file, JsonModelDescriptor descriptor, Class<?> aClass)
+    public static WoodResolution parse(File file, JsonModelDescriptor descriptor, Class<?> aClass, JsonDebugLevel debugLevel)
+    public static WoodResolution parse(File file, JsonModelDescriptor descriptor, Class<?> aClass)
 }
 ```
 
@@ -1622,8 +1577,10 @@ public class JsonParserService {
     public static JsonResource parse(String s, JsonDebugLevel debugLevel)
     public static JsonResource parse(File file, JsonDebugLevel debugLevel)
     public static JsonResource parse(URL url, JsonDebugLevel debugLevel)
-    public static JsonResource parse(Reader reader, JsonDebugLevel debugLevel)
-    public static JsonResource parseString(String s, String name, JsonDebugLevel debugLevel)
+    public static JsonResource parse(StringReader reader, String filename, JsonDebugLevel debugLevel)
+    public static JsonResource parse(FileReader reader, String filename, JsonDebugLevel debugLevel)
+    public static JsonResource parse(BufferedReader reader, String filename, JsonDebugLevel debugLevel)
+    public static JsonResource parse(Reader reader, JsonResource container, JsonDebugLevel debugLevel)
 }
 ```
 
@@ -1703,8 +1660,9 @@ public class JsonClass implements JsonType {
     public boolean contains(JsonType check)
     
     // Building
-    public Object build(JsonItem jsonItem, BuilderService builderService)
-        throws JsonBuildException
+    public Object construct(JsonItem jsonItem, BuilderService builderService) throws JsonBuildException
+    public Object buildFields(Object constructed, JsonItem jsonItem, BuilderService builderService) throws JsonBuildException
+    public Object build(BuilderService builderService, Iterator<JsonItem> listIterator, boolean asList, int size) throws JsonBuildException
     
     // Inheritance
     public void addFromSuperclass(JsonClass parent)
@@ -1715,11 +1673,12 @@ public class JsonClass implements JsonType {
 }
 ```
 
-#### JsonInter
+#### JsonInter / JsonInterface
 
 ```java
-public class JsonInter implements JsonType, Iterable<JsonClass> {
-    public JsonInter(String cName, JsonModellClassBuilder builder, JsonClass... jClass)
+public interface JsonInter extends JsonType {
+    public JsonInterface(String cName, JsonModellClassBuilder builder)
+    public JsonInterface(String cName, JsonModellClassBuilder builder, JsonClass... jClasses)
     
     public String getcName()
     public JsonNodeType getNodeType()
@@ -1783,12 +1742,11 @@ public class JsonModelDescriptor {
     public void clear()
     
     // Views (unmodifiable)
-    public List<JsonTypeDescriptor> getTypes()
-    public Collection<JsonTypeDescriptor> values()
-    public Set<String> keySet()
-    public Set<Map.Entry<String, JsonTypeDescriptor>> entrySet()
+    public Collection<JsonTypeDescriptor> getTypes()
+    public Set<String> getTypesKeys()
+    public Set<Map.Entry<String, JsonTypeDescriptor>> getTypesEntries()
     public Map<String, JsonTypeDescriptor> getTypeMap()
-    public Map<String, JsonModelDescriptor> getRepoDescriptorMap()
+    public Map<String, JsonModelDescriptor> getRepoDescriptors()
     
     // Validation
     public void validate()
@@ -1822,7 +1780,7 @@ if (descriptor.containsRepoDescriptor("config")) {
 }
 
 // Get all repository descriptors
-Map<String, JsonModelDescriptor> allRepos = descriptor.getRepoDescriptorMap();
+Map<String, JsonModelDescriptor> allRepos = descriptor.getRepoDescriptors();
 ```
 ---
 
@@ -1832,11 +1790,13 @@ Map<String, JsonModelDescriptor> allRepos = descriptor.getRepoDescriptorMap();
 
 ```java
 public enum JsonCastingLevel {
-    ALWAYS_CAST,          // Always require _class field
-    NECESSARY_CAST,       // Require _class only for interfaces/abstract classes
-    ALWAYS_CLASS_DEF,    // Always require class definition in model
-    NECESSARY_CLASS_DEF  // Require class definition only when necessary
+    NEVER,                // Never perform type casting
+    NECESSARY_CLASS_DEF,  // Require class definition only when needed
+    NECESSARY_CAST,       // Require _class only for interfaces/abstract
+    ALWAYS_CLASS_DEF,     // Always require class definition in model
+    ALWAYS_CAST           // Always require _class field
 }
+```
 ```
 
 #### JsonCollectionType
@@ -1849,26 +1809,26 @@ public enum JsonCollectionType {
 }
 ```
 
-#### JsonDebugLevel
+#### JsonDebugLevel (`de.jare.debug`)
 
 ```java
 public enum JsonDebugLevel {
-    NONE,    // No debug output
-    SIMPLE,  // Basic parsing info
-    INFO,    // Detailed conversion info
-    FULL     // Complete tree dump
+    SIMPLE,   // 0 – minimal output
+    WARNING,  // 5 – warnings only
+    INFO      // 10 – detailed conversion info
 }
+```
 ```
 
 #### JsonValidationMethod
 
 ```java
 public enum JsonValidationMethod {
-    NONE,        // No validation
-    EQUALS,      // Value must equal existing field value
-    NOT_NULL,    // Value must not be null
-    CUSTOM       // Custom validation logic
+    NONE,      // No validation – accepts all values
+    EQUALS,    // Value must equal the target value
+    ENDSWITH   // String value must appear at the end of the target
 }
+```
 ```
 
 #### JsonTerms
@@ -1881,6 +1841,9 @@ public class JsonTerms {
     public static final String TERM_WOOD_LINK = "_woodLink";
     public static final String TERM_WOOD_OBJECT_ID = "_woodObjectId";
     public static final String TERM_WOOD_PROVIDERS = "_woodProviders";
+    public static final String TERM_WOOD_MODEL = "_woodModel";
+    public static final String TERM_WOOD_DEFINITIONS = "_woodDefinitions";
+    public static final String TERM_RESOLVER_ID = "_resolverId";
 }
 ```
 
@@ -1912,7 +1875,7 @@ See [LICENSE](LICENSE) for details.
 
 ## Contributing
 
-Contributions are welcome! Please read our [Contribution Guidelines](CONTRIBUTING.md) for details.
+Contributions are welcome! Please open an issue or pull request on the project repository.
 
 ---
 
