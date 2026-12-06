@@ -87,15 +87,7 @@ public class JsonObjectWriter {
      */
     public static void write(Object ob, File fileObject, JsonItemDefinition definition, JsonClass root)
             throws JsonParseException, IOException, JsonWriteException {
-        FileOutputStream out;
-        try {
-            out = new FileOutputStream(fileObject);
-            write(ob, out, definition, root);
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonObjectWriter.class.getName()).log(Level.SEVERE,
-                    "Failed to create output file for JSON writing", ex);
-        }
+        writeAtomic(fileObject, out -> write(ob, out, definition, root));
     }
 
     /**
@@ -112,25 +104,18 @@ public class JsonObjectWriter {
      */
     public static void write(Object ob, File fileObject, File fileModel, JsonItemDefinition definition, JsonClass root)
             throws JsonParseException, IOException, JsonWriteException {
-        FileOutputStream out;
-        try {
-            out = new FileOutputStream(fileModel);
+        writeAtomic(fileModel, out -> {
             JsonModelDescriptor desc = definition.getModel().getOrCreateDescriptor();
             definition.getModel().withSelfDescription(false);   // only filename
             JsonItemDefinition descDefinition = JsonModelDescriptorDefinition.INSTANCE;
             write(desc, out, descDefinition, descDefinition.getRootClass());
-            out.close();
-
-            out = new FileOutputStream(fileObject);
+        });
+        writeAtomic(fileObject, out -> {
             final DefinitionsContext definitionsContext = new DefinitionsContext(definition.getModel(),
                     fileModel.getAbsolutePath());
             definitionsContext.setWoodIdLevel(definition.getWoodIdLevel());
             write(ob, out, definitionsContext, definition.getCastingLevel(), root, JsonDebugLevel.SIMPLE);
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonObjectWriter.class.getName()).log(Level.SEVERE,
-                    "Failed to create output file for JSON writing", ex);
-        }
+        });
     }
 
     /**
@@ -181,15 +166,7 @@ public class JsonObjectWriter {
      */
     public static void write(Object ob, File file, JsonItemDefinition definition)
             throws JsonParseException, IOException, JsonWriteException {
-        FileOutputStream out;
-        try {
-            out = new FileOutputStream(file);
-            write(ob, out, definition, definition.getRootClass());
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonObjectWriter.class.getName()).log(Level.SEVERE,
-                    "Failed to create output file for JSON writing", ex);
-        }
+        writeAtomic(file, out -> write(ob, out, definition, definition.getRootClass()));
     }
 
     /**
@@ -263,7 +240,7 @@ public class JsonObjectWriter {
     public static void write(Object ob, OutputStream out, DefinitionsContext definitionsContext,
             JsonCastingLevel castingLevel, JsonClass root, JsonDebugLevel debugLevel)
             throws IOException, JsonWriteException, JsonParseException {
-        final PrintWriter prn = new PrintWriter(out);
+        final PrintWriter prn = new PrintWriter(AtomicFileWrite.bounded(out));
         final PrintStrategy printStrategy = new PrintStrategy(prn);
 
         writeInjection(ob, definitionsContext, root, castingLevel, debugLevel);
@@ -273,6 +250,10 @@ public class JsonObjectWriter {
         walker.writeRoot(ob);
 
         prn.flush();
+        if (prn.checkError()) {
+            throw new IOException("JsonObjectWriter guard: output exceeds " + AtomicFileWrite.maxOutputBytes()
+                    + " bytes (or stream error)");
+        }
     }
 
     /**
@@ -315,15 +296,7 @@ public class JsonObjectWriter {
      */
     public static void write(Object ob, File file, JsonItemDefinition definition, JsonClass root,
             JsonDebugLevel debugLevel) throws JsonWriteException, JsonParseException, IOException {
-        FileOutputStream out;
-        try {
-            out = new FileOutputStream(file);
-            write(ob, out, definition, root, debugLevel);
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonObjectWriter.class.getName()).log(Level.SEVERE,
-                    "Failed to create output file for JSON writing", ex);
-        }
+        writeAtomic(file, out -> write(ob, out, definition, root, debugLevel));
     }
 
     /**
@@ -377,14 +350,41 @@ public class JsonObjectWriter {
      */
     public static void write(Object ob, File file, JsonItemDefinition definition, JsonDebugLevel debugLevel)
             throws JsonWriteException, JsonParseException, IOException {
-        FileOutputStream out;
+        writeAtomic(file, out -> write(ob, out, definition, definition.getRootClass(), debugLevel));
+    }
+
+    /**
+     * A write body that may also throw the writer's own checked exceptions.
+     */
+    @FunctionalInterface
+    private interface ThrowingWrite {
+        void run(OutputStream out) throws IOException, JsonWriteException, JsonParseException;
+    }
+
+    /**
+     * Atomic, guarded file write: the body streams into a temp file next to the target (budget
+     * {@link AtomicFileWrite#maxOutputBytes()}), which is moved over the target only on success -
+     * a crash or a budget abort never leaves a half-written file behind. The writer's checked
+     * exceptions keep their type across the {@link AtomicFileWrite} wrap.
+     */
+    private static void writeAtomic(File file, ThrowingWrite body)
+            throws JsonWriteException, JsonParseException, IOException {
         try {
-            out = new FileOutputStream(file);
-            write(ob, out, definition, definition.getRootClass(), debugLevel);
-            out.close();
-        } catch (FileNotFoundException ex) {
-            Logger.getLogger(JsonObjectWriter.class.getName()).log(Level.SEVERE,
-                    "Failed to create output file for JSON writing", ex);
+            AtomicFileWrite.write(file.toPath(), out -> {
+                try {
+                    body.run(out);
+                } catch (JsonWriteException | JsonParseException e) {
+                    throw new IOException(e);
+                }
+            });
+        } catch (IOException e) {
+            if (e.getCause() instanceof JsonWriteException jwe) {
+                throw jwe;
+            }
+            if (e.getCause() instanceof JsonParseException jpe) {
+                throw jpe;
+            }
+            throw e;
         }
     }
 
