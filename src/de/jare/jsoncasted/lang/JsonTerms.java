@@ -62,6 +62,13 @@ public class JsonTerms {
     public static final String TERM_WOOD_MODEL = "_woodModel";
 
     /**
+     * Property name for the woodScript hook section: a root-level {@code "_woodScript": {...}}
+     * subtree declares Python scripts that run (debounced) after edits — consumed by
+     * jsonCasted_edit's python_api.ScriptHook, written back on save like the other meta keys.
+     */
+    public static final String TERM_WOOD_SCRIPT = "_woodScript";
+
+    /**
      * Property name for definitions container.
      * <p>
      * Used in JSON: {@code "_woodDefinitions": {...}</p>
