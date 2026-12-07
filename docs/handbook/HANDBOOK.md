@@ -321,6 +321,29 @@ ConfigRoot root = (ConfigRoot) JsonBuilder.buildInstance(definition.getModel(), 
 `this::` / `self::` prefixes resolve against the current provider (`JsonTerms.SELF_SYNONYM` /
 `THIS_SYNONYM`, `::` separator).
 
+### 6.1 Complete meta-key reference (`JsonTerms`)
+
+Every constant of `de.jare.jsoncasted.lang.JsonTerms`, what it means, and where it is handled:
+
+| constant | JSON key / value | meaning | handled in |
+|---|---|---|---|
+| `TERM_CLASS` | `_class` | polymorphic discriminator: concrete type key of a node | `CastingParser`, `JsonClass` |
+| `TERM_WOOD_OBJECT_ID` | `_woodObjectId` | stable object identity within a resource (provider-qualified) | `WoodIdParser`, `LinkingSet` |
+| `TERM_WOOD_LINK` | `_woodLink` | reference to another object, `"synonym::id"` | `WoodElementResolver` |
+| `TERM_RESOLVER_ID` | `_resolverId` | resolver identifier, e.g. used during cycle resolution | resolver internals |
+| `TERM_CYCLE_RESOLVER_ID` | `_cycle_resolverId` | cycle-resolver identifier (see §"Cycle handling") | `JsonParser.checkCycles` |
+| `TERM_WOOD_PROVIDERS` | `_woodProviders` | root-level array of external provider definitions (`synonym` + `fileName`) | `WoodProxyResolver`, jce `EditTreeWriter.writeWoodProviders` |
+| `TERM_WOOD_MODEL` | `_woodModel` | model reference in a save file: `{ "name": …, "fileName": … }` → description file | jce `EditTreeWriter.writeWoodModel`, `WoodElementResolver.extractDescriptionFilePath` |
+| `TERM_WOOD_SCRIPT` | `_woodScript` | script-hook section (Python scripts running after edits) — consumed by jce `python_api.ScriptHook`, see the jce handbook §4.4 | jce `JsonTreeConverter`/`EditTreeWriter` |
+| `TERM_WOOD_DEFINITIONS` | `_woodDefinitions` | container for detached-but-referenced objects (deleted yet still linked) | `RootParser`, jce `EditTreeWriter.writeWoodDefinitions` |
+| `SELF_SYNONYM` / `THIS_SYNONYM` | `self` / `this` | provider synonyms for self-reference | `JsonTerms` |
+| `COLONCOLON` | `::` | link separator (`synonym::id`) | link parsing |
+| `PREFIX_THIS` / `PREFIX_SELF` | `this::` / `self::` | derived link prefixes | link normalization |
+| `TERM_FILE_NAME` | `fileName` | member of `_woodModel` / `_woodProviders` entries: the file path | `WoodElementResolver.findDescriptionFile` |
+| `TERM_ANNOTATION_ALLOWED_TYPE_KEYS` | `@allowedTypeKeys` | annotation: whitelist of concrete type keys allowed in an unrestricted collection field (e.g. `JsonRepo.contents`) | wjj hard mode (`model.allowedTypeKeys`) |
+| `TERM_ANNOTATION_SORTABLE_LIST` | `@sortableList:<field>` | annotation: names of `DslComparatorDef` comparators offered for sorting that collection field | wjj Sort submenu (`SortNodesCommand`) |
+| `ROOT_OBJECT_TYPE` | `Object` | type name of the root Object interface — element type of unrestricted polymorphic collections | model basic types |
+
 ---
 
 ## 7. Building Java objects
