@@ -61,7 +61,6 @@ public class JsonConfigHelper implements SimpleStringSplitter {
         }
         try {
             final Object buildInstance1 = JsonBuilder.buildInstance(definition.getModel(), true, obj1);
-            System.out.println(buildInstance1.getClass().getName());
             root = (ConfigRoot) buildInstance1;
         } catch (JsonBuildException | NullPointerException ex) {
             Logger.getGlobal().log(Level.SEVERE, "An error occurred during the build process: ", ex);
