@@ -233,7 +233,29 @@ which builds the `JsonSystem` from the bundle (`toSystem`) instead of
   object are distinct converted instances) is **orthogonal** and out of scope
   here; content routing is already correct.
 
+### Import wiring (descriptor `imports`, implemented v1)
+
+`JsonBundle.open(mainFile, BundleResolver, JsonDebugLevel)` reads the
+enclosing bundle's `.woodbundle.json` (`ProjectFileService.findEnclosingBundleFolder`),
+resolves every `imports` entry through the `BundleResolver` interface
+(`de.jare.jsoncasted.project`, implemented project-side in WoodJsonJack as
+`ProjectBundleResolver`) and wires the imported bundle's namespace:
+
+- the imported item (default the imported main) registers under the imported
+  namespace answering to the **bundle name** (`bundleName::id` links), a non-main
+  item to its file base name (`itemBase::id`), plus its provider closure;
+- `wire(own, imported)` joins the namespaces — a Wood ID collision across wired
+  namespaces refuses the join (explicit RerollID is the remedy, never a silent
+  overwrite);
+- unresolved imports never block the load: warning + dangling link, round-trip
+  verbatim;
+- `toSystem` enqueues the wired namespaces' synonyms, so import-wired resources
+  enter the asking bundle's resolution scope even without a `_woodProviders`
+  entry (that is exactly what an import replaces).
+
 ---
+
+
 
 ## Integration: editor layer (jsonCasted_edit / WoodJsonJack)
 

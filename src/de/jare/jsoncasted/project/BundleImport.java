@@ -7,16 +7,19 @@
 package de.jare.jsoncasted.project;
 
 /**
- * One import entry of a bundle descriptor (concept: CONCEPT_ProjectView.md, section 6). The two
- * channels of the Maven analogy: a {@code path} import is a reactor reference (live, project
- * local), a {@code version} import is a dependency (frozen materialized copy from the local
- * bundle repository). Exactly one of both must be set.
+ * One import entry of a bundle descriptor (concept: CONCEPT_ProjectView.md, section 6;
+ * CONCEPT_ProjectImports.md section 4). The two channels of the Maven analogy: a {@code path}
+ * import is a reactor reference (live, project local), a {@code version} import is a dependency
+ * (frozen materialized copy from the local bundle repository). Exactly one of both must be set.
+ * The identity of the link is always the {@code bundle} name, never a path; the optional
+ * {@code item} selects the resource inside the imported bundle (default: its main).
  *
  * @author Janusch Rentenatus
  */
 public class BundleImport {
 
     private String bundle;
+    private String item;
     private String path;
     private String version;
 
@@ -25,7 +28,12 @@ public class BundleImport {
     }
 
     public BundleImport(String bundle, String path, String version) {
+        this(bundle, null, path, version);
+    }
+
+    public BundleImport(String bundle, String item, String path, String version) {
         this.bundle = bundle;
+        this.item = item;
         this.path = path;
         this.version = version;
     }
@@ -36,6 +44,26 @@ public class BundleImport {
 
     public void setBundle(String bundle) {
         this.bundle = bundle;
+    }
+
+    /**
+     * @return the resource inside the imported bundle (a file name of its descriptor's files),
+     * or null when the import addresses the imported bundle's main (the default)
+     */
+    public String getItem() {
+        return item;
+    }
+
+    public void setItem(String item) {
+        this.item = item;
+    }
+
+    /**
+     * @param defaultMain the imported descriptor's main file name
+     * @return the item when declared, otherwise the imported bundle's main
+     */
+    public String effectiveItem(String defaultMain) {
+        return item != null && !item.isBlank() ? item : defaultMain;
     }
 
     public String getPath() {

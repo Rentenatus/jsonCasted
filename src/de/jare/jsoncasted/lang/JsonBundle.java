@@ -10,6 +10,11 @@ import de.jare.debug.JsonDebugLevel;
 import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.parserservice.JsonParserService;
 import de.jare.jsoncasted.io.parserservice.WoodIdFinder;
+import de.jare.jsoncasted.project.BundleDescriptor;
+import de.jare.jsoncasted.project.BundleImport;
+import de.jare.jsoncasted.project.BundleResolver;
+import de.jare.jsoncasted.project.ProjectFileService;
+import de.jare.jsoncasted.project.ResolvedBundle;
 import de.jare.jsoncasted.wood.WoodProvider;
 import de.jare.jsoncasted.wood.WoodProviderBox;
 import java.io.File;
@@ -165,6 +170,193 @@ public final class JsonBundle {
     }
 
     /**
+     * Opens the bundle of a main file WITH its descriptor imports wired (concept
+     * WoodJsonJack CONCEPT_ProjectImports.md): the enclosing bundle folder of the main file is
+     * found via its {@code .woodbundle.json}, the main opens in the namespaced lane under the
+     * bundle's name, and every {@code imports} entry of the descriptor is resolved through the
+     * given {@link BundleResolver} - resolved imports register the imported bundle's item (default
+     * its main) plus its provider closure under the imported bundle's namespace and wire both
+     * namespaces ({@link #wire(String, String)}), so {@code bundleName::id} links resolve in the
+     * combined scope. Unresolved imports never block the load: they land as warnings, their
+     * links stay dangling. A main file without an enclosing bundle (or a null resolver) opens
+     * in the legacy lane, byte-identical to {@link #open(File, JsonDebugLevel)}.
+     *
+     * @param mainFile the main resource file, not null.
+     * @param resolver the project's resolver, null for the legacy lane.
+     * @param debug the debug level, not null.
+     * @return the open bundle.
+     * @throws IOException if a file cannot be read.
+     * @throws JsonParseException if a file fails to parse, a provider synonym conflict appears,
+     * a dependency cycle appears, or a wired import collides in Wood IDs (the explicit RerollID
+     * preparation is the remedy, never a silent overwrite).
+     */
+    public static JsonBundle open(File mainFile, BundleResolver resolver, JsonDebugLevel debug)
+            throws IOException, JsonParseException {
+        Objects.requireNonNull(mainFile, "mainFile must not be null");
+        Objects.requireNonNull(debug, "debug must not be null");
+        final ProjectFileService service = new ProjectFileService();
+        final File bundleFolder = service.findEnclosingBundleFolder(mainFile);
+        if (resolver == null || bundleFolder == null) {
+            return open(mainFile, debug);
+        }
+        final BundleDescriptor descriptor;
+        try {
+            descriptor = service.loadBundleDescriptor(bundleFolder);
+        } catch (JsonParseException | IOException | RuntimeException ex) {
+            throw ex;
+        } catch (Exception unreadable) {
+            // JsonBuildException and friends: a broken descriptor is a hard error of the bundle
+            throw new JsonParseException("The bundle descriptor of " + bundleFolder.getAbsolutePath()
+                    + " cannot be read: " + unreadable.getMessage());
+        }
+        final String bundleName = bundleNameOf(descriptor, bundleFolder);
+        final Map<String, String> namespaceCache = new LinkedHashMap<>();
+        final JsonBundle bundle = open(mainFile, bundleName,
+                file -> owningNamespaceOf(service, namespaceCache, file), debug);
+        bundle.wireImports(service, resolver, descriptor, bundleName, debug);
+        return bundle;
+    }
+
+    /**
+     * The bundle's namespace label: the descriptor name, the folder name as fallback.
+     */
+    private static String bundleNameOf(BundleDescriptor descriptor, File bundleFolder) {
+        final String name = descriptor.getName();
+        return name != null && !name.isBlank() ? name : bundleFolder.getName();
+    }
+
+    /**
+     * The owning-bundle label of a provider file (the wiring layer's decision): the name of the
+     * file's enclosing bundle, or null for a loose file (then it joins the main's namespace).
+     * Results are cached per folder - the walk and descriptor reads happen once per folder.
+     */
+    private static String owningNamespaceOf(ProjectFileService service, Map<String, String> cache, File file) {
+        final File folder = file.getParentFile();
+        if (folder == null) {
+            return null;
+        }
+        final String key = canonicalPathOf(folder);
+        if (cache.containsKey(key)) {
+            final String cached = cache.get(key);
+            return cached.isEmpty() ? null : cached;
+        }
+        final File enclosing = service.findEnclosingBundleFolder(file);
+        String label = null;
+        if (enclosing != null) {
+            try {
+                label = bundleNameOf(service.loadBundleDescriptor(enclosing), enclosing);
+            } catch (Exception unreadable) {
+                label = null; // a broken descriptor cannot own a namespace - the file stays loose
+            }
+        }
+        cache.put(key, label != null ? label : "");
+        return label;
+    }
+
+    /**
+     * Wires every import of the descriptor into the open bundle (concept section 5/6): resolved
+     * entries register the imported item (default the imported main) under the imported
+     * namespace - the main under the bundle name itself, so {@code bundleName::id} links resolve -
+     * plus the item's provider closure, then {@link #wire(String, String)} joins the namespaces.
+     * Unresolved entries and unknown items become warnings, never load failures.
+     */
+    private void wireImports(ProjectFileService service, BundleResolver resolver,
+            BundleDescriptor descriptor, String bundleName, JsonDebugLevel debug)
+            throws IOException, JsonParseException {
+        for (BundleImport entry : descriptor.getImports()) {
+            final String wanted = entry != null ? entry.getBundle() : null;
+            final ResolvedBundle resolved = resolver.resolve(entry);
+            if (!resolved.isResolved()) {
+                warnings.add("Unresolved import '" + wanted + "': " + resolved.problem());
+                continue;
+            }
+            final File importedFolder = resolved.bundleFolder();
+            final BundleDescriptor importedDescriptor;
+            try {
+                importedDescriptor = service.loadBundleDescriptor(importedFolder);
+            } catch (Exception unreadable) {
+                warnings.add("Unresolved import '" + wanted + "': the resolved folder "
+                        + importedFolder.getAbsolutePath() + " has no readable bundle descriptor ("
+                        + unreadable.getMessage() + ")");
+                continue;
+            }
+            final String importedName = bundleNameOf(importedDescriptor, importedFolder);
+            final String item = entry.effectiveItem(importedDescriptor.getMain());
+            if (!importedDescriptor.hasFile(item)) {
+                warnings.add("Unresolved import '" + wanted + "' item '" + item
+                        + "': not a file of bundle '" + importedName + "' (files: "
+                        + importedDescriptor.getFiles() + ")");
+                continue;
+            }
+            final File itemFile = new File(importedFolder, item);
+            final String synonym = item.equals(importedDescriptor.getMain())
+                    ? importedName : baseNameOf(item);
+            loadImportedClosure(importedName, synonym, itemFile, debug);
+            wire(bundleName, importedName);
+        }
+    }
+
+    /**
+     * Loads the imported item and its provider closure under the imported namespace - the
+     * namespaced twin of {@link #loadProviderGraph}, but WITHOUT the merge into the main:
+     * imported resources join the resolution scope only through the explicit wire, their linking
+     * sets never merge into the asking bundle's set.
+     */
+    private void loadImportedClosure(String namespace, String firstSynonym, File firstFile,
+            JsonDebugLevel debug) throws IOException, JsonParseException {
+        final String namespaceKey = namespaceKey(namespace);
+        final Deque<ProviderRef> queue = new ArrayDeque<>();
+        final Set<String> queued = new LinkedHashSet<>();
+        JsonResource resource = acquire(namespace, firstSynonym, firstFile, debug);
+        enqueueScoped(resource, queue, queued);
+        while (!queue.isEmpty()) {
+            final ProviderRef ref = queue.poll();
+            final String synonym = ref.provider.getSynonym();
+            final File file = providerFileOf(ref.owner, ref.provider);
+            try {
+                if (findBySynonym(namespaceKey, synonym) == null) {
+                    final String path = canonicalPathOf(file);
+                    if (path == null || findByPath(path) == null) {
+                        acquire(namespace, synonym, file, debug);
+                    }
+                }
+            } catch (FileNotFoundException ex) {
+                warnings.add("Provider file not found: " + file);
+                continue;
+            }
+            final JsonResource loaded = findBySynonym(namespaceKey, synonym);
+            if (loaded != null) {
+                enqueueScoped(loaded, queue, queued);
+            }
+        }
+    }
+
+    /**
+     * Queues the resource's box provider synonyms (deduped by synonym) for the imported closure.
+     */
+    private void enqueueScoped(JsonResource resource, Deque<ProviderRef> queue, Set<String> queued)
+            throws JsonParseException {
+        final WoodProviderBox box = resource.getExpectedBox();
+        if (box == null) {
+            return;
+        }
+        for (WoodProvider provider : box.getProviders()) {
+            if (queued.add(provider.getSynonym())) {
+                queue.add(new ProviderRef(provider, resource));
+            }
+        }
+    }
+
+    /**
+     * The file base name without extension - the synonym a non-main imported item answers to
+     * inside its bundle's namespace.
+     */
+    private static String baseNameOf(String fileName) {
+        final int dot = fileName.lastIndexOf('.');
+        return dot > 0 ? fileName.substring(0, dot) : fileName;
+    }
+
+    /**
      * Wires the import edge of the descriptor input structure (concept section 6/7): the importing
      * namespace may resolve resources of the imported namespace. Cross-bundle resolution exists only
      * through this explicit wiring - never implicitly (strategy B). The merge supervision guards every
@@ -315,6 +507,24 @@ public final class JsonBundle {
      */
     private void synonymToPathPut(JsonResource requested, String synonym, String canonicalPath) {
         synonymsOf(namespaceKey(requested)).put(synonym, canonicalPath);
+    }
+
+    /**
+     * Returns every registered resource of the session, all namespaces (registration order) -
+     * the wiring view of the import lane: the convert layer converts the main plus every
+     * registered resource, including the import-wired ones of foreign namespaces.
+     *
+     * @return the registered resources, not null.
+     */
+    public List<JsonResource> getRegisteredResources() {
+        requireOpen();
+        final List<JsonResource> all = new ArrayList<>();
+        for (Entry entry : byPath.values()) {
+            if (entry.resource != null) {
+                all.add(entry.resource);
+            }
+        }
+        return all;
     }
 
     /**
@@ -529,6 +739,7 @@ public final class JsonBundle {
             // bundle scoping (strategy B): resolution happens relative to the asking bundle - own
             // namespace first, then the explicitly wired import namespaces (concept section 6/7)
             enqueueScopedSynonyms(main.getNamespace(), main, queue, queued);
+            enqueueWiredSynonyms(main.getNamespace(), queue, queued);
             while (!queue.isEmpty()) {
                 final String synonym = queue.poll();
                 final JsonResource resource = resolveInScope(main.getNamespace(), synonym);
@@ -569,6 +780,33 @@ public final class JsonBundle {
             if (queued.add(provider.getSynonym())) {
                 queue.add(provider.getSynonym());
             }
+        }
+    }
+
+    /**
+     * Queues the registered synonyms of the wired import namespaces (the transitive wiring
+     * closure, breadth, cycle-safe) - the import-wired resources belong to the asking bundle's
+     * resolution scope, so they enter the system closure of {@link #toSystem(JsonResource)} even
+     * when the asking file declares no provider for them (that is exactly what an import replaces).
+     */
+    private void enqueueWiredSynonyms(String asking, Deque<String> queue, Set<String> queued) {
+        final Set<String> visited = new LinkedHashSet<>();
+        final Deque<String> pending = new ArrayDeque<>(wiredNamespaces.getOrDefault(
+                namespaceKey(asking), Collections.emptySet()));
+        while (!pending.isEmpty()) {
+            final String namespace = pending.poll();
+            if (!visited.add(namespace)) {
+                continue;
+            }
+            final Map<String, String> synonyms = synonymToPathByNamespace.get(namespace);
+            if (synonyms != null) {
+                for (String synonym : synonyms.keySet()) {
+                    if (queued.add(synonym)) {
+                        queue.add(synonym);
+                    }
+                }
+            }
+            pending.addAll(wiredNamespaces.getOrDefault(namespace, Collections.emptySet()));
         }
     }
 
