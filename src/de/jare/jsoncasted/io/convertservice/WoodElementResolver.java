@@ -242,8 +242,7 @@ public final class WoodElementResolver {
                     || TERM_WOOD_LINK.equals(key)
                     || TERM_CLASS.equals(key)
                     || TERM_WOOD_MODEL.equals(key)
-                    || TERM_WOOD_PROVIDERS.equals(key)
-                    || JsonTerms.TERM_WOOD_DEFINITIONS.equals(key)) {
+                    || TERM_WOOD_PROVIDERS.equals(key)) {
                 continue;
             }
             if (!isConvertibleNow(entry.getValue(), linkingSet, resolution)) {
