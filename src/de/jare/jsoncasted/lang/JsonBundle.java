@@ -510,6 +510,24 @@ public final class JsonBundle {
     }
 
     /**
+     * Returns every registered resource of the session, all namespaces (registration order) -
+     * the wiring view of the import lane: the convert layer converts the main plus every
+     * registered resource, including the import-wired ones of foreign namespaces.
+     *
+     * @return the registered resources, not null.
+     */
+    public List<JsonResource> getRegisteredResources() {
+        requireOpen();
+        final List<JsonResource> all = new ArrayList<>();
+        for (Entry entry : byPath.values()) {
+            if (entry.resource != null) {
+                all.add(entry.resource);
+            }
+        }
+        return all;
+    }
+
+    /**
      * Returns the registered instance of the canonical path.
      *
      * @param canonicalPath the canonical path, not null.
