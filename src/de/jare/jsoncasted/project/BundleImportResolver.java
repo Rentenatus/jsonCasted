@@ -143,7 +143,16 @@ public class BundleImportResolver {
     // the binding resolution order (concept section 6)
     //
 
-    private ImportResolution resolveOne(File projectRoot, BundleImport entry) {
+    /**
+     * Resolves ONE import entry of a bundle against the given project root - the public single
+     * rail behind {@link #resolveImports(File, File)} and behind the {@link BundleResolver}
+     * adapter of {@link #forProject(File)} (concept CONCEPT_ProjectImports.md section 3/5).
+     *
+     * @param projectRoot the folder that contains .wood/project.json, not null.
+     * @param entry the import entry, not null.
+     * @return the resolution, never null; unresolved entries carry guidance.
+     */
+    public ImportResolution resolveOne(File projectRoot, BundleImport entry) {
         if (entry == null || entry.getBundle() == null || entry.getBundle().isBlank()) {
             return new ImportResolution(entry, Channel.UNRESOLVED, null,
                     "The import declares no bundle name.");
@@ -518,6 +527,45 @@ public class BundleImportResolver {
         } catch (Exception unreadable) {
             return null;
         }
+    }
+
+    //
+    // the BundleResolver adapter (concept CONCEPT_ProjectImports.md section 3): the bundle sees
+    // only the interface, never this class or the project document
+    //
+
+    /**
+     * Adapts this resolver to the {@link BundleResolver} interface bound to one project root -
+     * the wiring layer of a bundle open (concept section 3). The bundle gets the interface
+     * only, the project root stays inside this adapter.
+     *
+     * @param projectRoot the folder that contains .wood/project.json, not null.
+     * @return the project-bound resolver, not null.
+     */
+    public BundleResolver forProject(File projectRoot) {
+        Objects.requireNonNull(projectRoot, "projectRoot must not be null");
+        return new BundleResolver() {
+            @Override
+            public ResolvedBundle resolve(BundleImport entry) {
+                return toResolved(resolveOne(projectRoot, entry));
+            }
+
+            @Override
+            public java.util.Optional<File> findBundleByName(String name) {
+                final LocalHit hit = findProjectLocalBundle(projectRoot, name);
+                return java.util.Optional.ofNullable(hit != null && !hit.isolated ? hit.folder : null);
+            }
+        };
+    }
+
+    /**
+     * The {@link ResolvedBundle} view of one {@link ImportResolution} (same facts, the interface's
+     * record shape).
+     */
+    public static ResolvedBundle toResolved(ImportResolution resolution) {
+        Objects.requireNonNull(resolution, "resolution must not be null");
+        return new ResolvedBundle(resolution.getEntry(), resolution.getChannel(),
+                resolution.getBundleFolder(), resolution.getProblem());
     }
 
 }

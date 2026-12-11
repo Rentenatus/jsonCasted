@@ -69,6 +69,27 @@ public class ProjectFileService {
     }
 
     /**
+     * Finds the enclosing bundle folder of a file (concept CONCEPT_ProjectImports.md: the
+     * bundle is the folder carrying {@code .woodbundle.json}): walks up from the file's folder
+     * to the filesystem root and returns the FIRST folder with a bundle descriptor - the
+     * innermost bundle wins. A loose file without any enclosing bundle yields null.
+     *
+     * @param file the file (or folder) to start from, not null.
+     * @return the enclosing bundle folder, or null when the file is loose.
+     */
+    public File findEnclosingBundleFolder(File file) {
+        java.util.Objects.requireNonNull(file, "file must not be null");
+        File folder = file.isDirectory() ? file : file.getParentFile();
+        while (folder != null) {
+            if (getBundleDescriptorFile(folder).isFile()) {
+                return folder;
+            }
+            folder = folder.getParentFile();
+        }
+        return null;
+    }
+
+    /**
      * Loads the project document out of {@code .wood/project.json} of the given project root.
      *
      * @param projectRoot the folder that contains .wood/project.json
