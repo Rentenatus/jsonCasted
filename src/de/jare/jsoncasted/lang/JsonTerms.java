@@ -75,6 +75,27 @@ public class JsonTerms {
      */
     public static final String TERM_WOOD_DEFINITIONS = "_woodDefinitions";
 
+    /**
+     * Checks whether a JSON property name is a wood meta term (structural key such as
+     * {@code _class}, {@code _woodObjectId}, {@code _woodLink}, {@code _woodProviders}, {@code _woodModel},
+     * {@code _woodScript}, {@code _woodDefinitions}). Meta terms carry wiring/definition content, not model
+     * fields - consumers keep them visible but exempt them from model checking.
+     *
+     * @param key the property name to check, may be null
+     * @return true when the key is a reserved wood meta term
+     */
+    public static boolean isWoodMetaTerm(String key) {
+        return TERM_CLASS.equals(key)
+                || TERM_WOOD_OBJECT_ID.equals(key)
+                || TERM_WOOD_LINK.equals(key)
+                || TERM_RESOLVER_ID.equals(key)
+                || TERM_CYCLE_RESOLVER_ID.equals(key)
+                || TERM_WOOD_PROVIDERS.equals(key)
+                || TERM_WOOD_MODEL.equals(key)
+                || TERM_WOOD_SCRIPT.equals(key)
+                || TERM_WOOD_DEFINITIONS.equals(key);
+    }
+
     public static String DEFINITIONS_SUFFIX = "_def";
 
     public static final String SELF_SYNONYM = "self";
