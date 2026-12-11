@@ -181,6 +181,19 @@ Each provider has a logical synonym and a physical filename. References use the 
 
 ---
 
+## Projects, bundles and imports (`de.jare.jsoncasted.project`)
+
+On top of single files, jsonCasted knows **projects** (`.wood/project.json`) and **bundles** (a folder with a `.woodbundle.json` descriptor: `name`, `main`, `files`, `imports`):
+
+- `BundleDescriptor` / `BundleImport` / `ProjectFileService` — descriptor model and file services (enclosing-bundle lookup, descriptor load/save).
+- `BundleResolver` / `ResolvedBundle` — the project-side interface the loader depends on (dependency inversion: the bundle gets the resolver, not the whole project). `BundleImportResolver` resolves `imports` entries by bundle name over channels PATH → PROJECT_LOCAL → ISOLATED-FIND → REPOSITORY → UNRESOLVED; `BundleImport.item` selects a non-main file of the imported bundle (default: its `main`).
+- `JsonBundle.open(mainFile, resolver, debug)` — namespaced open with import wiring: imported bundles are registered in their own namespaces and wired via `wire()`, so cross-bundle `bundleName::id` / `itemBase::id` links resolve. Unresolved imports stay soft (warnings), ID collisions across wired namespaces are hard errors. `getRegisteredResources()` exposes all registered resources of all namespaces for the convert layer.
+- Legacy lane (no resolver) stays byte-identical.
+
+See `doc/JSON_BUNDLE.md` (provider/namespaces, import wiring) and `docs/JSON_CASTED.md`.
+
+---
+
 ## Processing architecture (Read: JSON → Java)
 
 The Wood system follows a pipeline with distinct phases:
