@@ -21,7 +21,6 @@ import de.jare.jsoncasted.model.JsonModel;
 import de.jare.jsoncasted.model.JsonType;
 import de.jare.jsoncasted.model.builder.JsonReflectBuilder;
 import de.jare.jsoncasted.model.item.JsonClass;
-import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonMap;
 import de.jare.jsonconfig.item.ConfigFeature;
@@ -49,7 +48,7 @@ public class JsonConfigDefinition implements JsonItemDefinition {
     private final JsonClass configRoot;
 
     public JsonConfigDefinition() {
-        model = new JsonModel("Seed");
+        model = new JsonModel("JsonConfig");
         model.addBasicModel();
 
         final JsonClass asString = model.getJsonClass("String");
@@ -61,6 +60,10 @@ public class JsonConfigDefinition implements JsonItemDefinition {
         JsonMap stringArrayMap = model.newRawJsonMapIndividually(JsonInstance.class, (String) null, asString, ARRAY);
         JsonMap booleanMap = model.newRawJsonMapIndividually(JsonInstance.class, (String) null, asBoolean);
 
+        stringMap.addAnnotation(JsonAnnotation.editString("map[${size}]"));
+        stringArrayMap.addAnnotation(JsonAnnotation.editString("map[${size}]"));
+        booleanMap.addAnnotation(JsonAnnotation.editString("map[${size}]"));
+         
         JsonClass logging = model.newJsonReflect(ConfigLogging.class);
 
         logging.addField("level", asString).addAnnotation(JsonAnnotation.doc("Log level of this logger."));
