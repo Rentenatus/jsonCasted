@@ -299,7 +299,12 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      * @return this type descriptor.
      */
     public JsonTypeDescriptor addField(JsonFieldDescriptor field) {
-        fields.add(Objects.requireNonNull(field, "field"));
+        Objects.requireNonNull(field, "field");
+        if (de.jare.jsoncasted.lang.JsonTerms.isReservedFieldName(field.getFieldName())) {
+            throw new IllegalArgumentException(
+                    "Reserved wood meta term cannot be a field of a model description: '" + field.getFieldName() + "'");
+        }
+        fields.add(field);
         return this;
     }
 

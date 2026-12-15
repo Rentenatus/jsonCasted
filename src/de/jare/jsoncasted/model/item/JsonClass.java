@@ -425,6 +425,11 @@ public class JsonClass implements JsonType {
      */
     public void add(JsonField jField) {
         String key = jField.getfName();
+        if (de.jare.jsoncasted.lang.JsonTerms.isReservedFieldName(key)) {
+            throw new IllegalArgumentException(
+                    "Reserved wood meta term cannot be a model field: '" + key
+                            + "' (system member: identity, link, providers, model, class, script, definitions)");
+        }
         if (fields.containsKey(key)) {
             keys.remove(key);
         }

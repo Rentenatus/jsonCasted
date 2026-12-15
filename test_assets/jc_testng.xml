@@ -56,6 +56,7 @@
     <class name="de.jare.jsoncasted.project.WoodProjectNGTest"/>
     <class name="de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest"/>
     <class name="de.jare.jsonconfig.def.JsonConfigFactoryNGTest"/>
-    </classes>
+        <class name="de.jare.jsoncasted.model.ReservedFieldGuardNGTest"/>
+  </classes>
   </test>
 </suite>
