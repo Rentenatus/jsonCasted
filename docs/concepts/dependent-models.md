@@ -73,7 +73,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 - [x] Default `PUBLIC`→`PROTECTED` in `JsonClass`/`JsonInterface` umgestellt (`JsonUnknown` war schon PROTECTED).
 - [x] `JsonModelDescriptor.imports`-Feld + Meta-Modell (`JsonModelDescriptorDefinition`: `imports` als String-Liste, null-Default, wird nur bei Importen geschrieben).
-- [x] Cross-Model-Typauflösung: **Clone-at-Import, modell-level** umgesetzt (§11, done) — `importPublics` deep-clont PUBLIC-Typen + Hülle mit Origin EXTERNAL/DEEP_EXTERNAL in `classes` (kein Descriptor-Side-Effect); Datei bleibt self-contained. Offen: wjj-Rendering der Origins (F6).
+- [x] Cross-Model-Typauflösung: **Clone-at-Import, modell-level** umgesetzt (§11, done) — `importPublics` deep-clont PUBLIC-Typen + Hülle mit Origin EXTERNAL/DEEP_EXTERNAL in `classes` (kein Descriptor-Side-Effect); Datei bleibt self-contained. Offen: F6 nur Modell-Sicht — wjj rendert EXTERNAL/DEEP_EXTERNAL-Typ-Einträge in der Modell-Ansicht mit dem Link-Türkis (UX-konsistent zur Instanz-Sicht); Instanz-Sicht braucht nichts zusätzlich (Link-Stubs sind bereits türkis).
 - [x] ID-Vergabe: Editor-seitig im Funnel `EditTree.addChild` (jce — deckt `AddNodeCommand`, Paste, Undo-of-Delete ab), writer-seitig in `ObjectWriteWalker.writeObjectProf`/`prefixedWoodId` (jc).
 - [x] Validator `model.woodId.missingOnPublicType` (`PublicTypeWoodIdValidator`, jce, registriert in `CoreEditValidatorContributor`).
 - [x] Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default PROTECTED, asPublic, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip). Export-Set entfernt.
@@ -109,7 +109,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 **Was bleibt:**
 - **Bau-Verbot**: `BuilderService.buildObject/buildList/buildValue` verweigern `origin != OWN` (immer harter Fehler, `externalTypeException` unabhängig von `throwClassEx`) — B baut Tarif nie, Phase 2 hängt die fertige A-Instanz aus der id→Object-Map ein (`_woodLink: "a::id"`).
 - **PUBLIC-Regeln greifen nicht auf EXTERNAL/DEEP_EXTERNAL** (Review-Fix F2/F3): `EditTree.assignBirthWoodIds` und `PublicTypeWoodIdValidator` schließen `origin != OWN` aus, ebenso Link-Stubs (`isLinkReference`).
-- **Editor (F6)**: `ExternalTypeEmbeddingValidator` (jce, CODE `model.externalType.embedded`, WARNING) prüft `origin != OWN`; wjj rendert EXTERNAL/DEEP_EXTERNAL als solche (z. B. grau + Marker), der Advisor bietet EXTERNAL nur als Link-Stub an, DEEP_EXTERNAL gar nicht.
+- **Editor (F6, nur Modell-Sicht)**: `ExternalTypeEmbeddingValidator` (jce, CODE `model.externalType.embedded`, WARNING) prüft `origin != OWN`. wjj rendert EXTERNAL/DEEP_EXTERNAL-Typ-Einträge in der Modell-Ansicht mit dem **Link-Türkis** (konsistent zur Instanz-Sicht, wo Link-Stubs bereits türkis sind — keine extra Farbe); der Advisor bietet EXTERNAL nur als Link-Stub an, DEEP_EXTERNAL gar nicht. Instanz-Sicht: kein zusätzliches Rendering nötig, Türkis der Link-Stubs reicht.
 - **Drift-Hinweis**: Klone sind Schnappschüsse — ändert sich A später, sieht B das nicht. Akzeptiert für Build-Time-Modelle; Provenienz über `imports`, Vergleich über Reroll/Diff.
 - **Zwei Sichten konsistent** (§5): In B sind EXTERNAL-Typen Klone mit Struktur; Instanzen kommen ausschließlich per Link aus A's bereits deserialisiertem Bestand (id→Object-Map).
 
