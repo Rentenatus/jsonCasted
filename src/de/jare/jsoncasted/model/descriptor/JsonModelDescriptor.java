@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,6 +48,24 @@ import java.util.Set;
  */
 public class JsonModelDescriptor {
 
+    /**
+     * Deep-clones a type of the source model into this descriptor (recursively, cycle-safe via the cache) and
+     * registers the clone. Field types that are not present yet are cloned along (transitive closure).
+     */
+    // -------------------------------------------------------------------------
+    // Clone-at-Import (dependent-models.md §11): import the PUBLIC types of another model as deep clones
+    // -------------------------------------------------------------------------
+    /**
+     * Imports the PUBLIC types of another model as deep clones (Clone-at-Import, dependent-models.md §11):
+     * every own PUBLIC type of {@code other} plus the transitive closure of its field types is cloned into this
+     * descriptor. Clones of types that were PUBLIC in the other model get origin {@link JsonTypeOrigin#EXTERNAL},
+     * closure types that were PROTECTED there get {@link JsonTypeOrigin#DEEP_EXTERNAL}. Own types of this model
+     * are never overwritten (shadowing), and clones of the other model are not re-exported (only OWN entries are
+     * imported). After the import this descriptor is self-contained - the other model is not needed at runtime.
+     *
+     * @param other the model whose PUBLIC types are imported
+     * @return the number of directly imported (EXTERNAL) types
+     */
     private final String modelName;
     private final JsonInstance<JsonTypeDescriptor> describedTypes = new JsonInstance<>();
     private final JsonInstance<JsonModelDescriptor> repoDescriptors = new JsonInstance<>();
@@ -170,125 +188,6 @@ public class JsonModelDescriptor {
             return null;
         }
         return describedTypes.get(typeName);
-    }
-
-    // -------------------------------------------------------------------------
-    // Clone-at-Import (dependent-models.md §11): import the PUBLIC types of another model as deep clones
-    // -------------------------------------------------------------------------
-    /**
-     * Imports the PUBLIC types of another model as deep clones (Clone-at-Import, dependent-models.md §11):
-     * every own PUBLIC type of {@code other} plus the transitive closure of its field types is cloned into this
-     * descriptor. Clones of types that were PUBLIC in the other model get origin {@link JsonTypeOrigin#EXTERNAL},
-     * closure types that were PROTECTED there get {@link JsonTypeOrigin#DEEP_EXTERNAL}. Own types of this model
-     * are never overwritten (shadowing), and clones of the other model are not re-exported (only OWN entries are
-     * imported). After the import this descriptor is self-contained - the other model is not needed at runtime.
-     *
-     * @param other the model whose PUBLIC types are imported
-     * @return the number of directly imported (EXTERNAL) types
-     */
-    public int importPublicTypesFrom(JsonModelDescriptor other) {
-        Objects.requireNonNull(other, "other");
-        final Map<String, JsonTypeDescriptor> cache = new HashMap<>();
-        int count = 0;
-        for (String name : other.getTypeNames()) {
-            final JsonTypeDescriptor type = other.getType(name);
-            if (type == null || JsonTypeOrigin.isExternal(type.getOrigin()) || !type.isPublic()) {
-                continue; // only own PUBLIC exports are imported; clones are not re-exported
-            }
-            if (describedTypes.containsKey(name)) {
-                continue; // own type shadows the import
-            }
-            cloneTypeDeep(other, type, JsonTypeOrigin.EXTERNAL, cache);
-            count++;
-        }
-        return count;
-    }
-
-    /**
-     * Deep-clones a type of the source model into this descriptor (recursively, cycle-safe via the cache) and
-     * registers the clone. Field types that are not present yet are cloned along (transitive closure).
-     */
-    private JsonTypeDescriptor cloneTypeDeep(JsonModelDescriptor sourceModel, JsonTypeDescriptor source,
-            JsonTypeOrigin origin, Map<String, JsonTypeDescriptor> cache) {
-        final JsonTypeDescriptor cached = cache.get(source.getTypeName());
-        if (cached != null) {
-            return cached;
-        }
-        final JsonTypeDescriptor clone = new JsonTypeDescriptor(source.getTypeName())
-                .withNodeType(source.getNodeType())
-                .withVisibility(source.getVisibility())
-                .withOrigin(origin)
-                .withSkippingNulls(source.isSkippingNulls())
-                .withPrimitive(source.isPrimitive())
-                .withReflective(source.isReflective());
-        if (source.getPermittedValues() != null) {
-            clone.withPermittedValues(new LinkedHashMap<>(source.getPermittedValues()));
-        }
-        cache.put(source.getTypeName(), clone); // before recursion: cycles end here
-        if (source.getMappingAllFields() != null) {
-            clone.setMappingAllFields(new JsonFieldTypeNote(
-                    source.getMappingAllFields().getTypeName(), source.getMappingAllFields().getCollectionType()));
-        }
-        clone.setFields(cloneFieldsDeep(sourceModel, source.getFields(), cache));
-        clone.setConstructorParams(cloneFieldsDeep(sourceModel, source.getConstructorParams(), cache));
-        if (source.getAnnotations() != null) {
-            for (JsonAnnotation annotation : source.getAnnotations()) {
-                clone.addAnnotation(copyAnnotation(annotation));
-            }
-        }
-        if (source.getParent() != null) {
-            clone.setParent(cloneTypeDeep(sourceModel, source.getParent(),
-                    source.getParent().isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache));
-        }
-        if (source.getImplementors() != null) {
-            for (JsonTypeDescriptor implementor : source.getImplementors()) {
-                clone.addImplementor(cloneTypeDeep(sourceModel, implementor,
-                        implementor.isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache));
-            }
-        }
-        describedTypes.putIfAbsent(clone.getTypeName(), clone);
-        return clone;
-    }
-
-    private List<JsonFieldDescriptor> cloneFieldsDeep(JsonModelDescriptor sourceModel,
-            List<JsonFieldDescriptor> fields, Map<String, JsonTypeDescriptor> cache) {
-        final List<JsonFieldDescriptor> out = new ArrayList<>();
-        if (fields == null) {
-            return out;
-        }
-        for (JsonFieldDescriptor fd : fields) {
-            final JsonFieldDescriptor copy = new JsonFieldDescriptor(fd.getFieldName(), fd.getTypeName(),
-                    fd.getCollectionType(), fd.isRequired(), fd.isConstructorParam(), fd.getGetter(), fd.getSetter());
-            copy.setKind(fd.getKind());
-            copy.setSortKey(fd.getSortKey());
-            copy.setSameCollection(fd.isSameCollection());
-            copy.setEqualsCollection(fd.isEqualsCollection());
-            if (fd.getAnnotations() != null) {
-                for (JsonAnnotation annotation : fd.getAnnotations()) {
-                    copy.addAnnotation(copyAnnotation(annotation));
-                }
-            }
-            if (fd.getComparators() != null) {
-                copy.setComparators(new ArrayList<>(fd.getComparators()));
-            }
-            out.add(copy);
-            // transitive closure: clone the referenced type along if it is not present yet
-            final String refName = fd.getTypeName();
-            if (refName != null && !describedTypes.containsKey(refName) && !cache.containsKey(refName)) {
-                final JsonTypeDescriptor ref = sourceModel.getType(refName);
-                if (ref != null) {
-                    cloneTypeDeep(sourceModel, ref,
-                            ref.isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache);
-                }
-            }
-        }
-        return out;
-    }
-
-    private static JsonAnnotation copyAnnotation(JsonAnnotation annotation) {
-        final JsonAnnotation copy = new JsonAnnotation(annotation.getName());
-        copy.setValue(annotation.getValue());
-        return copy;
     }
 
     /**

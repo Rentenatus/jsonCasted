@@ -316,7 +316,8 @@ public class JsonModel {
      * @return The corresponding JsonClass, or null if not found.
      */
     public JsonClass getJsonClass(String key) {
-        return classes.get(key.trim());
+        final JsonClass jc = classes.get(key.trim());
+        return jc == null || JsonTypeOrigin.isExternal(jc.getOrigin()) ? null : jc;
     }
 
     /**
@@ -326,7 +327,8 @@ public class JsonModel {
      * @return The matching JsonClass, or null if not found.
      */
     public JsonClass getJsonClass(Class<?> clazz) {
-        return classes.get(clazz.getTypeName());
+        final JsonClass jc = classes.get(clazz.getTypeName());
+        return jc == null || JsonTypeOrigin.isExternal(jc.getOrigin()) ? null : jc;
     }
 
     /**
@@ -336,7 +338,8 @@ public class JsonModel {
      * @return The corresponding JsonInter, or null if not found.
      */
     public JsonInter getJsonInter(String key) {
-        return interfaces.get(key.trim());
+        final JsonInter ji = interfaces.get(key.trim());
+        return ji == null || JsonTypeOrigin.isExternal(ji.getOrigin()) ? null : ji;
     }
 
     /**
@@ -348,7 +351,7 @@ public class JsonModel {
      */
     public JsonClass getEndsWith(String cNameEnding) {
         for (JsonClass jc : classes.values()) {
-            if (jc.getcName().endsWith(cNameEnding)) {
+            if (jc.getcName().endsWith(cNameEnding) && !JsonTypeOrigin.isExternal(jc.getOrigin())) {
                 return jc;
             }
         }
@@ -470,10 +473,10 @@ public class JsonModel {
     }
 
     /**
-     * Imports the PUBLIC types of another model (dependent-models.md §4/§5): the dependency is recorded in the
-     * descriptor's {@code imports} list and the other model's descriptor is wired as an imported model, so
-     * {@link #getJsonClass(String)}/{@link #getJsonInter(String)} and the descriptor's type lookup resolve the
-     * PUBLIC exports of {@code other} - and only those, PROTECTED types stay internal to their model.
+     * Imports the PUBLIC types of another model as model-level deep clones (Clone-at-Import, dependent-models.md
+     * §11 Variante B): the dependency is recorded in the {@code imports} list and the other model's own PUBLIC
+     * types plus their transitive closure are deep-cloned into this model's {@code classes} with origin
+     * EXTERNAL/DEEP_EXTERNAL. No descriptor is generated here - describe()/generateDescription picks the clones up. getJsonClass/getJsonInter stay own-only; getDeepClass/getDeepInter also serve clones.
      *
      * @param other the model whose PUBLIC types are imported
      * @return this model.
@@ -483,9 +486,9 @@ public class JsonModel {
         if (other == this) {
             throw new IllegalArgumentException("A model cannot import its own publics");
         }
-        final JsonModelDescriptor mine = getOrCreateDescriptor();
-        mine.addImport(other.getmName());
-        mine.importPublicTypesFrom(other.getOrCreateDescriptor());
+        addImport(other.getmName());
+        de.jare.jsoncasted.model.item.JsonModelCloner.importPublicTypes(other, this);
+        // pure model-level clone into classes - no descriptor is generated here
         return this;
     }
 
@@ -986,6 +989,7 @@ public class JsonModel {
         JsonModelDescriptor context = new JsonModelDescriptor(mName);
         context.withSelfDescription(this.withSelfDescription);
         context.setRootNodeCast(this.rootNodeCast);
+        if (imports != null) { context.setImports(new ArrayList<>(imports)); } // provenance of model imports (dependent-models.md §4)
         List<JsonClass> orderedClasses = getClassesList();
         List<JsonInter> orderedInterfaces = getOrderedInterfacesList();
 
@@ -1034,6 +1038,37 @@ public class JsonModel {
             return descriptor;
         }
         return describe();
+    }
+    private List<String> imports;
+
+    public JsonClass getDeepClass(String key) {
+        return classes.get(key.trim());
+    }
+
+    public JsonClass getDeepClass(Class<?> clazz) {
+        return classes.get(clazz.getTypeName());
+    }
+
+    public JsonInter getDeepInter(String key) {
+        return interfaces.get(key.trim());
+    }
+
+    public List<String> getImports() {
+        return imports;
+    }
+
+    public JsonModel addImport(String modelRef) {
+        if (imports == null) {
+            imports = new ArrayList<>();
+        }
+        if (!imports.contains(modelRef)) {
+            imports.add(modelRef);
+        }
+        return this;
+    }
+
+    JsonModelDescriptor peekDescriptor() {
+        return descriptor;
     }
 
 }

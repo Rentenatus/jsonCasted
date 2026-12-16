@@ -94,6 +94,26 @@ public interface JsonType {
     public JsonTypeVisibility getVisibility();
 
     /**
+     * Returns the origin of this type (dependent-models.md §11, Variante B / Clone-at-Import): {@code null} means
+     * OWN (the default), EXTERNAL/DEEP_EXTERNAL mark a clone of an imported model's type. The default
+     * implementation returns {@code null} (OWN).
+     *
+     * @return the origin, or {@code null} for OWN.
+     */
+    public default JsonTypeOrigin getOrigin() {
+        return null;
+    }
+
+    /**
+     * Effective check: is this type an imported clone (EXTERNAL or DEEP_EXTERNAL) that must be linked, not built?
+     *
+     * @return {@code true} when this type comes from a model import.
+     */
+    public default boolean isExternalType() {
+        return JsonTypeOrigin.isExternal(getOrigin());
+    }
+
+    /**
      * Sets the visibility of this type.
      *
      * @return itself

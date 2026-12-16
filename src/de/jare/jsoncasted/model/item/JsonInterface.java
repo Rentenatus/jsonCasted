@@ -14,6 +14,7 @@ import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.model.JsonBuildException;
 import de.jare.jsoncasted.model.JsonModellClassBuilder;
 import de.jare.jsoncasted.model.JsonType;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
@@ -40,6 +41,7 @@ public class JsonInterface implements JsonInter {
     private final String cName;
     private final ArrayList<JsonClass> implementors;
     private JsonTypeVisibility visibility;
+    private JsonTypeOrigin origin; // null = OWN; EXTERNAL/DEEP_EXTERNAL = clone of an imported model's type (§11)
     private final JsonAnnotationSupport annotationSupport = new JsonAnnotationSupport();
 
     /**
@@ -282,6 +284,7 @@ public class JsonInterface implements JsonInter {
         final JsonTypeDescriptor ret = new JsonTypeDescriptor(cName)
                 .withNodeType(JsonNodeType.OBJECT)
                 .withVisibility(getVisibility() == JsonTypeVisibility.PUBLIC ? JsonTypeVisibility.PUBLIC : null)
+                .withOrigin(getOrigin())
                 .withAnnotations(getAnnotations());
         for (JsonClass next : iterable()) {
             ret.addImplementor(context.getType(next.getcName()));
@@ -292,6 +295,26 @@ public class JsonInterface implements JsonInter {
     @Override
     public Iterable<JsonClass> iterable() {
         return Collections.unmodifiableCollection(implementors);
+    }
+
+    public JsonTypeOrigin getOrigin() {
+        return origin;
+    }
+
+    public void setOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
+    }
+
+    public void setVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility == null ? JsonTypeVisibility.PROTECTED : visibility;
+    }
+
+    JsonModellClassBuilder builderRef() {
+        return builder;
+    }
+
+    void addImplementorClone(JsonClass jc) {
+        implementors.add(jc);
     }
 
 }
