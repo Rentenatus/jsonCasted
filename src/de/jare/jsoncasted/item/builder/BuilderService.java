@@ -134,7 +134,7 @@ public class BuilderService {
             // dependent-models.md §11: an imported PUBLIC type is an external ghost - the importing model must
             // link it (_woodLink against the id->object map), never build it inline.
             if (!model.isOwnClass(typeName)) {
-                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
                         + model.getmName() + "' and must be linked, not built");
                 return null;
             }
@@ -148,7 +148,7 @@ public class BuilderService {
         JsonInter jInter = model.getJsonInter(typeName);
         if (jInter != null) {
             if (!model.isOwnInterface(typeName)) {
-                buildException("External interface '" + typeName + "' is a PUBLIC import in model '"
+                externalTypeException("External interface '" + typeName + "' is a PUBLIC import in model '"
                         + model.getmName() + "' and must be linked, not built");
                 return null;
             }
@@ -175,7 +175,7 @@ public class BuilderService {
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
             if (!model.isOwnClass(typeName)) {
-                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
                         + model.getmName() + "' and must be linked, not built");
                 return null;
             }
@@ -207,7 +207,7 @@ public class BuilderService {
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
             if (!model.isOwnClass(typeName)) {
-                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
                         + model.getmName() + "' and must be linked, not built");
                 return null;
             }
@@ -233,5 +233,18 @@ public class BuilderService {
         if (throwClassEx) {
             throw new JsonBuildException(msg);
         }
+    }
+
+    /**
+     * Building an external type (a PUBLIC import of another model, dependent-models.md §11) is ALWAYS an error -
+     * independent of the lenient throwClassEx flag. A lenient build that silently dropped the object would produce
+     * an invisible hole in the object graph; the type must be linked ({@code _woodLink}), not built.
+     *
+     * @param msg the error message
+     * @throws JsonBuildException always
+     */
+    private void externalTypeException(final String msg) throws JsonBuildException {
+        Logger.getGlobal().log(Level.SEVERE, msg);
+        throw new JsonBuildException(msg);
     }
 }

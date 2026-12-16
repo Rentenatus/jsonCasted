@@ -133,6 +133,32 @@ public class ExternalGhostNGTest {
     }
 
     /**
+     * Building an external type is ALWAYS an error - even in lenient mode (throwClassEx=false), where other build
+     * problems are only logged. A silent null would punch an invisible hole into the object graph.
+     */
+    @Test
+    public void testBuilderRefusesExternalTypeEvenInLenientMode() throws Exception {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a);
+
+        final String json = "{\n"
+                + "  \"left\": [\"a\"],\n"
+                + "  \"tarif\": { \"text\": \"inline\" }\n"
+                + "}\n";
+        final JsonResource resource = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
+        final WoodResolution reso = JsonParser.parse(resource, b.getOrCreateDescriptor(),
+                b.getRootNodeCast());
+
+        try {
+            JsonBuilder.buildInstance(b, false, reso.getAnswer());
+            fail("building an external type must be an error even with throwClassEx=false");
+        } catch (JsonBuildException ex) {
+            assertTrue(ex.getMessage().contains("must be linked, not built"),
+                    "the build exception must name the rule: " + ex.getMessage());
+        }
+    }
+
+    /**
      * Re-export protection (dependent-models.md §11): the ghost is not PUBLIC in B, so it can neither enter B's
      * export set nor be transferred by addExportFrom; a transitive import (C imports B, B imports A) still
      * resolves the type as an external ghost through the chain.
