@@ -2,6 +2,7 @@
 
 **Status**: beschlossen; Umsetzung auf Branch `feature/repo-allowed-type-keys`
 (jsonCasted, jsonCasted_edit, WoodJsonJack).
+**Siehe auch**: [abhaengige-modelle-konzept.md](abhaengige-modelle-konzept.md) — Typ-Sichtbarkeit PUBLIC/PROTECTED und Export/Import zwischen Modellen (Repo-Ebene vs. Modell-Ebene).
 
 ## Ausgangslage
 

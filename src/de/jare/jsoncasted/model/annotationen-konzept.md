@@ -1,5 +1,7 @@
 # Annotationen-Konzept in jsonCasted / WoodJsonJack
 
+**Siehe auch**: [abhaengige-modelle-konzept.md](abhaengige-modelle-konzept.md) — Typ-Exporte/Imports zwischen Modellen; eine künftige `@woodId`-Annotation wäre hier einzuordnen.
+
 ## Ueberblick
 
 Annotationen sind Metainformationen, die im Wood-JSON mit `@`-Praefix markiert

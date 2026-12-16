@@ -1,5 +1,7 @@
 # Definitions-Konzept in jsonCasted / WoodJsonJack
 
+**Siehe auch**: [abhaengige-modelle-konzept.md](abhaengige-modelle-konzept.md) — wood-ID als Identität (PUBLIC ⇒ ID bei Geburt), während `JsonDefinitions` nur der Ort/Scope ist.
+
 ## Überblick
 
 Das `definitions`-Konzept beschreibt einen strukturellen Bereich im Modell, in dem ausgelagerte Objekte gesammelt werden, anstatt sie an jeder Verwendungsstelle vollständig inline zu serialisieren. Ein `JsonDefinitions`-Knoten definiert also keinen Mechanismus für Objektidentität, sondern einen **Ort** beziehungsweise einen hierarchischen Scope für Definitionen.
