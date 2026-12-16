@@ -26,7 +26,7 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * The identity core of doc/JSON_BUNDLE.md (step 1, second half): the bundle registry guarantees
+ * The identity core of docs/concepts/JSON_BUNDLE.md (step 1, second half): the bundle registry guarantees
  * {@code B == B'} - every file of the bundle is parsed exactly once and shared by all consumers. Fixtures build
  * the A/E/B constellation with temp files: the main references the sub providers A and E, both reference B.
  *

@@ -14,7 +14,7 @@ import org.testng.annotations.Test;
 
 /**
  * Test class for the layer-1 tree diff: the DifferableNode projection, the Merkle hash and the TreeDiffer engine
- * (see doc/TREE_DIFF.md). All diff runs are pure — neither side may be mutated.
+ * (see docs/concepts/TREE_DIFF.md). All diff runs are pure — neither side may be mutated.
  *
  * @author Janusch Rentenatus
  */
