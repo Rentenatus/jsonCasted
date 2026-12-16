@@ -91,7 +91,7 @@ public final class WoodProxyResolver {
     }
 
     /**
-     * Bundle-aware variant of the provider resolution (concept doc/JSON_BUNDLE.md, integration step 2): the
+     * Bundle-aware variant of the provider resolution (concept docs/konzepte/JSON_BUNDLE.md, integration step 2): the
      * load step asks the {@link JsonBundle} registry first, so every provider file is parsed exactly once and
      * shared across all resolutions ({@code B == B'}). A null bundle behaves exactly as the two-argument
      * signature - the legacy path stays untouched.

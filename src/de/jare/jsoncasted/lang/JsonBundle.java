@@ -35,7 +35,7 @@ import java.util.Queue;
 import java.util.Set;
 
 /**
- * A long-lived bundle above {@link JsonResource} (concept doc/JSON_BUNDLE.md): it guarantees {@code B == B'} -
+ * A long-lived bundle above {@link JsonResource} (concept docs/konzepte/JSON_BUNDLE.md): it guarantees {@code B == B'} -
  * every file of the bundle is parsed exactly once, held once and shared by all consuming resources, at parse
  * time as well as later in the editor session.
  *
@@ -51,7 +51,7 @@ import java.util.Set;
  * <p>
  * The bundle owns all resources for its lifetime (v1: no refcounting). It consumes the parser service for
  * loading but never the convert service - the io convert layer consumes the bundle (phase 2 of
- * doc/PLAN_JsonBundle.md). Fingerprints are captured at load; the FRESH/STALE and REGISTERED/CONSUMED states
+ * docs/working/PLAN_JsonBundle.md). Fingerprints are captured at load; the FRESH/STALE and REGISTERED/CONSUMED states
  * live on the {@link JsonResource} itself, the bundle only aggregates and coordinates.
  * </p>
  *
@@ -908,7 +908,7 @@ public final class JsonBundle {
     }
 
     /**
-     * The registry-first load lane for the convert layer (doc/JSON_BUNDLE.md, integration step 2): a synonym
+     * The registry-first load lane for the convert layer (docs/konzepte/JSON_BUNDLE.md, integration step 2): a synonym
      * request is served from the registry when possible - first by synonym, then by path (the alias rules
      * decide), only a double miss actually parses the file and registers the fresh instance. The io layer
      * calls this instead of loading, so {@code B == B'} holds across resolutions.
@@ -969,7 +969,7 @@ public final class JsonBundle {
     }
 
     /**
-     * Every reuse verifies the fingerprint against the file (concept doc/JSON_BUNDLE.md state model): the
+     * Every reuse verifies the fingerprint against the file (concept docs/konzepte/JSON_BUNDLE.md state model): the
      * combination decides. REGISTERED+STALE silently reloads - nobody consumed the old state, no resolution
      * can lose ground; the fresh instance returns to REGISTERED+FRESH. CONSUMED+STALE warns and KEEPS the
      * instance (decided open question 5: warn + keep) - a reload would silently invalidate already resolved

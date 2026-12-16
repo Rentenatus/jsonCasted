@@ -11,7 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The pure result of the 3-way analysis (see doc/TREE_DIFF.md, U1): which theirs deltas may be applied to ours, which
+ * The pure result of the 3-way analysis (see docs/konzepte/TREE_DIFF.md, U1): which theirs deltas may be applied to ours, which
  * are conflicts awaiting a decision, and which both sides already did identically. The plan is representation-free —
  * applying {@link #getApplyOps()} is layer-specific (commands on the edit layer).
  *

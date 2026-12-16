@@ -9,7 +9,7 @@ package de.jare.jsoncasted.diff;
 import java.util.List;
 
 /**
- * Read-only semantic projection of a tree node, as required by the tree diff concept (see {@code doc/TREE_DIFF.md}).
+ * Read-only semantic projection of a tree node, as required by the tree diff concept (see {@code docs/konzepte/TREE_DIFF.md}).
  * Implemented by {@code JsonNode} (parse layer, in jsonCasted) and {@code EditNodeAbstract} (edit layer, in
  * jsonCasted_edit), so the diff engine is written once and runs on both representations — but never mixed within
  * one invocation.
@@ -98,7 +98,7 @@ public interface DifferableNode {
 
     /**
      * Tells whether the cast of this node was assigned by type resolution instead of being carried by the file:
-     * parse feedback, not content (see doc/TREE_DIFF.md) — the diff projection ignores an inferred cast, otherwise
+     * parse feedback, not content (see docs/konzepte/TREE_DIFF.md) — the diff projection ignores an inferred cast, otherwise
      * the deterministic resolution of both sides degenerates into no-op noise or phantom conflicts. The parse layer
      * never infers, so the default is {@code false}.
      *

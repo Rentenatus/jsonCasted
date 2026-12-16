@@ -363,7 +363,7 @@ its own tab). Orthogonal to CLEAN/EDITED and CURRENT/OUTDATED.
 
 ## Outlook: tree diff & merge — assessed, not yet elaborated
 
-> The diff logic has since been worked through in **`doc/TREE_DIFF.md`** —
+> The diff logic has since been worked through in **`docs/konzepte/TREE_DIFF.md`** —
 > that document is the requirements analysis for the core data (base
 > retention, merge transactions, fingerprint) and takes precedence over the
 > rough assessment below.

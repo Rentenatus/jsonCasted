@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * One delta operation of a tree diff, per the concept in {@code doc/TREE_DIFF.md}. Immutable value object; the diff
+ * One delta operation of a tree diff, per the concept in {@code docs/konzepte/TREE_DIFF.md}. Immutable value object; the diff
  * engine only emits ops — applying them (commands on the edit layer, keep/switch policy on the parse layer) stays
  * layer-specific.
  *

@@ -1,6 +1,6 @@
 # PLAN_JsonBundle: Implementation Plan for the Bundle-Level Resource Registry
 
-Basis: `doc/JSON_BUNDLE.md` (the concept — binding), `doc/TREE_DIFF.md` (diff requirements,
+Basis: `docs/konzepte/JSON_BUNDLE.md` (the concept — binding), `docs/konzepte/TREE_DIFF.md` (diff requirements,
 largely already built on `feature/treediff`). This plan translates the concept's steps 1–4 into
 phases with concrete anchors, tests and a definition of done. Step 5 (diff & merge rollout) stays
 concept-level and gets its own plan when steps 1–4 are proven.
@@ -23,7 +23,7 @@ conflicts by design (they are per-node decisions), origin push.
 
 *(State at planning time - kept as the phase derivations' anchor set; the phases since replaced
 most of the "today" rows with their built counterparts, see the status table above and
-`doc/JSON_BUNDLE.md`.)*
+`docs/konzepte/JSON_BUNDLE.md`.)*
 
 | Anchor | Where | Role today |
 |--------|-------|------------|

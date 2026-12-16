@@ -7,7 +7,7 @@
 package de.jare.jsoncasted.diff;
 
 /**
- * The merge policy of the 3-way merge (see doc/TREE_DIFF.md, U1).
+ * The merge policy of the 3-way merge (see docs/konzepte/TREE_DIFF.md, U1).
  *
  * @author Janusch Rentenatus
  */
