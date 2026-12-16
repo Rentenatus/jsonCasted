@@ -101,7 +101,10 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 | `EXTERNAL` | Klon eines Typs, der in A **PUBLIC** war (direkter Import oder PUBLIC in der transitiven Hülle) | Struktur sichtbar; **nie baubar** (Builder-Verbot), keine birth-id, kein missing-id-Fehler, Embedding-Warnung; **nicht re-exportierbar** |
 | `DEEP_EXTERNAL` | Klon eines Typs, der mitgekommen ist (transitive Hülle eines EXTERNAL-Typs), in A aber **PROTECTED** war (z. B. Basistein in Tarif's Feldern) | rein strukturell: nie baubar, nicht re-exportierbar, wird im Editor nicht als Feldtyp für eigene Klassen angeboten |
 
-**Clone-Regel:** `importPublics(A)` deep-clont A's eigene PUBLIC-Typen **plus die transitive Hülle ihrer Feldtypen** (Felder, Ctor-Params, Annotationen, Parent) in B's `classes`; `describe()` trägt sie von dort per `describeHead.withOrigin` in den Descriptor. Origin der Klone: war der Typ in A PUBLIC → `EXTERNAL`, war er PROTECTED → `DEEP_EXTERNAL`. Re-Export-Schutz: `importPublics` klont nur Typen mit Origin `OWN` — Klone (EXTERNAL/DEEP_EXTERNAL) werden nicht weitergereicht.
+**Clone-Regeln:** `importPublics(A)` deep-clont A's eigene PUBLIC-Typen **plus die transitive Hülle ihrer Feldtypen** (Felder, Ctor-Params, Annotationen, Parent) in B's `classes`; `describe()` trägt sie von dort per `describeHead.withOrigin` in den Descriptor.
+
+1. **Origin überbügelt Visibility:** Ein Klon bekommt immer `visibility=PROTECTED` — nie PUBLIC. Damit kapselt B A, und C (importiert B) kennt A nicht: A's Typen sind in C höchstens DEEP_EXTERNAL (Hülle), nie re-exportierbar. (`originOf` liest die Visibility der Quelle: OWN+PUBLIC → EXTERNAL, sonst DEEP_EXTERNAL.)
+2. **Bereits gehostete Klassen werden akzeptiert, nie überklont:** Ist ein Typ im Ziel schon vorhanden (own **oder** EXTERNAL aus einem anderen Import), wird der vorhandene Eintrag genommen (`remapType`/`cloneClassDeep`: Ziel zuerst, dann Cache). Re-Export-Schutz: `importPublics` klont nur Top-Level-Typen mit Origin `OWN` — Klone (EXTERNAL/DEEP_EXTERNAL) werden nicht weitergereicht.
 
 **Was bleibt:**
 - **Bau-Verbot**: `BuilderService.buildObject/buildList/buildValue` verweigern `origin != OWN` (immer harter Fehler, `externalTypeException` unabhängig von `throwClassEx`) — B baut Tarif nie, Phase 2 hängt die fertige A-Instanz aus der id→Object-Map ein (`_woodLink: "a::id"`).

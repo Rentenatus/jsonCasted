@@ -150,4 +150,45 @@ public class ModelLevelImportNGTest {
         final JsonModel b = modelB(a);
         assertEquals(b.getImports(), java.util.List.of("modelA"));
     }
+
+    /**
+     * Klon-Regeln (dependent-models.md §11): (1) Ein Klon ist nie PUBLIC - origin EXTERNAL ueberbügelt die
+     * Visibility, damit B A kapselt und C (importiert B) A nicht kennt. (2) Bereits im Ziel gehostete Klassen
+     * (own oder EXTERNAL aus anderem Import) werden akzeptiert, nie ueberklont.
+     */
+    @Test
+    public void testEncapsulationChainAndNoOverclone() {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a);
+        b.getJsonClass(SharedBox.class.getName()).asPublic(); // B's eigener PUBLIC-Export
+
+        // Klon-Regel 1: in B ist der EXTERNAL-Klon von BOX nicht PUBLIC
+        final JsonClass boxInB = b.getDeepClass(BOX);
+        assertEquals(boxInB.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertEquals(boxInB.getVisibility(), JsonTypeVisibility.PROTECTED, "Klon ist nie PUBLIC - B kapselt A");
+
+        // C importiert B: A's Typen kommen NICHT via B nach C (kein Re-Export), nur B's eigener PUBLIC-Export
+        final JsonModel c = new JsonModel("modelC");
+        c.addBasicModel();
+        c.importPublics(b);
+        assertNull(c.getDeepClass(BOX), "C kapselt B und kennt A nicht: kein Re-Export von A's Typen via B");
+        final JsonClass ownInC = c.getDeepClass(SharedBox.class.getName());
+        assertNotNull(ownInC);
+        assertEquals(ownInC.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertEquals(ownInC.getVisibility(), JsonTypeVisibility.PROTECTED, "Klon ist nie PUBLIC");
+
+        // A direkt nach B importieren: BOX kommt als EXTERNAL an
+        c.importPublics(a);
+        final JsonClass boxInC = c.getDeepClass(BOX);
+        assertNotNull(boxInC);
+        assertEquals(boxInC.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertEquals(boxInC.getVisibility(), JsonTypeVisibility.PROTECTED);
+        assertEquals(c.getDeepClass(NODE).getOrigin(), JsonTypeOrigin.DEEP_EXTERNAL, "Huelle aus A kommt als DEEP_EXTERNAL");
+        assertNotNull(boxInC.getField("left"), "Feld bleibt erhalten");
+
+        // Klon-Regel 2: erneuter Import von B (hostet BOX ebenfalls als EXTERNAL) ueberklont nicht
+        c.importPublics(b);
+        assertSame(c.getDeepClass(BOX), boxInC, "bereits gehosteter EXTERNAL-Eintrag wird akzeptiert, kein Ueberklonen");
+        assertSame(c.getDeepClass(BOX).getField("left").getjType(), c.getDeepClass(NODE));
+    }
 }

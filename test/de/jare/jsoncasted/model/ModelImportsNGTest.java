@@ -81,7 +81,7 @@ public class ModelImportsNGTest {
         assertNotNull(clone, "the PUBLIC export must be cloned into B");
         assertEquals(clone.getOrigin(), JsonTypeOrigin.EXTERNAL);
         assertTrue(clone.isExternal());
-        assertTrue(clone.isPublic(), "visibility is cloned as-is (PUBLIC provenance)");
+        assertFalse(clone.isPublic(), "Klon-Regel 1: Origin ueberbügelt Visibility - ein EXTERNAL-Klon ist nie PUBLIC (B kapselt A)");
         assertEquals(clone.getFields().size(), 2, "field structure is cloned");
         assertNotSame(clone, a.getOrCreateDescriptor().getType(BOX), "it is a deep clone, not the shared instance");
         assertNotSame(clone.getFields().get(0), a.getOrCreateDescriptor().getType(BOX).getFields().get(0));

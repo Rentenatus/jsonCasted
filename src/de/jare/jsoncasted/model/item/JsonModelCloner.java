@@ -75,7 +75,7 @@ public class JsonModelCloner {
         }
         final JsonClass existing = target.getDeepClass(src.getcName());
         if (existing != null) {
-            return existing; // own type of the target (or already cloned) wins
+            return existing; // Klon-Regel 2: bereits im Ziel gehostete Klasse (own ODER EXTERNAL aus anderem Import) wird akzeptiert, nie ueberklont
         }
         if (src instanceof JsonMap) {
             throw new IllegalArgumentException("Import of map type '" + src.getcName() + "' is not supported yet");
@@ -84,7 +84,7 @@ public class JsonModelCloner {
         clone.withSkippingEmpty(src.isSkippingEmpty());
         clone.withReflective(src.isReflective());
         clone.setValuesArray(src.getValuesArray());
-        clone.setVisibility(src.getVisibility());
+        clone.setVisibility(JsonTypeVisibility.PROTECTED); // Klon-Regel 1: Origin ueberbügelt die Visibility - ein Klon ist nie PUBLIC (B kapselt A, C kapselt B und kennt A nicht)
         clone.setOrigin(origin);
         for (JsonAnnotation annotation : src.getAnnotations()) {
             clone.addAnnotation(copyAnnotation(annotation));
@@ -110,10 +110,10 @@ public class JsonModelCloner {
         }
         final JsonInter existing = target.getDeepInter(src.getcName());
         if (existing != null) {
-            return existing;
+            return existing; // Klon-Regel 2: siehe oben
         }
         final JsonInterface clone = new JsonInterface(src.getcName(), src.builderRef());
-        clone.setVisibility(src.getVisibility());
+        clone.setVisibility(JsonTypeVisibility.PROTECTED); // Klon-Regel 1: Origin ueberbügelt die Visibility - ein Klon ist nie PUBLIC
         clone.setOrigin(origin);
         for (JsonAnnotation annotation : src.getAnnotations()) {
             clone.addAnnotation(copyAnnotation(annotation));
