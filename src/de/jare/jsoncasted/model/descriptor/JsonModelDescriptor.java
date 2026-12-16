@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,6 +51,19 @@ public class JsonModelDescriptor {
     private final String modelName;
     private final JsonInstance<JsonTypeDescriptor> describedTypes = new JsonInstance<>();
     private final JsonInstance<JsonModelDescriptor> repoDescriptors = new JsonInstance<>();
+
+    /**
+     * Model references this model imports PUBLIC types from (dependent-models.md §4). {@code null} until the
+     * first import - with skippingNulls an unused imports list is not written into description files.
+     */
+    private List<String> imports;
+
+    /**
+     * Runtime wiring of the imports: model reference to the imported model's descriptor. Not serialized - after
+     * loading a description file the imports are re-wired via {@link #addImportedModel}.
+     */
+    private final Map<String, JsonModelDescriptor> importedModels = new LinkedHashMap<>();
+
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
     private String rootNodeCast;
@@ -157,10 +172,43 @@ public class JsonModelDescriptor {
      * @return the type descriptor, or {@code null} if not found.
      */
     public JsonTypeDescriptor getType(String typeName) {
-        if (typeName == null) {
+        return getTypeResolved(typeName, false, new HashSet<>());
+    }
+
+    /**
+     * Type lookup with import fallback (dependent-models.md §4/§5): own described types first, then the PUBLIC
+     * types of the imported models. Only an explicit PUBLIC of an imported model is visible here - PROTECTED
+     * types stay internal to their model. The visited set guards against cyclic imports.
+     *
+     * @param typeName the type name to look up
+     * @param perceptive whether simple names may match qualified names by suffix
+     * @param visited model names already visited on this lookup (cycle guard)
+     * @return the type descriptor, or {@code null} if not found
+     */
+    private JsonTypeDescriptor getTypeResolved(String typeName, boolean perceptive, Set<String> visited) {
+        if (typeName == null || !visited.add(modelName)) {
             return null;
         }
-        return describedTypes.get(typeName);
+        JsonTypeDescriptor ret = describedTypes.getOrDefault(typeName, null);
+        if (ret == null && perceptive && !typeName.contains(".")) {
+            final String endingName = "." + typeName;
+            for (String key : describedTypes.keySet()) {
+                if (key.endsWith(endingName)) {
+                    ret = describedTypes.get(key);
+                    break;
+                }
+            }
+        }
+        if (ret != null) {
+            return ret;
+        }
+        for (JsonModelDescriptor imported : importedModels.values()) {
+            final JsonTypeDescriptor found = imported.getTypeResolved(typeName, perceptive, visited);
+            if (found != null && found.isPublic()) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -174,23 +222,7 @@ public class JsonModelDescriptor {
      * @return the type descriptor, or {@code null} if not found.
      */
     public JsonTypeDescriptor getTypePerceptive(String typeName) {
-        if (typeName == null) {
-            return null;
-        }
-        final JsonTypeDescriptor ret = describedTypes.getOrDefault(typeName, null);
-        if (ret != null) {
-            return ret;
-        }
-        if (typeName.contains(".")) {
-            return null;
-        }
-        String endingName = "." + typeName;
-        for (String key : describedTypes.keySet()) {
-            if (key.endsWith(endingName)) {
-                return getType(key);
-            }
-        }
-        return null;
+        return getTypeResolved(typeName, true, new HashSet<>());
     }
 
     /**
@@ -278,6 +310,76 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             this.repoDescriptors.putAll(repoDescriptors);
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Model imports (dependent-models.md §4: B imports the PUBLIC exports of A)
+    // -------------------------------------------------------------------------
+    /**
+     * Returns the raw model references this model imports from. {@code null} when nothing is imported - the
+     * null default keeps the field out of description files (withSkippingNulls).
+     *
+     * @return the import references, or {@code null}.
+     */
+    public List<String> getImports() {
+        return imports;
+    }
+
+    /**
+     * Sets the import references (used by the description file parser).
+     *
+     * @param imports the import references, {@code null} for none.
+     */
+    public void setImports(List<String> imports) {
+        this.imports = imports;
+    }
+
+    /**
+     * Records a model reference as imported.
+     *
+     * @param modelRef the model reference (name/path), analog to a bundle import
+     * @return this descriptor.
+     */
+    public JsonModelDescriptor addImport(String modelRef) {
+        if (imports == null) {
+            imports = new ArrayList<>();
+        }
+        if (!imports.contains(modelRef)) {
+            imports.add(modelRef);
+        }
+        return this;
+    }
+
+    /**
+     * Wires an imported model's descriptor at runtime and records its reference in {@link #getImports()}.
+     *
+     * @param modelRef the model reference
+     * @param descriptor the imported model's descriptor
+     * @return this descriptor.
+     */
+    public JsonModelDescriptor addImportedModel(String modelRef, JsonModelDescriptor descriptor) {
+        Objects.requireNonNull(descriptor, "descriptor");
+        importedModels.put(modelRef, descriptor);
+        return addImport(modelRef);
+    }
+
+    /**
+     * Returns the wired descriptor of an imported model.
+     *
+     * @param modelRef the model reference
+     * @return the imported descriptor, or {@code null} when not wired (e.g. after a file load).
+     */
+    public JsonModelDescriptor getImportedModel(String modelRef) {
+        return importedModels.get(modelRef);
+    }
+
+    /**
+     * Returns the runtime wiring of all imported models.
+     *
+     * @return unmodifiable map of model reference to descriptor.
+     */
+    public Map<String, JsonModelDescriptor> getImportedModels() {
+        return Collections.unmodifiableMap(importedModels);
     }
 
     // -------------------------------------------------------------------------

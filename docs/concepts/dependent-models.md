@@ -71,10 +71,20 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 ## 9. Offene Punkte / TODO
 
-- [ ] Default `PUBLIC`→`PROTECTED` in `JsonClass`/`JsonInterface`/`JsonUnknown` umstellen; Bestandsmodelle auf explizite `asPublic()` prüfen.
-- [ ] `JsonModelDescriptor.imports`-Feld + Meta-Modell (`JsonModelDescriptorDefinition`) ergänzen.
-- [ ] Cross-Model-Typauflösung in `JsonModel`/Builder (B löst gegen A.export auf).
-- [ ] ID-Vergabe: `AddNodeCommand` (jce) + Writer (jc) implementieren.
-- [ ] Validator `model.woodId.missingOnPublicType`.
-- [ ] Export-Set/Visibility **erstmals testen** (heute komplett ungetestet).
-- [ ] Querverweise in `repositories.md`, `definitions.md`, `wood-id-notation.md`, `annotations.md`, wjj `project-imports.md`.
+- [x] Default `PUBLIC`→`PROTECTED` in `JsonClass`/`JsonInterface` umgestellt (`JsonUnknown` war schon PROTECTED).
+- [x] `JsonModelDescriptor.imports`-Feld + Meta-Modell (`JsonModelDescriptorDefinition`: `imports` als String-Liste, null-Default, wird nur bei Importen geschrieben).
+- [x] Cross-Model-Typauflösung: `JsonModel.importPublics(other)` + `JsonModelDescriptor.addImportedModel(ref, desc)`; `getType`/`getTypePerceptive` (Descriptor) und `getJsonClass`/`getJsonInter` (JsonModel) fallen bei Miss in die importierten Modelle zurück — **nur deren PUBLIC-Typen**, zyklussicher (visited-set). Verbleibend offen: file-seitiges Wiring in wjj (import-Referenz aus model.json auf die Modell-Datei auflösen und `addImportedModel` beim Laden aufrufen).
+- [x] ID-Vergabe: Editor-seitig im Funnel `EditTree.addChild` (jce — deckt `AddNodeCommand`, Paste, Undo-of-Delete ab), writer-seitig in `ObjectWriteWalker.writeObjectProf`/`prefixedWoodId` (jc).
+- [x] Validator `model.woodId.missingOnPublicType` (`PublicTypeWoodIdValidator`, jce, registriert in `CoreEditValidatorContributor`).
+- [x] Export-Set/Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default, Export-Set, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip).
+- [x] Querverweise in `repositories.md`, `definitions.md`, `wood-id-notation.md`, `annotations.md`, wjj `project-imports.md`.
+
+## 10. Umsetzungsstand (develop, nicht committed)
+
+- **Visibility auf Descriptor-Ebene**: `JsonTypeDescriptor.visibility` (null = PROTECTED-Default, nur explizites PUBLIC wird in die Beschreibungsdatei geschrieben), Meta-Modell-Feld in `JsonModelDescriptorDefinition` (`visibility` als Enum `JsonTypeVisibility`, inkl. `getByName` am Enum für den Parser), Propagation über `JsonClass/JsonInterface.describeHead`.
+- **ID bei Geburt, Editor (jce)**: `EditTree.addChild` ruft `assignBirthWoodIds` nach der Typzuordnung und vor `registerWoodLinks` auf — PUBLIC-Objekt ohne ID bekommt `max(numeric ids in linking set) + 1`.
+- **ID bei Geburt, Writer (jc)**: `ObjectWriteWalker.writeObjectProf` schreibt `_woodObjectId` auch für owned/containment-Kinder, wenn der Typ PUBLIC ist (INLINE bleibt explizit identitätslos; PREFIXED schreibt den Prefix auch für PUBLIC-Containment). Record wird spätestens via `DefinitionsContext.getOrCreate` angelegt.
+- **Validator (jce)**: `PublicTypeWoodIdValidator` mit CODE `model.woodId.missingOnPublicType` (ERROR), registriert in `CoreEditValidatorContributor`.
+- **Model-Imports (jc)**: `JsonModel.importPublics(other)` verbucht die Abhängigkeit (`imports` im Descriptor, serialisiert) und wired `other.getOrCreateDescriptor()` als `importedModels`. Fallback-Auflösung nur für PUBLIC-Typen der importierten Modelle; eigene Typen schatten Importe (Shadowing); Zyklen terminieren über visited-set. Beachte: visibility wird beim Descriptor-Build (describeHead) snapshotted — `asPublic()` vor dem ersten `getOrCreateDescriptor()` setzen. Runtime-Wiring (`importedModels`) wird nicht serialisiert; nach dem Laden einer Beschreibungsdatei per `addImportedModel` re-wiren.
+- **Tests**: jc `PublicTypeWoodIdNGTest` (8), jce `PublicTypeBirthIdNGTest` (5), jc `ModelImportsNGTest` (5: PUBLIC-Fallback, PROTECTED unsichtbar, Shadowing, Zyklen, Datei-Roundtrip). Suiten: jc 272/272, jce 294/294, wjj 313/313 (0 Failures).
+- **UI-/Swing-Ebene (wjj) geprüft**: Die `DefaultMutableTreeNode` verpackt die Live-`EditNode`-Instanz (`JackTreeModel.buildSubtree` Zeile 266: `new DefaultMutableTreeNode(editNode)`, `JackEditTree.handleUpdatedNode`: `setUserObject(editNode)`) — keine Kopie im Add-Pfad. Die birth-id wird in `EditTree.addChild` während `cmd.execute` gesetzt, wjj wendet das `CommandResult` erst danach an (`applyUndoRedoResult` via `invokeLater`), der Swing-Knoten sieht die ID also sofort. Undo/Redo ist stabil: `doAdd` aktualisiert `entry.snapshot = newNode.deepCopy(false)` nach dem Add, `EditNodeObject.deepCopy` kopiert die objektId, beim Redo greift `assignBirthWoodIds` nicht erneut (ID nicht leer). Alle wjj-Verbraucher (`DiffMarkBuilder`, `DiffViewController`, `JsonJackObjectTableModel`, `RerollIdsDialog`) lesen `getObjektId()` live von den EditNodes. `WoodUtils.deepCopy` (Clipboard/Drag) kopiert die ID mit — eingefügte Kopien behalten ihre ID, Duplikate meldet der `WoodLinkValidator` (`woodlink.duplicateId`). Dateien ohne Model-Descriptor bekommen keinen Typ und damit keine birth-id (entspricht PROTECTED).

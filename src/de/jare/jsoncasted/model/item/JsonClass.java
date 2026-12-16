@@ -94,7 +94,7 @@ public class JsonClass implements JsonType {
         this.skippingEmpty = false;
         this.parent = null;
         this.reflective = false;
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     /**
@@ -126,7 +126,7 @@ public class JsonClass implements JsonType {
         this.keys = new ArrayList<>();
         this.parent = null;
         this.reflective = false;
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     @Override
@@ -827,6 +827,7 @@ public class JsonClass implements JsonType {
                 .withSkippingNulls(isSkippingNulls())
                 .withPrimitive(isBoxOrPrimitive())
                 .withReflective(isReflective())
+                .withVisibility(getVisibility() == JsonTypeVisibility.PUBLIC ? JsonTypeVisibility.PUBLIC : null)
                 .withAnnotations(getAnnotations());
     }
 

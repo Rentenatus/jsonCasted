@@ -13,6 +13,7 @@ import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonFieldTypeNote;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
@@ -57,6 +58,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         //JsonMap stringMap = model.newRawJsonMapIndividually((new JsonInstance<String>()).getClass(), (String) null, asString);
         JsonClass collectionTypeEnum = model.newJsonEnumByName(JsonCollectionType.class);
         JsonClass nodeTypeEnum = model.newJsonEnumByName(JsonNodeType.class);
+        JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class);
 
         JsonClass descriptTypeNote = model.newJsonReflect(JsonFieldTypeNote.class);
         descriptTypeNote.addCParam("typeName", asString).withSortKey(11000);
@@ -110,6 +112,10 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptType.addField("parent", descriptType)
                 .makeAsReference();
         descriptType.addField("annotations", descriptAnnotation, JsonCollectionType.LIST);
+        // visibility (dependent-models.md §3): PUBLIC types are exportable/referenceable and their instances get a
+        // wood id at birth. Default PROTECTED stays null and is skipped (withSkippingNulls), so existing
+        // description files only carry the field when a type is explicitly PUBLIC.
+        descriptType.addField("visibility", visibilityEnum, "getVisibility", "withVisibility");
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.
@@ -129,6 +135,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
                 .makeAsDefinitional();
         descriptModel.addField("repoDescriptors", modeldMap)
                 .makeAsDefinitional();
+        // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
+        // null/empty default, so description files only carry the field when imports exist.
+        descriptModel.addField("imports", asString, JsonCollectionType.LIST);
         descriptModel.addField("withSelfDescription", asBoolean, "isWithSelfDescription", "withSelfDescription");
         descriptModel.addField("rootNodeCast", asString, "getRootNodeCast", "setRootNodeCast");
         descriptModel.addAnnotation(JsonAnnotation.editString("${modelName}"));

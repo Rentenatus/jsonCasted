@@ -53,7 +53,7 @@ public class JsonInterface implements JsonInter {
         this.builder = builder;
         this.cName = cName;
         this.implementors = new ArrayList<>();
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     /**
@@ -70,7 +70,7 @@ public class JsonInterface implements JsonInter {
         }
         this.builder = builder;
         this.cName = cName;
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     /**
@@ -281,6 +281,7 @@ public class JsonInterface implements JsonInter {
     public JsonTypeDescriptor describeHeadInterface(JsonModelDescriptor context) {
         final JsonTypeDescriptor ret = new JsonTypeDescriptor(cName)
                 .withNodeType(JsonNodeType.OBJECT)
+                .withVisibility(getVisibility() == JsonTypeVisibility.PUBLIC ? JsonTypeVisibility.PUBLIC : null)
                 .withAnnotations(getAnnotations());
         for (JsonClass next : iterable()) {
             ret.addImplementor(context.getType(next.getcName()));

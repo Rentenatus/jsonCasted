@@ -7,6 +7,7 @@
 package de.jare.jsoncasted.model.descriptor;
 
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonAnnotationCarrier;
 import java.util.ArrayList;
@@ -56,6 +57,12 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      */
     private JsonFieldTypeNote mappingAllFields;
     private JsonTypeDescriptor parent;
+
+    /**
+     * Visibility of this type (dependent-models.md §3). {@code null} means the default PROTECTED - only an
+     * explicit PUBLIC is written into description files, so existing model.json files stay unchanged.
+     */
+    private JsonTypeVisibility visibility;
 
     /**
      * Constructs a type descriptor with the specified type name.
@@ -413,6 +420,45 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     public JsonTypeDescriptor withReflective(boolean reflective) {
         this.reflective = reflective;
         return this;
+    }
+
+    /**
+     * Returns the raw visibility of this type: {@code null} means the default PROTECTED (dependent-models.md §3).
+     *
+     * @return the visibility, or {@code null} for the PROTECTED default.
+     */
+    public JsonTypeVisibility getVisibility() {
+        return visibility;
+    }
+
+    /**
+     * Sets the visibility and returns this descriptor for chaining. Only an explicit PUBLIC is stored in
+     * description files; {@code null} restores the PROTECTED default.
+     *
+     * @param visibility the visibility, {@code null} for the default.
+     * @return this type descriptor.
+     */
+    public JsonTypeDescriptor withVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility;
+        return this;
+    }
+
+    /**
+     * Sets the visibility.
+     *
+     * @param visibility the visibility, {@code null} for the default.
+     */
+    public void setVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility;
+    }
+
+    /**
+     * Effective visibility check: only an explicit PUBLIC is public, {@code null} (the default) is PROTECTED.
+     *
+     * @return {@code true} when this type is explicitly PUBLIC.
+     */
+    public boolean isPublic() {
+        return JsonTypeVisibility.isPublic(visibility);
     }
 
     /**

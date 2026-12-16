@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -51,6 +52,11 @@ public class JsonModel {
     final JsonDefinitions definitionsRoot;
     private final Set<String> exports;
     private final HashMap<String, JsonRepoModel> repoModels;
+
+    /**
+     * Models whose PUBLIC types this model imports (dependent-models.md §4, via {@link #importPublics}).
+     */
+    private final List<JsonModel> importedModels;
     private final String mName;
     private JsonModelDescriptor descriptor;
     private boolean withSelfDescription;
@@ -69,6 +75,7 @@ public class JsonModel {
         this.enums = new HashMap<>();
         this.exports = new HashSet<>();
         this.repoModels = new HashMap<>();
+        this.importedModels = new ArrayList<>();
         this.withSelfDescription = false;
         this.definitionsRoot = new JsonDefinitions(mName + JsonTerms.DEFINITIONS_SUFFIX);
     }
@@ -316,7 +323,28 @@ public class JsonModel {
      * @return The corresponding JsonClass, or null if not found.
      */
     public JsonClass getJsonClass(String key) {
-        return classes.get(key.trim());
+        return getJsonClass(key, new HashSet<>());
+    }
+
+    /**
+     * Class lookup with import fallback (dependent-models.md §4/§5): own classes first, then the PUBLIC classes
+     * of the imported models (via {@link #importPublics}). The visited set guards against cyclic imports.
+     */
+    private JsonClass getJsonClass(String key, Set<JsonModel> visited) {
+        if (!visited.add(this)) {
+            return null;
+        }
+        final JsonClass own = classes.get(key.trim());
+        if (own != null) {
+            return own;
+        }
+        for (JsonModel imported : importedModels) {
+            final JsonClass found = imported.getJsonClass(key, visited);
+            if (found != null && JsonTypeVisibility.isPublic(found.getVisibility())) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -352,7 +380,29 @@ public class JsonModel {
      * @return The corresponding JsonInter, or null if not found.
      */
     public JsonInter getJsonInter(String key) {
-        return interfaces.get(key.trim());
+        return getJsonInter(key, new HashSet<>());
+    }
+
+    /**
+     * Interface lookup with import fallback (dependent-models.md §4/§5): own interfaces first, then the PUBLIC
+     * interfaces of the imported models (via {@link #importPublics}). The visited set guards against cyclic
+     * imports.
+     */
+    private JsonInter getJsonInter(String key, Set<JsonModel> visited) {
+        if (!visited.add(this)) {
+            return null;
+        }
+        final JsonInter own = interfaces.get(key.trim());
+        if (own != null) {
+            return own;
+        }
+        for (JsonModel imported : importedModels) {
+            final JsonInter found = imported.getJsonInter(key, visited);
+            if (found != null && JsonTypeVisibility.isPublic(found.getVisibility())) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -514,6 +564,37 @@ public class JsonModel {
 
         }
         return this;
+    }
+
+    /**
+     * Imports the PUBLIC types of another model (dependent-models.md §4/§5): the dependency is recorded in the
+     * descriptor's {@code imports} list and the other model's descriptor is wired as an imported model, so
+     * {@link #getJsonClass(String)}/{@link #getJsonInter(String)} and the descriptor's type lookup resolve the
+     * PUBLIC exports of {@code other} - and only those, PROTECTED types stay internal to their model.
+     *
+     * @param other the model whose PUBLIC types are imported
+     * @return this model.
+     */
+    public JsonModel importPublics(JsonModel other) {
+        Objects.requireNonNull(other, "other");
+        if (other == this) {
+            throw new IllegalArgumentException("A model cannot import its own publics");
+        }
+        if (!importedModels.contains(other)) {
+            importedModels.add(other);
+        }
+        final JsonModelDescriptor mine = getOrCreateDescriptor();
+        mine.addImportedModel(other.getmName(), other.getOrCreateDescriptor());
+        return this;
+    }
+
+    /**
+     * Returns the models whose PUBLIC types this model imports (via {@link #importPublics}).
+     *
+     * @return unmodifiable list of imported models.
+     */
+    public List<JsonModel> getImportedModels() {
+        return Collections.unmodifiableList(importedModels);
     }
 
     public JsonModel addExportFrom(JsonModel otherModel) {

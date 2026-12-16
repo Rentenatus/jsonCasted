@@ -28,6 +28,7 @@
     <class name="de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest"/>
     <class name="de.jare.jsoncasted.io.parserservice.DiamondTestNG"/>
     <class name="de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest"/>
+      <class name="de.jare.jsoncasted.io.writer.PublicTypeWoodIdNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.SharedListWriterNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest"/>
@@ -57,6 +58,7 @@
     <class name="de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest"/>
     <class name="de.jare.jsonconfig.def.JsonConfigFactoryNGTest"/>
         <class name="de.jare.jsoncasted.model.ReservedFieldGuardNGTest"/>
+      <class name="de.jare.jsoncasted.model.ModelImportsNGTest"/>
   </classes>
   </test>
 </suite>

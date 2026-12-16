@@ -26,6 +26,26 @@ public enum JsonTypeVisibility {
         return visibility == PROTECTED;
     }
 
+    /**
+     * Returns the enumerator with the specified name.
+     *
+     * Used by JsonEnumByNameBuilder (model description files).
+     *
+     * @param name the name
+     * @return matching enumerator, or {@code null} if none found
+     */
+    public static JsonTypeVisibility getByName(String name) {
+        if (name == null) {
+            return null;
+        }
+        for (JsonTypeVisibility value : values()) {
+            if (value.name().equalsIgnoreCase(name)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
     public static JsonTypeVisibility fromString(String str) {
         if (str == null) {
             return null;

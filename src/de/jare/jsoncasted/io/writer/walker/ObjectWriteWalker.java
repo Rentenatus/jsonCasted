@@ -18,6 +18,7 @@ import de.jare.jsoncasted.io.writer.strategy.DefinitionalStrategy;
 import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.JsonType;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.builder.JsonLongObjBuilder;
 import de.jare.jsoncasted.model.builder.JsonStringBuilder;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
@@ -183,10 +184,23 @@ public class ObjectWriteWalker {
         WriteNodePath iString = intentPath.append("  ").appendOb(ob);
         try {
             // PREFIXED level: the identity moves from the member into the prefix in front of the object
-            final long woodIdPrefix = prefixedWoodId(ob);
+            final long woodIdPrefix = prefixedWoodId(jClass, ob);
             writeStart(jClass, ob, woodIdPrefix, iString);
 
             hasFieldKeys = hasFieldKeys(jClass, ob);
+
+            // dependent-models.md §6: an instance of a PUBLIC type carries its wood id from birth - even when it
+            // is serialized inline as a containment (owned) child or has no fields at all. INLINE stays fully
+            // cloned without identity (explicit no-identity write mode, e.g. API payloads).
+            final boolean publicType = jClass != null && JsonTypeVisibility.isPublic(jClass.getVisibility());
+            final boolean isOwnedFieldContext = parentField != null && parentField.getKind().isOwned();
+            final boolean writeIdMember = woodIdPrefix < 0
+                    && (!isOwnedFieldContext || publicType)
+                    && objectGetter.getDefinitionsContext().getWoodIdLevel() != JsonWoodIdLevel.INLINE;
+            if (writeIdMember) {
+                // the identity member needs the field-keys layout even for an otherwise empty object
+                hasFieldKeys = true;
+            }
 
             if (hasFieldKeys) {
                 strategy.writeHasFieldKeys(jClass, ob, iString);
@@ -195,21 +209,18 @@ public class ObjectWriteWalker {
                 isFollowing = writeModelDescription(iString, false);
                 isFollowing = writeDefinitions(iString, isFollowing);
 
-                // Write _woodObjectId if a local ID is assigned in DefinitionsContext
-                // Owned-Objekte erhalten KEINE _woodObjectId, der PREFIXED Level schreibt den Praefix am Start
-                if (woodIdPrefix < 0) {
-                    boolean isOwnedFieldContext = parentField != null && parentField.getKind().isOwned();
-                    if (!isOwnedFieldContext
-                            && objectGetter.getDefinitionsContext().getWoodIdLevel() != JsonWoodIdLevel.INLINE) {
-                        DefinitionsContextObjectRecord record = objectGetter.getDefinitionsContext().getRecord(ob);
-                        if (record != null) {
-                            long localId = record.getLocalId();
-                            if (localId >= 0) {
-                                strategy.writeAttrName(jClass, isFollowing, JsonTerms.TERM_WOOD_OBJECT_ID, iString);
-                                strategy.writePrimitive(JSON_CLASS_LONG, localId, iString);
-                                isFollowing = true;
-                            }
-                        }
+                // Write _woodObjectId if a local ID is assigned in DefinitionsContext.
+                // Owned objects get NO _woodObjectId - except PUBLIC types (ID at birth, see above).
+                if (writeIdMember) {
+                    // getOrCreate for PUBLIC: the record (and with it the local id) is created here at the
+                    // latest, so every PUBLIC object leaves the writer with an identity.
+                    DefinitionsContextObjectRecord record = publicType
+                            ? objectGetter.getDefinitionsContext().getOrCreate(jClass, ob)
+                            : objectGetter.getDefinitionsContext().getRecord(ob);
+                    if (record != null && record.getLocalId() >= 0) {
+                        strategy.writeAttrName(jClass, isFollowing, JsonTerms.TERM_WOOD_OBJECT_ID, iString);
+                        strategy.writePrimitive(JSON_CLASS_LONG, record.getLocalId(), iString);
+                        isFollowing = true;
                     }
                 }
             }
@@ -319,12 +330,15 @@ public class ObjectWriteWalker {
      * @param ob the object about to be written as a definition.
      * @return the local wood id for the prefix, or a negative value for the member form.
      */
-    private long prefixedWoodId(Object ob) {
+    private long prefixedWoodId(JsonClass jClass, Object ob) {
         if (objectGetter.getDefinitionsContext().getWoodIdLevel() != JsonWoodIdLevel.PREFIXED) {
             return -1L;
         }
         boolean isOwnedFieldContext = parentField != null && parentField.getKind().isOwned();
-        if (isOwnedFieldContext) {
+        // PUBLIC types carry their identity from birth (dependent-models.md §6): even an owned/containment
+        // object of a PUBLIC type gets the prefix instead of being inlined without identity.
+        boolean publicType = jClass != null && JsonTypeVisibility.isPublic(jClass.getVisibility());
+        if (isOwnedFieldContext && !publicType) {
             return -1L;
         }
         DefinitionsContextObjectRecord record = objectGetter.getDefinitionsContext().getRecord(ob);
