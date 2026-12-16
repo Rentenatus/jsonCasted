@@ -853,9 +853,13 @@ public class JsonClass implements JsonType {
             JsonType jType = jf.getjType();
             String targetTypeName = jType.getcName();
 
-            // Ensure dependency if this field references a JsonClass
+            // Ensure dependency if this field references a JsonClass. Exception (dependent-models.md §11): an
+            // imported PUBLIC type is NOT copied into this descriptor - it is referenced by name and served as an
+            // external ghost via JsonModelDescriptor.getType/getTypeViaImports, so the importing model's
+            // description file stays free of the exported model's internals.
             JsonClass depClass = jType.getDirectClass();
-            if (depClass != null && !context.isDescribed(depClass.getcName())) {
+            if (depClass != null && !context.isDescribed(depClass.getcName())
+                    && context.getTypeViaImports(depClass.getcName()) == null) {
                 JsonTypeDescriptor depHead = depClass.describeHead(context);
                 context.addType(depHead);
                 depClass.describeDependencies(context);

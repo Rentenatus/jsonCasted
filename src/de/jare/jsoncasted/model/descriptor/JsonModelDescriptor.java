@@ -12,6 +12,7 @@ import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.JsonWriteException;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNode;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import java.io.File;
@@ -63,6 +64,12 @@ public class JsonModelDescriptor {
      * loading a description file the imports are re-wired via {@link #addImportedModel}.
      */
     private final Map<String, JsonModelDescriptor> importedModels = new LinkedHashMap<>();
+
+    /**
+     * Cache of external ghost views (dependent-models.md §11) served by the import fallback, keyed by
+     * {@code modelRef::typeName}, so repeated lookups return the same ghost instance.
+     */
+    private final Map<String, JsonTypeDescriptor> externalGhosts = new HashMap<>();
 
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
@@ -202,13 +209,60 @@ public class JsonModelDescriptor {
         if (ret != null) {
             return ret;
         }
-        for (JsonModelDescriptor imported : importedModels.values()) {
-            final JsonTypeDescriptor found = imported.getTypeResolved(typeName, perceptive, visited);
+        return getImportResolved(typeName, visited);
+    }
+
+    /**
+     * Import-only lookup (no own types): resolves against the imported models and returns an external ghost view
+     * (dependent-models.md §11) for PUBLIC types. PROTECTED types of imported models stay invisible.
+     *
+     * @param typeName the type name to look up
+     * @return the ghost descriptor, or {@code null} if no imported model exports it as PUBLIC.
+     */
+    public JsonTypeDescriptor getTypeViaImports(String typeName) {
+        return getImportResolved(typeName, new HashSet<>());
+    }
+
+    private JsonTypeDescriptor getImportResolved(String typeName, Set<String> visited) {
+        if (typeName == null) {
+            return null;
+        }
+        for (Map.Entry<String, JsonModelDescriptor> entry : importedModels.entrySet()) {
+            final JsonTypeDescriptor found = entry.getValue().getTypeResolved(typeName, false, visited);
             if (found != null && found.isPublic()) {
-                return found;
+                return ghostOf(entry.getKey(), found);
             }
         }
         return null;
+    }
+
+    /**
+     * Builds (and caches) the external ghost view of an imported PUBLIC type: same name, node type, visibility
+     * PUBLIC and the same field/constructor-param/annotation structure (fields reference their types by name only,
+     * so no recursion happens), but marked {@code external} so the importing model can display and validate the
+     * type yet never build it - it must be linked ({@code _woodLink}) instead. The ghost is never registered in
+     * {@code describedTypes}, so it does not leak into this model's description file.
+     *
+     * @param modelRef the model reference the type was imported from
+     * @param real the real descriptor of the imported model
+     * @return the cached ghost descriptor.
+     */
+    private JsonTypeDescriptor ghostOf(String modelRef, JsonTypeDescriptor real) {
+        final String cacheKey = modelRef + "::" + real.getTypeName();
+        return externalGhosts.computeIfAbsent(cacheKey, k -> {
+            final JsonTypeDescriptor ghost = new JsonTypeDescriptor(real.getTypeName())
+                    .withNodeType(real.getNodeType())
+                    .withVisibility(JsonTypeVisibility.PUBLIC)
+                    .withExternal(Boolean.TRUE)
+                    .withSkippingNulls(real.isSkippingNulls())
+                    .withPrimitive(real.isPrimitive())
+                    .withReflective(real.isReflective())
+                    .withPermittedValues(real.getPermittedValues());
+            ghost.setFields(new ArrayList<>(real.getFields()));
+            ghost.setConstructorParams(new ArrayList<>(real.getConstructorParams()));
+            ghost.setAnnotations(new ArrayList<>(real.getAnnotations()));
+            return ghost;
+        });
     }
 
     /**

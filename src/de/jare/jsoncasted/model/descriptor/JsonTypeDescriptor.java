@@ -65,6 +65,13 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     private JsonTypeVisibility visibility;
 
     /**
+     * External ghost marker (dependent-models.md §11): {@code TRUE} means this descriptor is a ghost view of a
+     * PUBLIC type of an imported model - structure (fields) is visible for validation/display, but the type must
+     * never be built by the importing model, only linked. {@code null} = own type (default, not serialized).
+     */
+    private Boolean external;
+
+    /**
      * Constructs a type descriptor with the specified type name.
      *
      * @param typeName the name of the type (must not be null).
@@ -459,6 +466,45 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      */
     public boolean isPublic() {
         return JsonTypeVisibility.isPublic(visibility);
+    }
+
+    /**
+     * Returns the raw external marker: {@code null} for an own type, {@code TRUE} for an external ghost of an
+     * imported model (kept nullable so description files only carry the field for ghosts).
+     *
+     * @return the external marker, or {@code null}.
+     */
+    public Boolean getExternal() {
+        return external;
+    }
+
+    /**
+     * Sets the external marker.
+     *
+     * @param external {@code TRUE} for an external ghost, {@code null} for an own type.
+     */
+    public void setExternal(Boolean external) {
+        this.external = external;
+    }
+
+    /**
+     * Sets the external marker and returns this descriptor for chaining.
+     *
+     * @param external {@code TRUE} for an external ghost, {@code null} for an own type.
+     * @return this type descriptor.
+     */
+    public JsonTypeDescriptor withExternal(Boolean external) {
+        this.external = external;
+        return this;
+    }
+
+    /**
+     * Effective check: is this descriptor an external ghost of an imported model?
+     *
+     * @return {@code true} when this type comes from an import and must be linked, not built.
+     */
+    public boolean isExternal() {
+        return Boolean.TRUE.equals(external);
     }
 
     /**

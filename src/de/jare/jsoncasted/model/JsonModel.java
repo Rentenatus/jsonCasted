@@ -567,6 +567,26 @@ public class JsonModel {
     }
 
     /**
+     * Checks whether a class name belongs to this model itself (not to an imported model).
+     *
+     * @param key the class name
+     * @return {@code true} when this model owns the class.
+     */
+    public boolean isOwnClass(String key) {
+        return key != null && classes.containsKey(key.trim());
+    }
+
+    /**
+     * Checks whether an interface name belongs to this model itself (not to an imported model).
+     *
+     * @param key the interface name
+     * @return {@code true} when this model owns the interface.
+     */
+    public boolean isOwnInterface(String key) {
+        return key != null && interfaces.containsKey(key.trim());
+    }
+
+    /**
      * Imports the PUBLIC types of another model (dependent-models.md §4/§5): the dependency is recorded in the
      * descriptor's {@code imports} list and the other model's descriptor is wired as an imported model, so
      * {@link #getJsonClass(String)}/{@link #getJsonInter(String)} and the descriptor's type lookup resolve the
@@ -1108,6 +1128,11 @@ public class JsonModel {
         JsonModelDescriptor context = new JsonModelDescriptor(mName);
         context.withSelfDescription(this.withSelfDescription);
         context.setRootNodeCast(this.rootNodeCast);
+        // wire the model imports BEFORE the dependencies are described: describeDependencies must see them so it
+        // does not copy imported PUBLIC types into this descriptor (dependent-models.md §11)
+        for (JsonModel imported : importedModels) {
+            context.addImportedModel(imported.getmName(), imported.getOrCreateDescriptor());
+        }
         List<JsonClass> orderedClasses = getClassesList();
         List<JsonInter> orderedInterfaces = getOrderedInterfacesList();
 

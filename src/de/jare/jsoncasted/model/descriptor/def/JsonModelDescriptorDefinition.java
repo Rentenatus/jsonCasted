@@ -116,6 +116,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // wood id at birth. Default PROTECTED stays null and is skipped (withSkippingNulls), so existing
         // description files only carry the field when a type is explicitly PUBLIC.
         descriptType.addField("visibility", visibilityEnum, "getVisibility", "withVisibility");
+        // external ghost marker (dependent-models.md §11): TRUE on a ghost view of an imported PUBLIC type -
+        // nullable default, so description files only carry the field for ghosts.
+        descriptType.addField("external", asBoolean, "getExternal", "setExternal");
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.

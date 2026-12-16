@@ -131,6 +131,13 @@ public class BuilderService {
         final String typeName = contextClass.getTypeName();
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
+            // dependent-models.md §11: an imported PUBLIC type is an external ghost - the importing model must
+            // link it (_woodLink against the id->object map), never build it inline.
+            if (!model.isOwnClass(typeName)) {
+                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                        + model.getmName() + "' and must be linked, not built");
+                return null;
+            }
             Object constructed = jType.construct(jsonItem, this);
             final long resolverId = jsonItem.getResolverId();
             if (resolverId > 0) {
@@ -140,6 +147,11 @@ public class BuilderService {
         }
         JsonInter jInter = model.getJsonInter(typeName);
         if (jInter != null) {
+            if (!model.isOwnInterface(typeName)) {
+                buildException("External interface '" + typeName + "' is a PUBLIC import in model '"
+                        + model.getmName() + "' and must be linked, not built");
+                return null;
+            }
             buildException("JsonClass " + typeName + " needs a casting.");
             return null;
         }
@@ -162,6 +174,11 @@ public class BuilderService {
         final String typeName = contextClass.getTypeName();
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
+            if (!model.isOwnClass(typeName)) {
+                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                        + model.getmName() + "' and must be linked, not built");
+                return null;
+            }
             return jType.build(this, jsonValue.listIterator(), asList, jsonValue.listSize());
         }
         JsonClass jEnum = model.getJsonEnum(typeName);
@@ -189,6 +206,11 @@ public class BuilderService {
         final String typeName = contextClass.getTypeName();
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
+            if (!model.isOwnClass(typeName)) {
+                buildException("External type '" + typeName + "' is a PUBLIC import in model '"
+                        + model.getmName() + "' and must be linked, not built");
+                return null;
+            }
             return jType.construct(jsonValue, this);
         }
         JsonClass jEnum = model.getJsonEnum(typeName);
