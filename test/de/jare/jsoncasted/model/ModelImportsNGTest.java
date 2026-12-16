@@ -90,6 +90,22 @@ public class ModelImportsNGTest {
     }
 
     /**
+     * The class-based lookup has the same import fallback as the name-based one (review finding F5): the writer
+     * and converter services resolve objects via {@code getJsonClass(ob.getClass())}, so an imported PUBLIC
+     * instance must be found by its Java class in B as well - PROTECTED types stay invisible.
+     */
+    @Test
+    public void testClassBasedLookupUsesImportFallback() {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a);
+
+        assertSame(b.getJsonClass(SharedNode.class), a.getJsonClass(NODE),
+                "class-based lookup must resolve the imported PUBLIC type via fallback");
+        assertNull(b.getJsonClass(SharedRefBox.class),
+                "class-based lookup must not resolve A's PROTECTED type");
+    }
+
+    /**
      * PROTECTED types of A stay invisible in B (dependent-models.md §5: only B + A.export are visible).
      */
     @Test

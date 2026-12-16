@@ -368,7 +368,10 @@ public class JsonModel {
      * @return The matching JsonClass, or null if not found.
      */
     public JsonClass getJsonClass(Class<?> clazz) {
-        return classes.get(clazz.getTypeName());
+        // same lookup as by name, including the import fallback (dependent-models.md §4/§11): the writer and
+        // converter services resolve objects by their Java class, and an imported PUBLIC instance (phase 2
+        // linking) must be found in the importing model too - otherwise "No description found" NPE
+        return getJsonClass(clazz.getTypeName(), new HashSet<>());
     }
 
     /**
