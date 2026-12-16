@@ -858,8 +858,7 @@ public class JsonClass implements JsonType {
             // external ghost via JsonModelDescriptor.getType/getTypeViaImports, so the importing model's
             // description file stays free of the exported model's internals.
             JsonClass depClass = jType.getDirectClass();
-            if (depClass != null && !context.isDescribed(depClass.getcName())
-                    && context.getTypeViaImports(depClass.getcName()) == null) {
+            if (depClass != null && !context.isDescribed(depClass.getcName())) {
                 JsonTypeDescriptor depHead = depClass.describeHead(context);
                 context.addType(depHead);
                 depClass.describeDependencies(context);

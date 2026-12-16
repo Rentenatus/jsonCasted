@@ -13,6 +13,7 @@ import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonFieldTypeNote;
@@ -59,6 +60,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         JsonClass collectionTypeEnum = model.newJsonEnumByName(JsonCollectionType.class);
         JsonClass nodeTypeEnum = model.newJsonEnumByName(JsonNodeType.class);
         JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class);
+        JsonClass originEnum = model.newJsonEnumByName(JsonTypeOrigin.class);
 
         JsonClass descriptTypeNote = model.newJsonReflect(JsonFieldTypeNote.class);
         descriptTypeNote.addCParam("typeName", asString).withSortKey(11000);
@@ -116,9 +118,9 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // wood id at birth. Default PROTECTED stays null and is skipped (withSkippingNulls), so existing
         // description files only carry the field when a type is explicitly PUBLIC.
         descriptType.addField("visibility", visibilityEnum, "getVisibility", "withVisibility");
-        // external ghost marker (dependent-models.md §11): TRUE on a ghost view of an imported PUBLIC type -
-        // nullable default, so description files only carry the field for ghosts.
-        descriptType.addField("external", asBoolean, "getExternal", "setExternal");
+        // origin key (dependent-models.md §11, Clone-at-Import): OWN is the null default and is not written;
+        // EXTERNAL/DEEP_EXTERNAL mark cloned types of an imported model in the description file.
+        descriptType.addField("origin", originEnum, "getOrigin", "withOrigin");
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.

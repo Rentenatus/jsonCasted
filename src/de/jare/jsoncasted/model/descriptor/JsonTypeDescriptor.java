@@ -7,6 +7,7 @@
 package de.jare.jsoncasted.model.descriptor;
 
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonAnnotationCarrier;
@@ -65,11 +66,12 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     private JsonTypeVisibility visibility;
 
     /**
-     * External ghost marker (dependent-models.md §11): {@code TRUE} means this descriptor is a ghost view of a
-     * PUBLIC type of an imported model - structure (fields) is visible for validation/display, but the type must
-     * never be built by the importing model, only linked. {@code null} = own type (default, not serialized).
+     * Origin of this type (dependent-models.md §11, Clone-at-Import): {@code null} = OWN (the default, not
+     * serialized), EXTERNAL = clone of a PUBLIC type of an imported model, DEEP_EXTERNAL = clone that came along in
+     * the transitive closure but was PROTECTED there. External clones are visible with structure but must never be
+     * built or re-exported by the importing model.
      */
-    private Boolean external;
+    private JsonTypeOrigin origin;
 
     /**
      * Constructs a type descriptor with the specified type name.
@@ -469,43 +471,43 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     }
 
     /**
-     * Returns the raw external marker: {@code null} for an own type, {@code TRUE} for an external ghost of an
-     * imported model (kept nullable so description files only carry the field for ghosts).
+     * Returns the raw origin of this type: {@code null} means OWN (the default, not serialized).
      *
-     * @return the external marker, or {@code null}.
+     * @return the origin, or {@code null} for OWN.
      */
-    public Boolean getExternal() {
-        return external;
+    public JsonTypeOrigin getOrigin() {
+        return origin;
     }
 
     /**
-     * Sets the external marker.
+     * Sets the origin.
      *
-     * @param external {@code TRUE} for an external ghost, {@code null} for an own type.
+     * @param origin the origin, {@code null} for OWN.
      */
-    public void setExternal(Boolean external) {
-        this.external = external;
+    public void setOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
     }
 
     /**
-     * Sets the external marker and returns this descriptor for chaining.
+     * Sets the origin and returns this descriptor for chaining.
      *
-     * @param external {@code TRUE} for an external ghost, {@code null} for an own type.
+     * @param origin the origin, {@code null} for OWN.
      * @return this type descriptor.
      */
-    public JsonTypeDescriptor withExternal(Boolean external) {
-        this.external = external;
+    public JsonTypeDescriptor withOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
         return this;
     }
 
     /**
-     * Effective check: is this descriptor an external ghost of an imported model?
+     * Effective check: is this descriptor an imported clone (EXTERNAL or DEEP_EXTERNAL)?
      *
      * @return {@code true} when this type comes from an import and must be linked, not built.
      */
     public boolean isExternal() {
-        return Boolean.TRUE.equals(external);
+        return JsonTypeOrigin.isExternal(origin);
     }
+
 
     /**
      * Adds permitted values from a map and returns this descriptor for chaining.

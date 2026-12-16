@@ -24,10 +24,10 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Model imports (dependent-models.md §4/§5): {@link JsonModel#importPublics(JsonModel)} wires another model as an
- * imported model - its PUBLIC types resolve via {@link JsonModel#getJsonClass(String)} and the descriptor's
- * {@code getType}, PROTECTED types stay internal. The dependency is recorded in the descriptor's {@code imports}
- * list and serialized into description files. Cyclic imports terminate.
+ * Clone-at-Import (dependent-models.md §11): {@link JsonModel#importPublics(JsonModel)} deep-clones the other
+ * model's own PUBLIC types plus the transitive closure of their field types into this descriptor. Clones of PUBLIC
+ * types get origin EXTERNAL, closure types that were PROTECTED get DEEP_EXTERNAL. After the import the importing
+ * descriptor is self-contained - the other model is not needed at runtime, nothing is wired at load.
  *
  * @author Janusch Rentenatus
  */
@@ -38,134 +38,132 @@ public class ModelImportsNGTest {
     private static final String OWN = SharedBox.class.getName();
 
     /**
-     * Model A: SharedNode is PUBLIC and exported (the "Tarif"), SharedRefBox is PROTECTED (the internal detail).
+     * Model A: SharedRefBox is PUBLIC and exported (the "Tarif"), its field type SharedNode is PROTECTED
+     * (the "Basistein" - comes along as DEEP_EXTERNAL). SharedBox stays PROTECTED and unreferenced.
      */
     private JsonModel modelA() {
         final JsonModel model = new JsonModel("modelA");
         model.addBasicModel();
         final JsonClass asString = model.getJsonClass("String");
-        final JsonClass tarif = model.newJsonReflect(SharedNode.class);
-        tarif.addField("text", asString);
+        final JsonClass base = model.newJsonReflect(SharedNode.class);
+        base.addField("text", asString); // PROTECTED internal detail
+        final JsonClass tarif = model.newJsonReflect(SharedRefBox.class);
+        tarif.addField("left", base);
+        tarif.addField("right", base);
         tarif.asPublic();
-        final JsonClass internal = model.newJsonReflect(SharedRefBox.class);
-        internal.addField("left", tarif);
+        model.newJsonReflect(SharedBox.class); // PROTECTED, unreferenced by any export
         return model;
     }
 
-    /**
-     * Model B: own type SharedBox, imports the publics of A.
-     */
+    /** Model B: own type SharedBox, imports the publics of A. */
     private JsonModel modelB(JsonModel a) {
         final JsonModel model = new JsonModel("modelB");
         model.addBasicModel();
         final JsonClass asString = model.getJsonClass("String");
         final JsonClass own = model.newJsonReflect(SharedBox.class);
-        own.addField("name", asString);
+        own.addField("left", asString, JsonCollectionType.LIST);
+        model.setRootNodeCast(own.getcName());
         model.importPublics(a);
         return model;
     }
 
     /**
-     * The PUBLIC export of A resolves in B - at JsonModel level (shared JsonClass instance) and at descriptor
-     * level (getType fallback); the import is recorded in the descriptor's imports list.
+     * Clone-at-Import: the PUBLIC export of A is cloned into B's describedTypes as EXTERNAL (deep, not the same
+     * instance), the dependency is recorded in imports.
      */
     @Test
-    public void testPublicExportResolvesInImportingModel() {
+    public void testPublicExportIsClonedAsExternal() {
         final JsonModel a = modelA();
         final JsonModel b = modelB(a);
+        final JsonModelDescriptor desc = b.getOrCreateDescriptor();
 
-        final JsonClass viaModel = b.getJsonClass(NODE);
-        assertNotNull(viaModel, "the PUBLIC class of A must resolve via import fallback");
-        assertSame(viaModel, a.getJsonClass(NODE), "the shared instance is returned, not a copy");
+        final JsonTypeDescriptor clone = desc.getType(BOX);
+        assertNotNull(clone, "the PUBLIC export must be cloned into B");
+        assertEquals(clone.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertTrue(clone.isExternal());
+        assertTrue(clone.isPublic(), "visibility is cloned as-is (PUBLIC provenance)");
+        assertEquals(clone.getFields().size(), 2, "field structure is cloned");
+        assertNotSame(clone, a.getOrCreateDescriptor().getType(BOX), "it is a deep clone, not the shared instance");
+        assertNotSame(clone.getFields().get(0), a.getOrCreateDescriptor().getType(BOX).getFields().get(0));
 
-        final JsonTypeDescriptor viaDescriptor = b.getOrCreateDescriptor().getType(NODE);
-        assertNotNull(viaDescriptor, "the PUBLIC type must resolve via descriptor fallback");
-        assertTrue(viaDescriptor.isExternal(), "served as external ghost (dependent-models.md §11)");
-        assertFalse(viaDescriptor.isPublic(), "the ghost is not PUBLIC in B - not re-exportable");
-        assertTrue(a.getOrCreateDescriptor().getType(NODE).isPublic(), "the REAL type stays PUBLIC in A");
-
-        assertTrue(b.getOrCreateDescriptor().getImports().contains("modelA"),
-                "the dependency B->A must be recorded: " + b.getOrCreateDescriptor().getImports());
-        assertSame(b.getImportedModels().get(0), a);
+        assertTrue(desc.getImports().contains("modelA"), "the dependency B->A is recorded: " + desc.getImports());
     }
 
     /**
-     * The class-based lookup has the same import fallback as the name-based one (review finding F5): the writer
-     * and converter services resolve objects via {@code getJsonClass(ob.getClass())}, so an imported PUBLIC
-     * instance must be found by its Java class in B as well - PROTECTED types stay invisible.
+     * Transitive closure: the PROTECTED field type of the export (SharedNode) is cloned along as DEEP_EXTERNAL.
+     * The unreferenced PROTECTED type of A (SharedBox... wait, OWN is B's own) stays out.
      */
     @Test
-    public void testClassBasedLookupUsesImportFallback() {
+    public void testClosureTypeIsDeepExternal() {
         final JsonModel a = modelA();
         final JsonModel b = modelB(a);
+        final JsonModelDescriptor desc = b.getOrCreateDescriptor();
 
-        assertSame(b.getJsonClass(SharedNode.class), a.getJsonClass(NODE),
-                "class-based lookup must resolve the imported PUBLIC type via fallback");
-        assertNull(b.getJsonClass(SharedRefBox.class),
-                "class-based lookup must not resolve A's PROTECTED type");
+        final JsonTypeDescriptor deep = desc.getType(NODE);
+        assertNotNull(deep, "the PROTECTED field type of the export comes along in the closure");
+        assertEquals(deep.getOrigin(), JsonTypeOrigin.DEEP_EXTERNAL);
+        assertFalse(deep.isPublic());
+
+        // a PROTECTED type of A that no export references is NOT cloned:
+        // assert by count - exactly the export (BOX) and its closure (NODE) were cloned
+        long externals = desc.getTypeNames().stream()
+                .map(desc::getType)
+                .filter(t -> JsonTypeOrigin.isExternal(t.getOrigin()))
+                .count();
+        assertEquals(externals, 2, "exactly the export and its closure are cloned: " + desc.getTypeNames());
     }
 
     /**
-     * PROTECTED types of A stay invisible in B (dependent-models.md §5: only B + A.export are visible).
+     * Own types shadow the import (no overwrite) and stay OWN.
      */
     @Test
-    public void testProtectedTypeStaysInternal() {
-        final JsonModel a = modelA();
-        final JsonModel b = modelB(a);
-
-        assertNull(b.getJsonClass(BOX), "the PROTECTED class of A must not resolve in B");
-        assertNull(b.getOrCreateDescriptor().getType(BOX),
-                "the PROTECTED type must not resolve via descriptor fallback");
-        assertNull(b.getOrCreateDescriptor().getTypePerceptive("SharedRefBox"));
-    }
-
-    /**
-     * Own types win over imported ones (shadowing): B's own PROTECTED type with the same name is returned first.
-     */
-    @Test
-    public void testOwnTypeShadowsImported() {
+    public void testOwnTypeShadowsImport() {
         final JsonModel a = modelA();
         final JsonModel b = new JsonModel("modelB");
         b.addBasicModel();
         final JsonClass asString = b.getJsonClass("String");
-        final JsonClass ownShadow = b.newJsonReflect(SharedNode.class); // same name, PROTECTED in B
-        ownShadow.addField("text", asString);
+        final JsonClass ownShadow = b.newJsonReflect(SharedRefBox.class); // same name as A's export, OWN
+        ownShadow.addField("left", asString);
         b.importPublics(a);
 
-        final JsonTypeDescriptor found = b.getOrCreateDescriptor().getType(NODE);
+        final JsonTypeDescriptor found = b.getOrCreateDescriptor().getType(BOX);
         assertNotNull(found);
-        assertFalse(found.isPublic(), "B's own PROTECTED type shadows the imported PUBLIC one");
-        assertSame(b.getJsonClass(NODE), ownShadow);
+        assertNull(found.getOrigin(), "B's own type stays OWN and shadows the import");
+        assertEquals(found.getFields().size(), 1, "B's own definition wins, not the clone");
     }
 
     /**
-     * Cyclic imports (A imports B, B imports A) terminate instead of recursing forever.
+     * No re-export: C imports B, but only B's OWN PUBLIC types are cloned - A's clone in B is not re-exported.
      */
     @Test
-    public void testCyclicImportsTerminate() {
+    public void testClonesAreNotReExported() {
         final JsonModel a = modelA();
+        // B exports its OWN type - asPublic BEFORE the descriptor is built (visibility is snapshotted at build)
         final JsonModel b = new JsonModel("modelB");
         b.addBasicModel();
         final JsonClass asString = b.getJsonClass("String");
-        final JsonClass own = b.newJsonReflect(SharedBox.class); // B's own type, PUBLIC this time
-        own.addField("name", asString);
-        own.asPublic(); // before the descriptor is built: visibility is snapshotted into the descriptor
+        final JsonClass own = b.newJsonReflect(SharedBox.class);
+        own.addField("left", asString, JsonCollectionType.LIST);
+        own.asPublic();
         b.importPublics(a);
-        a.importPublics(b); // close the cycle
 
-        assertNotNull(b.getOrCreateDescriptor().getType(NODE), "the cycle must terminate");
-        assertNotNull(a.getOrCreateDescriptor().getType(OWN),
-                "A resolves B's PUBLIC type through the cycle");
-        assertNull(b.getOrCreateDescriptor().getType(BOX),
-                "A's PROTECTED type stays invisible to B even through the cycle");
+        final JsonModel c = new JsonModel("modelC");
+        c.addBasicModel();
+        c.importPublics(b);
+        final JsonModelDescriptor descC = c.getOrCreateDescriptor();
+
+        assertNotNull(descC.getType(OWN), "B's own PUBLIC type is imported into C");
+        assertEquals(descC.getType(OWN).getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertNull(descC.getType(BOX), "A's EXTERNAL clone in B is not re-exported to C");
+        assertNull(descC.getType(NODE));
     }
 
     /**
-     * The imports list is serialized into the description file and loads back; the runtime wiring is re-attached
-     * afterwards and resolution works again.
+     * Self-contained: B's description file contains the clones (origin serialized) and the imports list, and
+     * loads back WITHOUT any runtime wiring - no other model needed.
      */
     @Test
-    public void testImportsSurviveDescriptionFileRoundTrip() throws Exception {
+    public void testClonesSurviveDescriptionFileRoundTrip() throws Exception {
         final JsonModel a = modelA();
         final JsonModel b = modelB(a);
 
@@ -173,8 +171,9 @@ public class ModelImportsNGTest {
         try {
             b.getOrCreateDescriptor().saveAs(file.toString());
             final String json = Files.readString(file);
-            assertTrue(json.contains("\"imports\""), "the imports field must be written: " + json);
-            assertTrue(json.contains("modelA"));
+            assertTrue(json.contains("\"imports\""), "imports provenance is written: " + json);
+            assertTrue(json.contains("\"origin\": \"EXTERNAL\""), "the clone origin is written: " + json);
+            assertTrue(json.contains("\"origin\": \"DEEP_EXTERNAL\""), "the closure origin is written: " + json);
 
             final JsonModelDescriptorDefinition metaDef = JsonModelDescriptorDefinition.getInstance();
             final JsonResource resource = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
@@ -183,16 +182,29 @@ public class ModelImportsNGTest {
             final JsonModelDescriptor loaded = (JsonModelDescriptor) JsonBuilder
                     .buildInstance(metaDef.getModel(), true, reso.getAnswer());
 
-            assertEquals(loaded.getImports(), java.util.List.of("modelA"),
-                    "the imports list must load back");
-            assertNull(loaded.getType(NODE),
-                    "without runtime wiring the imported type does not resolve after a file load");
-
-            loaded.addImportedModel("modelA", a.getOrCreateDescriptor());
-            assertNotNull(loaded.getType(NODE), "after re-wiring, the PUBLIC import resolves again");
+            assertEquals(loaded.getImports(), java.util.List.of("modelA"));
+            final JsonTypeDescriptor clone = loaded.getType(BOX);
+            assertNotNull(clone, "the clone loads back - self-contained, no wiring needed");
+            assertEquals(clone.getOrigin(), JsonTypeOrigin.EXTERNAL);
+            assertEquals(clone.getFields().size(), 2);
+            assertEquals(loaded.getType(NODE).getOrigin(), JsonTypeOrigin.DEEP_EXTERNAL);
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    /**
+     * Class-based lookup is the plain direct lookup in classes (F5-Fix from the live approach is obsolete):
+     * clones live in the descriptor, not in B's classes - own classes are found, imported ones are not.
+     */
+    @Test
+    public void testClassLookupIsDirectOwnOnly() {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a);
+
+        assertNotNull(b.getJsonClass(SharedBox.class), "own class found by Class");
+        assertNull(b.getJsonClass(SharedRefBox.class), "the imported clone is descriptor-level, not in classes");
+        assertNull(b.getJsonClass(NODE));
     }
 
 }

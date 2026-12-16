@@ -12,6 +12,7 @@ import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.JsonWriteException;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNode;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import java.io.File;
@@ -57,18 +58,6 @@ public class JsonModelDescriptor {
      * first import - with skippingNulls an unused imports list is not written into description files.
      */
     private List<String> imports;
-
-    /**
-     * Runtime wiring of the imports: model reference to the imported model's descriptor. Not serialized - after
-     * loading a description file the imports are re-wired via {@link #addImportedModel}.
-     */
-    private final Map<String, JsonModelDescriptor> importedModels = new LinkedHashMap<>();
-
-    /**
-     * Cache of external ghost views (dependent-models.md §11) served by the import fallback, keyed by
-     * {@code modelRef::typeName}, so repeated lookups return the same ghost instance.
-     */
-    private final Map<String, JsonTypeDescriptor> externalGhosts = new HashMap<>();
 
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
@@ -178,93 +167,129 @@ public class JsonModelDescriptor {
      * @return the type descriptor, or {@code null} if not found.
      */
     public JsonTypeDescriptor getType(String typeName) {
-        return getTypeResolved(typeName, false, new HashSet<>());
-    }
-
-    /**
-     * Type lookup with import fallback (dependent-models.md §4/§5): own described types first, then the PUBLIC
-     * types of the imported models. Only an explicit PUBLIC of an imported model is visible here - PROTECTED
-     * types stay internal to their model. The visited set guards against cyclic imports.
-     *
-     * @param typeName the type name to look up
-     * @param perceptive whether simple names may match qualified names by suffix
-     * @param visited model names already visited on this lookup (cycle guard)
-     * @return the type descriptor, or {@code null} if not found
-     */
-    private JsonTypeDescriptor getTypeResolved(String typeName, boolean perceptive, Set<String> visited) {
-        if (typeName == null || !visited.add(modelName)) {
-            return null;
-        }
-        JsonTypeDescriptor ret = describedTypes.getOrDefault(typeName, null);
-        if (ret == null && perceptive && !typeName.contains(".")) {
-            final String endingName = "." + typeName;
-            for (String key : describedTypes.keySet()) {
-                if (key.endsWith(endingName)) {
-                    ret = describedTypes.get(key);
-                    break;
-                }
-            }
-        }
-        if (ret != null) {
-            return ret;
-        }
-        return getImportResolved(typeName, visited);
-    }
-
-    /**
-     * Import-only lookup (no own types): resolves against the imported models and returns an external ghost view
-     * (dependent-models.md §11) for PUBLIC types. PROTECTED types of imported models stay invisible.
-     *
-     * @param typeName the type name to look up
-     * @return the ghost descriptor, or {@code null} if no imported model exports it as PUBLIC.
-     */
-    public JsonTypeDescriptor getTypeViaImports(String typeName) {
-        return getImportResolved(typeName, new HashSet<>());
-    }
-
-    private JsonTypeDescriptor getImportResolved(String typeName, Set<String> visited) {
         if (typeName == null) {
             return null;
         }
-        for (Map.Entry<String, JsonModelDescriptor> entry : importedModels.entrySet()) {
-            final JsonTypeDescriptor found = entry.getValue().getTypeResolved(typeName, false, visited);
-            // PUBLIC gate happens on the REAL type in the exporting model; a ghost coming through an
-            // intermediate model (transitive import) is accepted via its external marker
-            if (found != null && (found.isPublic() || found.isExternal())) {
-                return ghostOf(entry.getKey(), found);
+        return describedTypes.get(typeName);
+    }
+
+    // -------------------------------------------------------------------------
+    // Clone-at-Import (dependent-models.md §11): import the PUBLIC types of another model as deep clones
+    // -------------------------------------------------------------------------
+    /**
+     * Imports the PUBLIC types of another model as deep clones (Clone-at-Import, dependent-models.md §11):
+     * every own PUBLIC type of {@code other} plus the transitive closure of its field types is cloned into this
+     * descriptor. Clones of types that were PUBLIC in the other model get origin {@link JsonTypeOrigin#EXTERNAL},
+     * closure types that were PROTECTED there get {@link JsonTypeOrigin#DEEP_EXTERNAL}. Own types of this model
+     * are never overwritten (shadowing), and clones of the other model are not re-exported (only OWN entries are
+     * imported). After the import this descriptor is self-contained - the other model is not needed at runtime.
+     *
+     * @param other the model whose PUBLIC types are imported
+     * @return the number of directly imported (EXTERNAL) types
+     */
+    public int importPublicTypesFrom(JsonModelDescriptor other) {
+        Objects.requireNonNull(other, "other");
+        final Map<String, JsonTypeDescriptor> cache = new HashMap<>();
+        int count = 0;
+        for (String name : other.getTypeNames()) {
+            final JsonTypeDescriptor type = other.getType(name);
+            if (type == null || JsonTypeOrigin.isExternal(type.getOrigin()) || !type.isPublic()) {
+                continue; // only own PUBLIC exports are imported; clones are not re-exported
             }
+            if (describedTypes.containsKey(name)) {
+                continue; // own type shadows the import
+            }
+            cloneTypeDeep(other, type, JsonTypeOrigin.EXTERNAL, cache);
+            count++;
         }
-        return null;
+        return count;
     }
 
     /**
-     * Builds (and caches) the external ghost view of an imported PUBLIC type: same name, node type and the same
-     * field/constructor-param/annotation structure (fields reference their types by name only, so no recursion
-     * happens), but marked {@code external} and deliberately NOT PUBLIC - the PUBLIC gate already happened on the
-     * real type in the exporting model. A non-PUBLIC ghost can never be re-exported from the importing model and
-     * triggers none of the PUBLIC rules there (no birth id, no missing-id error); the importing model can display and
-     * validate the type yet never build it - it must be linked ({@code _woodLink}) instead. The ghost is never
-     * registered in {@code describedTypes}, so it does not leak into this model's description file.
-     *
-     * @param modelRef the model reference the type was imported from
-     * @param real the real descriptor of the imported model (or a ghost of an intermediate model)
-     * @return the cached ghost descriptor.
+     * Deep-clones a type of the source model into this descriptor (recursively, cycle-safe via the cache) and
+     * registers the clone. Field types that are not present yet are cloned along (transitive closure).
      */
-    private JsonTypeDescriptor ghostOf(String modelRef, JsonTypeDescriptor real) {
-        final String cacheKey = modelRef + "::" + real.getTypeName();
-        return externalGhosts.computeIfAbsent(cacheKey, k -> {
-            final JsonTypeDescriptor ghost = new JsonTypeDescriptor(real.getTypeName())
-                    .withNodeType(real.getNodeType())
-                    .withExternal(Boolean.TRUE)
-                    .withSkippingNulls(real.isSkippingNulls())
-                    .withPrimitive(real.isPrimitive())
-                    .withReflective(real.isReflective())
-                    .withPermittedValues(real.getPermittedValues());
-            ghost.setFields(new ArrayList<>(real.getFields()));
-            ghost.setConstructorParams(new ArrayList<>(real.getConstructorParams()));
-            ghost.setAnnotations(new ArrayList<>(real.getAnnotations()));
-            return ghost;
-        });
+    private JsonTypeDescriptor cloneTypeDeep(JsonModelDescriptor sourceModel, JsonTypeDescriptor source,
+            JsonTypeOrigin origin, Map<String, JsonTypeDescriptor> cache) {
+        final JsonTypeDescriptor cached = cache.get(source.getTypeName());
+        if (cached != null) {
+            return cached;
+        }
+        final JsonTypeDescriptor clone = new JsonTypeDescriptor(source.getTypeName())
+                .withNodeType(source.getNodeType())
+                .withVisibility(source.getVisibility())
+                .withOrigin(origin)
+                .withSkippingNulls(source.isSkippingNulls())
+                .withPrimitive(source.isPrimitive())
+                .withReflective(source.isReflective());
+        if (source.getPermittedValues() != null) {
+            clone.withPermittedValues(new LinkedHashMap<>(source.getPermittedValues()));
+        }
+        cache.put(source.getTypeName(), clone); // before recursion: cycles end here
+        if (source.getMappingAllFields() != null) {
+            clone.setMappingAllFields(new JsonFieldTypeNote(
+                    source.getMappingAllFields().getTypeName(), source.getMappingAllFields().getCollectionType()));
+        }
+        clone.setFields(cloneFieldsDeep(sourceModel, source.getFields(), cache));
+        clone.setConstructorParams(cloneFieldsDeep(sourceModel, source.getConstructorParams(), cache));
+        if (source.getAnnotations() != null) {
+            for (JsonAnnotation annotation : source.getAnnotations()) {
+                clone.addAnnotation(copyAnnotation(annotation));
+            }
+        }
+        if (source.getParent() != null) {
+            clone.setParent(cloneTypeDeep(sourceModel, source.getParent(),
+                    source.getParent().isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache));
+        }
+        if (source.getImplementors() != null) {
+            for (JsonTypeDescriptor implementor : source.getImplementors()) {
+                clone.addImplementor(cloneTypeDeep(sourceModel, implementor,
+                        implementor.isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache));
+            }
+        }
+        describedTypes.putIfAbsent(clone.getTypeName(), clone);
+        return clone;
+    }
+
+    private List<JsonFieldDescriptor> cloneFieldsDeep(JsonModelDescriptor sourceModel,
+            List<JsonFieldDescriptor> fields, Map<String, JsonTypeDescriptor> cache) {
+        final List<JsonFieldDescriptor> out = new ArrayList<>();
+        if (fields == null) {
+            return out;
+        }
+        for (JsonFieldDescriptor fd : fields) {
+            final JsonFieldDescriptor copy = new JsonFieldDescriptor(fd.getFieldName(), fd.getTypeName(),
+                    fd.getCollectionType(), fd.isRequired(), fd.isConstructorParam(), fd.getGetter(), fd.getSetter());
+            copy.setKind(fd.getKind());
+            copy.setSortKey(fd.getSortKey());
+            copy.setSameCollection(fd.isSameCollection());
+            copy.setEqualsCollection(fd.isEqualsCollection());
+            if (fd.getAnnotations() != null) {
+                for (JsonAnnotation annotation : fd.getAnnotations()) {
+                    copy.addAnnotation(copyAnnotation(annotation));
+                }
+            }
+            if (fd.getComparators() != null) {
+                copy.setComparators(new ArrayList<>(fd.getComparators()));
+            }
+            out.add(copy);
+            // transitive closure: clone the referenced type along if it is not present yet
+            final String refName = fd.getTypeName();
+            if (refName != null && !describedTypes.containsKey(refName) && !cache.containsKey(refName)) {
+                final JsonTypeDescriptor ref = sourceModel.getType(refName);
+                if (ref != null) {
+                    cloneTypeDeep(sourceModel, ref,
+                            ref.isPublic() ? JsonTypeOrigin.EXTERNAL : JsonTypeOrigin.DEEP_EXTERNAL, cache);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static JsonAnnotation copyAnnotation(JsonAnnotation annotation) {
+        final JsonAnnotation copy = new JsonAnnotation(annotation.getName());
+        copy.setValue(annotation.getValue());
+        return copy;
     }
 
     /**
@@ -278,7 +303,23 @@ public class JsonModelDescriptor {
      * @return the type descriptor, or {@code null} if not found.
      */
     public JsonTypeDescriptor getTypePerceptive(String typeName) {
-        return getTypeResolved(typeName, true, new HashSet<>());
+        if (typeName == null) {
+            return null;
+        }
+        final JsonTypeDescriptor ret = describedTypes.getOrDefault(typeName, null);
+        if (ret != null) {
+            return ret;
+        }
+        if (typeName.contains(".")) {
+            return null;
+        }
+        final String endingName = "." + typeName;
+        for (String key : describedTypes.keySet()) {
+            if (key.endsWith(endingName)) {
+                return describedTypes.get(key);
+            }
+        }
+        return null;
     }
 
     /**
@@ -404,38 +445,6 @@ public class JsonModelDescriptor {
             imports.add(modelRef);
         }
         return this;
-    }
-
-    /**
-     * Wires an imported model's descriptor at runtime and records its reference in {@link #getImports()}.
-     *
-     * @param modelRef the model reference
-     * @param descriptor the imported model's descriptor
-     * @return this descriptor.
-     */
-    public JsonModelDescriptor addImportedModel(String modelRef, JsonModelDescriptor descriptor) {
-        Objects.requireNonNull(descriptor, "descriptor");
-        importedModels.put(modelRef, descriptor);
-        return addImport(modelRef);
-    }
-
-    /**
-     * Returns the wired descriptor of an imported model.
-     *
-     * @param modelRef the model reference
-     * @return the imported descriptor, or {@code null} when not wired (e.g. after a file load).
-     */
-    public JsonModelDescriptor getImportedModel(String modelRef) {
-        return importedModels.get(modelRef);
-    }
-
-    /**
-     * Returns the runtime wiring of all imported models.
-     *
-     * @return unmodifiable map of model reference to descriptor.
-     */
-    public Map<String, JsonModelDescriptor> getImportedModels() {
-        return Collections.unmodifiableMap(importedModels);
     }
 
     // -------------------------------------------------------------------------

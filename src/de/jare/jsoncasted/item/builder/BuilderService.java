@@ -12,6 +12,7 @@ import de.jare.jsoncasted.item.JsonItem;
 import de.jare.jsoncasted.item.JsonObject;
 import de.jare.jsoncasted.model.JsonBuildException;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonInter;
@@ -129,15 +130,15 @@ public class BuilderService {
      */
     public Object buildObject(JsonItem jsonItem, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
-            // dependent-models.md §11: an imported PUBLIC type is an external ghost - the importing model must
-            // link it (_woodLink against the id->object map), never build it inline.
-            if (!model.isOwnClass(typeName)) {
-                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
-                        + model.getmName() + "' and must be linked, not built");
-                return null;
-            }
             Object constructed = jType.construct(jsonItem, this);
             final long resolverId = jsonItem.getResolverId();
             if (resolverId > 0) {
@@ -147,11 +148,6 @@ public class BuilderService {
         }
         JsonInter jInter = model.getJsonInter(typeName);
         if (jInter != null) {
-            if (!model.isOwnInterface(typeName)) {
-                externalTypeException("External interface '" + typeName + "' is a PUBLIC import in model '"
-                        + model.getmName() + "' and must be linked, not built");
-                return null;
-            }
             buildException("JsonClass " + typeName + " needs a casting.");
             return null;
         }
@@ -172,13 +168,15 @@ public class BuilderService {
      */
     public Object buildList(JsonItem jsonValue, boolean asList, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
-            if (!model.isOwnClass(typeName)) {
-                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
-                        + model.getmName() + "' and must be linked, not built");
-                return null;
-            }
             return jType.build(this, jsonValue.listIterator(), asList, jsonValue.listSize());
         }
         JsonClass jEnum = model.getJsonEnum(typeName);
@@ -204,13 +202,15 @@ public class BuilderService {
      */
     public Object buildValue(JsonItem jsonValue, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
-            if (!model.isOwnClass(typeName)) {
-                externalTypeException("External type '" + typeName + "' is a PUBLIC import in model '"
-                        + model.getmName() + "' and must be linked, not built");
-                return null;
-            }
             return jType.construct(jsonValue, this);
         }
         JsonClass jEnum = model.getJsonEnum(typeName);
