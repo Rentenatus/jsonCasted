@@ -23,7 +23,7 @@ Zwei Modelle beschreiben dieselbe fachliche Schnittstelle redundant, z. B.:
 
 ## 3. Sichtbarkeit: PUBLIC / PROTECTED (Semantik-Erweiterung)
 
-`JsonTypeVisibility` (jc, `model/JsonTypeVisibility.java`) sitzt an jedem `JsonType` (`getVisibility()`, `asPublic()`, `asProtected()`); konsumiert wird sie vom Import-Fallback (`importPublics` + Ghost-Regel, §11) und der Descriptor-Visibility. Das frühere Export-Set von `JsonModel` wurde als obsolet entfernt.
+`JsonTypeVisibility` (jc, `model/JsonTypeVisibility.java`) sitzt an jedem `JsonType` (`getVisibility()`, `asPublic()`, `asProtected()`); konsumiert wird sie vom Clone-at-Import (`importPublics` + Origin-Key, §11) und der Descriptor-Visibility. Das frühere Export-Set von `JsonModel` wurde als obsolet entfernt.
 
 **Erweiterte Bedeutung (beschlossen):**
 
@@ -42,7 +42,7 @@ Zwei Mechanismen sind zu unterscheiden (siehe auch §8):
 
 1. **Export**: Basis-Modell A markiert `Tarif` per `asPublic()` — PUBLIC allein ist die Export-Regel (das frühere Export-Set ist entfernt).
 2. **Import**: Abhängiges Modell B deklariert die Abhängigkeit — neu im Descriptor: `JsonModelDescriptor.imports` (Liste von Modell-Referenzen, analog zu Bundle-`imports` in `project-imports.md`). Damit ist B→A maschinenlesbar verbucht (Editor, Reroll, Diff, BAK sehen die Kette).
-3. **Cross-Model-Typauflösung (umgesetzt, §11)**: B löst Feldtypen zuerst in eigenen Klassen, dann über `importPublics` in den importierten Modellen gegen deren PUBLIC-Exporte (als externe Ghosts inkl. Annotationen/editString).
+3. **Cross-Model-Typauflösung (Clone-at-Import, §11)**: `importPublics(A)` deep-clont A's PUBLIC-Typen plus transitive Hülle einmalig nach B (Origin EXTERNAL/DEEP_EXTERNAL, persistiert in B's model.json). Danach ist A unwichtig — B ist self-contained.
 
 ## 5. Zwei Sichten auf die Modelle (getrennte Ebenen)
 
@@ -73,7 +73,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 - [x] Default `PUBLIC`→`PROTECTED` in `JsonClass`/`JsonInterface` umgestellt (`JsonUnknown` war schon PROTECTED).
 - [x] `JsonModelDescriptor.imports`-Feld + Meta-Modell (`JsonModelDescriptorDefinition`: `imports` als String-Liste, null-Default, wird nur bei Importen geschrieben).
-- [x] Cross-Model-Typauflösung: `JsonModel.importPublics(other)` + `JsonModelDescriptor.addImportedModel(ref, desc)`; `getType`/`getTypePerceptive` (Descriptor) und `getJsonClass`/`getJsonInter` (JsonModel) fallen bei Miss in die importierten Modelle zurück — **nur deren PUBLIC-Typen**, zyklussicher (visited-set). Verbleibend offen: file-seitiges Wiring in wjj (import-Referenz aus model.json auf die Modell-Datei auflösen und `addImportedModel` beim Laden aufrufen).
+- [~] Cross-Model-Typauflösung: Umstellung von Live-Fallback (Ghosts) auf **Clone-at-Import** beschlossen (§11) — Code-Umstellung folgt: `importPublics` deep-clont PUBLIC-Typen + Hülle mit Origin EXTERNAL/DEEP_EXTERNAL; Runtime-Fallback/`importedModels`/Ghost-Cache entfallen; kein file-seitiges Wiring nötig. Offen: wjj-Rendering der Origins (F6).
 - [x] ID-Vergabe: Editor-seitig im Funnel `EditTree.addChild` (jce — deckt `AddNodeCommand`, Paste, Undo-of-Delete ab), writer-seitig in `ObjectWriteWalker.writeObjectProf`/`prefixedWoodId` (jc).
 - [x] Validator `model.woodId.missingOnPublicType` (`PublicTypeWoodIdValidator`, jce, registriert in `CoreEditValidatorContributor`).
 - [x] Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default PROTECTED, asPublic, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip). Export-Set entfernt.
@@ -85,21 +85,38 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 - **ID bei Geburt, Editor (jce)**: `EditTree.addChild` ruft `assignBirthWoodIds` nach der Typzuordnung und vor `registerWoodLinks` auf — PUBLIC-Objekt ohne ID bekommt `max(numeric ids in linking set) + 1`.
 - **ID bei Geburt, Writer (jc)**: `ObjectWriteWalker.writeObjectProf` schreibt `_woodObjectId` auch für owned/containment-Kinder, wenn der Typ PUBLIC ist (INLINE bleibt explizit identitätslos; PREFIXED schreibt den Prefix auch für PUBLIC-Containment). Record wird spätestens via `DefinitionsContext.getOrCreate` angelegt.
 - **Validator (jce)**: `PublicTypeWoodIdValidator` mit CODE `model.woodId.missingOnPublicType` (ERROR), registriert in `CoreEditValidatorContributor`.
-- **Model-Imports (jc)**: `JsonModel.importPublics(other)` verbucht die Abhängigkeit (`imports` im Descriptor, serialisiert) und wired `other.getOrCreateDescriptor()` als `importedModels`. Fallback-Auflösung nur für PUBLIC-Typen der importierten Modelle; eigene Typen schatten Importe (Shadowing); Zyklen terminieren über visited-set. Beachte: visibility wird beim Descriptor-Build (describeHead) snapshotted — `asPublic()` vor dem ersten `getOrCreateDescriptor()` setzen. Runtime-Wiring (`importedModels`) wird nicht serialisiert; nach dem Laden einer Beschreibungsdatei per `addImportedModel` re-wiren.
+- **Model-Imports (jc, Stand vor Revision §11):** Live-Ansatz mit `importedModels`-Fallback + Ghosts (in §11 durch Clone-at-Import abgelöst). Beachte: visibility wird beim Descriptor-Build (describeHead) snapshotted — `asPublic()` vor dem ersten `getOrCreateDescriptor()` setzen.
 - **Tests**: jc `PublicTypeWoodIdNGTest` (8), jce `PublicTypeBirthIdNGTest` (5), jc `ModelImportsNGTest` (5: PUBLIC-Fallback, PROTECTED unsichtbar, Shadowing, Zyklen, Datei-Roundtrip), jc `ExternalGhostNGTest` (4), jce `ExternalTypeEmbeddingNGTest` (2). Suiten: jc 276/276, jce 296/296, wjj 313/313 (0 Failures).
 
-## 11. Externe Typen (Ghosts) — Import-Typen in B sind sichtbar, aber nie baubar
+## 11. Externe Typen — Clone-at-Import (Snapshot), Origin-Key OWN / EXTERNAL / DEEP_EXTERNAL
 
-**Problem:** B importiert `Tarif` (PUBLIC aus A). Tarif's Felder/Konstruktoren referenzieren JsonTypes, die nicht in B sind (z. B. A-interne PROTECTED Typen). Ohne Regelung würde B entweder crashen oder — schlimmer — `describeDependencies` kopiert die transitive Hülle (Tarif + A-Interna) als eigene `describedTypes` nach B (Drift; B's model.json enthält A-Interna), und der Builder könnte Tarif inline bauen, obwohl B laut §5 Tarif nie baut, sondern nur linkt (`_woodLink: "a::id"` gegen die id→Object-Map).
+**Architekturentscheid (Revision nach Review):** Der frühere Live-Ansatz (Runtime-Fallback auf `importedModels` + Ghost-Views, die A bei jedem Laden braucht) wird abgelöst durch **Clone-at-Import**: `importPublics(A)` klont die PUBLIC-Typen von A **einmalig und deep** in das Modell B. Danach ist A unwichtig — B's model.json enthält die geklonten Typen und ist self-contained (Snapshot-Semantik wie ein Maven-Artefakt). Das `imports`-Feld bleibt als reine Provenienz („kam aus modelA“) serialisiert; ein fehlendes A zur Laufzeit ist kein unresolved-Fall mehr, weil nichts zur Laufzeit aus A gelesen wird.
 
-**Beschlossen:**
+**Origin-Key** (ersetzt das Boolean `external` auf `JsonTypeDescriptor`): `JsonTypeOrigin { OWN, EXTERNAL, DEEP_EXTERNAL }`, serialisiert als String, Default OWN (null) wird nicht geschrieben.
 
-- `JsonTypeDescriptor.external` (Boolean, null = eigener Typ; nur TRUE wird serialisiert): Markierung für Ghost-Views importierter Typen.
-- **Ghost-Fallback**: `JsonModelDescriptor.getType/getTypePerceptive` liefern bei Import-Miss einen **gecachten Ghost** (`modelRef::typeName`) des PUBLIC-Typs aus dem importierten Modell — Struktur (Felder, Ctor-Params, Annotationen, permittedValues) sichtbar, `external=TRUE`, aber **`visibility` bleibt null (nicht PUBLIC!)**. Das PUBLIC-Gate passiert an dem *echten* Typ im exportierenden Modell, bevor der Ghost gebaut wird; der Ghost selbst ist in B nicht PUBLIC und damit **nicht re-exportierbar** (nicht PUBLIC in B, kein eigener `describedTypes`-Eintrag; transitiver Import C→B→A funktioniert über das `external`-Marker, das den Ghost durch die Kette trägt). Feldtypen der Ghost-Felder referenzieren nur Namen und werden lazy wieder über `getType` aufgelöst (PUBLIC → wieder Ghost, PROTECTED → null → Warning). **Die Rekursion terminiert**, weil nichts eager kopiert wird. Ghosts landen nie in `describedTypes`.
-- **Klassen-basierter Lookup mit Fallback (Review-Fix F5)**: `JsonModel.getJsonClass(Class<?>)` delegiert an die String-Überladung mit Import-Fallback — Writer/Converter (`ObjectGetter`, `ObjectCircleScannerWalker`) finden eine importierte PUBLIC-Instanz (Phase 2) per Java-Klasse in B, sonst NPE „No description found“.
-- **PUBLIC-Regeln greifen nicht auf Ghosts** (Review-Fix F2/F3): `EditTree.assignBirthWoodIds` und `PublicTypeWoodIdValidator` schließen `external` aus, ebenso Link-Stubs (`isLinkReference`) — ein Ghost in B bekommt keine birth-id und meldet keinen missing-id-Fehler; in B ist die korrekte Form immer der `_woodLink`-Stub.
-- **No-Copy-Regel**: `JsonClass/JsonMap.describeDependencies` kopiert einen Feldtyp nicht, wenn `context.getTypeViaImports(name)` ihn als importierten PUBLIC-Typ auflöst. `JsonModel.describe()` wired die Imports **vor** dem `describeDependencies`-Lauf.
-- **Bau-Verbot**: `BuilderService.buildObject/buildList/buildValue` verweigern externe Typen (`model.isOwnClass/isOwnInterface`): „must be linked, not built“ — B baut Tarif nie; Phase 2 hängt die fertige A-Instanz aus der id→Object-Map ein. Das Verbot ist **immer ein harter Fehler** (`externalTypeException` wirft unabhängig vom lenienten `throwClassEx` — ein stilles null würde ein unsichtbares Loch im Objektgraph reißen); im Maven-Build durch `ExternalGhostNGTest.testBuilderRefusesExternalType[EvenInLenientMode]` abgesichert.
-- **Editor**: `ExternalTypeEmbeddingValidator` (jce, CODE `model.externalType.embedded`, WARNING): Objektknoten mit externem Typ, der kein `_woodLink`-Stub ist = Einbettung → Warnung. Link-Stubs sind die korrekte Form.
-- **Zwei Sichten konsistent** (§5): In B ist Tarif ein externer Ghost (Struktur sichtbar, nicht baubar); die volle Auflösung inkl. A-interner Typen passiert auf A's eigener Ressource (wjj rechts am Link-Ziel).
-- **UI-/Swing-Ebene (wjj) geprüft**: Die `DefaultMutableTreeNode` verpackt die Live-`EditNode`-Instanz (`JackTreeModel.buildSubtree` Zeile 266: `new DefaultMutableTreeNode(editNode)`, `JackEditTree.handleUpdatedNode`: `setUserObject(editNode)`) — keine Kopie im Add-Pfad. Die birth-id wird in `EditTree.addChild` während `cmd.execute` gesetzt, wjj wendet das `CommandResult` erst danach an (`applyUndoRedoResult` via `invokeLater`), der Swing-Knoten sieht die ID also sofort. Undo/Redo ist stabil: `doAdd` aktualisiert `entry.snapshot = newNode.deepCopy(false)` nach dem Add, `EditNodeObject.deepCopy` kopiert die objektId, beim Redo greift `assignBirthWoodIds` nicht erneut (ID nicht leer). Alle wjj-Verbraucher (`DiffMarkBuilder`, `DiffViewController`, `JsonJackObjectTableModel`, `RerollIdsDialog`) lesen `getObjektId()` live von den EditNodes. `WoodUtils.deepCopy` (Clipboard/Drag) kopiert die ID mit — eingefügte Kopien behalten ihre ID, Duplikate meldet der `WoodLinkValidator` (`woodlink.duplicateId`). Dateien ohne Model-Descriptor bekommen keinen Typ und damit keine birth-id (entspricht PROTECTED).
+| Origin | Bedeutung | Regeln in B |
+|---|---|---|
+| `OWN` | eigener Typ des Modells (Default) | normal: baubar, PUBLIC-Regeln (birth-id etc.) greifen |
+| `EXTERNAL` | Klon eines Typs, der in A **PUBLIC** war (direkter Import oder PUBLIC in der transitiven Hülle) | Struktur sichtbar; **nie baubar** (Builder-Verbot), keine birth-id, kein missing-id-Fehler, Embedding-Warnung; **nicht re-exportierbar** |
+| `DEEP_EXTERNAL` | Klon eines Typs, der mitgekommen ist (transitive Hülle eines EXTERNAL-Typs), in A aber **PROTECTED** war (z. B. Basistein in Tarif's Feldern) | rein strukturell: nie baubar, nicht re-exportierbar, wird im Editor nicht als Feldtyp für eigene Klassen angeboten |
+
+**Clone-Regel:** `importPublics(A)` deep-clont A's eigene PUBLIC-Typen **plus die transitive Hülle ihrer Feldtypen** (Felder, Ctor-Params, Annotationen, Parent) in B's `classes`/`describedTypes`. Origin der Klone: war der Typ in A PUBLIC → `EXTERNAL`, war er PROTECTED → `DEEP_EXTERNAL`. Re-Export-Schutz: `importPublics` klont nur Typen mit Origin `OWN` — Klone (EXTERNAL/DEEP_EXTERNAL) werden nicht weitergereicht.
+
+**Was dadurch entfällt (Code-Phase):** der Runtime-Fallback (`getTypeResolved`-Importzweig, `importedModels`, visited-Sets, Ghost-Cache `externalGhosts`) — Lookups bleiben trivial own-only, weil die Klone eigene Einträge sind. `getJsonClass(Class)` braucht keinen Fallback mehr (F5 erledigt sich). Kein file-seitiges Wiring in wjj nötig — die Klone stehen mit `origin` direkt in B's model.json.
+
+**Was bleibt:**
+- **Bau-Verbot**: `BuilderService.buildObject/buildList/buildValue` verweigern `origin != OWN` (immer harter Fehler, `externalTypeException` unabhängig von `throwClassEx`) — B baut Tarif nie, Phase 2 hängt die fertige A-Instanz aus der id→Object-Map ein (`_woodLink: "a::id"`).
+- **PUBLIC-Regeln greifen nicht auf EXTERNAL/DEEP_EXTERNAL** (Review-Fix F2/F3): `EditTree.assignBirthWoodIds` und `PublicTypeWoodIdValidator` schließen `origin != OWN` aus, ebenso Link-Stubs (`isLinkReference`).
+- **Editor (F6)**: `ExternalTypeEmbeddingValidator` (jce, CODE `model.externalType.embedded`, WARNING) prüft `origin != OWN`; wjj rendert EXTERNAL/DEEP_EXTERNAL als solche (z. B. grau + Marker), der Advisor bietet EXTERNAL nur als Link-Stub an, DEEP_EXTERNAL gar nicht.
+- **Drift-Hinweis**: Klone sind Schnappschüsse — ändert sich A später, sieht B das nicht. Akzeptiert für Build-Time-Modelle; Provenienz über `imports`, Vergleich über Reroll/Diff.
+- **Zwei Sichten konsistent** (§5): In B sind EXTERNAL-Typen Klone mit Struktur; Instanzen kommen ausschließlich per Link aus A's bereits deserialisiertem Bestand (id→Object-Map).
+
+**Umsetzungsschritte (Code-Phase):**
+1. `JsonTypeOrigin`-Enum (jc) + `JsonTypeDescriptor.origin` (ersetzt `external`-Boolean) + Meta-Modell-Feld `origin` (Enum als String, null-default) + `getByName` am Enum.
+2. Deep-Clone für `JsonClass`/`JsonInterface`/`JsonTypeDescriptor` (Felder, Ctor-Params, Annotationen, Parent, permittedValues) — analog `JsonItemCloner`, aber auf Modell-Ebene.
+3. `JsonModel.importPublics(A)`: klone A's OWN+PUBLIC Typen + transitive Hülle, setze Origin je nach Visibility in A, `imports += A.getmName()`. `describe()`/Descriptor-Build: Klone sind normale Einträge (describeDependencies kopiert sie nicht erneut — sie sind bereits in `classes`).
+4. Runtime-Fallback entfernen: `getTypeResolved`/`getJsonClass(key, visited)` wieder own-only; `importedModels`/Ghost-Cache/`getTypeViaImports` entfernen; `getJsonClass(Class<?>)` wieder direkt.
+5. Guards auf `origin != OWN` umstellen: `BuilderService` (statt `isOwnClass`), `EditTree.assignBirthWoodIds`, `PublicTypeWoodIdValidator`, `ExternalTypeEmbeddingValidator` (statt `isExternal()`).
+6. Tests umstellen: `ModelImportsNGTest` (Klon statt Fallback: Tarif in B's typeNames mit origin EXTERNAL, Basistein DEEP_EXTERNAL, PROTECTED-nicht-exportierter Typ nicht geklont), `ExternalGhostNGTest` → Clone-Tests, `PublicTypeWoodIdNGTest` (unverändert), jce-Tests an `origin` anpassen.
+
+**UI-/Swing-Ebene (wjj) geprüft (unabhängig vom Import-Mechanismus):** Die `DefaultMutableTreeNode` verpackt die Live-`EditNode`-Instanz (`JackTreeModel.buildSubtree`: `new DefaultMutableTreeNode(editNode)`), keine Kopie im Add-Pfad; birth-id landet während `cmd.execute`, wjj wendet das `CommandResult` danach an — Swing sieht die ID sofort; Undo/Redo stabil über Snapshot. Alle wjj-Verbraucher lesen `getObjektId()` live.
