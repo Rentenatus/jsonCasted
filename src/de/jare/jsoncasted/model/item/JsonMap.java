@@ -205,8 +205,8 @@ public class JsonMap extends JsonClass implements JsonType {
 
         JsonTypeDescriptor target = context.requireType(getcName());
 
-        // Ensure dependency if this field references a JsonClass. Imported PUBLIC types are not copied either
-        // (dependent-models.md §11) - they stay external ghosts resolved via getTypeViaImports.
+        // Ensure dependency if this field references a JsonClass. Imported types are already in the
+        // descriptor as clones (Clone-at-Import, dependent-models.md §11) and need no special handling here.
         JsonClass depClass = itemClass;
         if (depClass != null && !context.isDescribed(depClass.getcName())) {
             JsonTypeDescriptor depHead = depClass.describeHead(context);
