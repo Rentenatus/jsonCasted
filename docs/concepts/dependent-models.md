@@ -93,7 +93,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 **Architekturentscheid (Revision nach Review):** Der frühere Live-Ansatz (Runtime-Fallback auf `importedModels` + Ghost-Views, die A bei jedem Laden braucht) wird abgelöst durch **Clone-at-Import**: `importPublics(A)` klont die PUBLIC-Typen von A **einmalig und deep** in das Modell B. Danach ist A unwichtig — B's model.json enthält die geklonten Typen und ist self-contained (Snapshot-Semantik wie ein Maven-Artefakt). Das `imports`-Feld bleibt als reine Provenienz („kam aus modelA“) serialisiert; ein fehlendes A zur Laufzeit ist kein unresolved-Fall mehr, weil nichts zur Laufzeit aus A gelesen wird.
 
-**Origin-Key** (ersetzt das Boolean `external` auf `JsonTypeDescriptor`): `JsonTypeOrigin { OWN, EXTERNAL, DEEP_EXTERNAL }`, serialisiert als String, Default OWN (null) wird nicht geschrieben.
+**Origin-Key** (ersetzt das Boolean `external` auf `JsonTypeDescriptor`): `JsonTypeOrigin { OWN, EXTERNAL, DEEP_EXTERNAL }`, serialisiert als String, Default OWN (null) wird nicht geschrieben. `JsonTypeOrigin` und `JsonTypeVisibility` implementieren analog `JsonNodeType` das `JsonEnumTemplate` (VALUES, name/literal, `getByName`/`getLiteralToName`); registriert in der Meta-Modell-Definition via `newJsonEnumByName(X.class, X.VALUES)`.
 
 | Origin | Bedeutung | Regeln in B |
 |---|---|---|

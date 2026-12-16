@@ -59,8 +59,8 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         //JsonMap stringMap = model.newRawJsonMapIndividually((new JsonInstance<String>()).getClass(), (String) null, asString);
         JsonClass collectionTypeEnum = model.newJsonEnumByName(JsonCollectionType.class);
         JsonClass nodeTypeEnum = model.newJsonEnumByName(JsonNodeType.class);
-        JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class);
-        JsonClass originEnum = model.newJsonEnumByName(JsonTypeOrigin.class);
+        JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class, JsonTypeVisibility.VALUES);
+        JsonClass originEnum = model.newJsonEnumByName(JsonTypeOrigin.class, JsonTypeOrigin.VALUES);
 
         JsonClass descriptTypeNote = model.newJsonReflect(JsonFieldTypeNote.class);
         descriptTypeNote.addCParam("typeName", asString).withSortKey(11000);
