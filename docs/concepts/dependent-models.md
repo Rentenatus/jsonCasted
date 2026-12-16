@@ -73,7 +73,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 - [x] Default `PUBLIC`→`PROTECTED` in `JsonClass`/`JsonInterface` umgestellt (`JsonUnknown` war schon PROTECTED).
 - [x] `JsonModelDescriptor.imports`-Feld + Meta-Modell (`JsonModelDescriptorDefinition`: `imports` als String-Liste, null-Default, wird nur bei Importen geschrieben).
-- [~] Cross-Model-Typauflösung: Umstellung von Live-Fallback (Ghosts) auf **Clone-at-Import** beschlossen (§11) — Code-Umstellung folgt: `importPublics` deep-clont PUBLIC-Typen + Hülle mit Origin EXTERNAL/DEEP_EXTERNAL; Runtime-Fallback/`importedModels`/Ghost-Cache entfallen; kein file-seitiges Wiring nötig. Offen: wjj-Rendering der Origins (F6).
+- [x] Cross-Model-Typauflösung: **Clone-at-Import** umgesetzt (§11, done) — `importPublics` deep-clont PUBLIC-Typen + Hülle mit Origin EXTERNAL/DEEP_EXTERNAL in den Descriptor; Runtime-Fallback/`importedModels`/Ghost-Cache entfallen; Datei bleibt self-contained. Offen: wjj-Rendering der Origins (F6).
 - [x] ID-Vergabe: Editor-seitig im Funnel `EditTree.addChild` (jce — deckt `AddNodeCommand`, Paste, Undo-of-Delete ab), writer-seitig in `ObjectWriteWalker.writeObjectProf`/`prefixedWoodId` (jc).
 - [x] Validator `model.woodId.missingOnPublicType` (`PublicTypeWoodIdValidator`, jce, registriert in `CoreEditValidatorContributor`).
 - [x] Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default PROTECTED, asPublic, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip). Export-Set entfernt.
