@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The bundle descriptor (concept: CONCEPT_ProjectView.md, section 4). It lives as
+ * The bundle descriptor (concept: project-view.md, section 4). It lives as
  * {@code .woodbundle.json} inside a bundle folder, carries only relative file names (the
  * descriptor stays valid wherever the folder moves) and declares the main file - the entry
  * point a double-click opens.
@@ -83,7 +83,7 @@ public class BundleDescriptor {
     }
 
     /**
-     * The protected files of this bundle (concept CONCEPT_ProjectView.md, phase 20): a
+     * The protected files of this bundle (concept project-view.md, phase 20): a
      * temporary read-only fence per file - the user guards a resource against their own quick
      * fingers and against assistants working through the editor. Read-only in the OPENING
      * sense: the file opens as a read-only view until the fence is removed. Traveled inside

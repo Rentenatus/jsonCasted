@@ -8,7 +8,7 @@ package de.jare.jsoncasted.sst;
 import java.util.Comparator;
 
 /**
- * A comparator over {@link SstNode} with a named sort key (sstnode-konzept.md). Classic implementations live in
+ * A comparator over {@link SstNode} with a named sort key (sstnode.md). Classic implementations live in
  * {@code de.jare.jsoncasted.sst.impl} (ByString, ByNumber, ByScalar, ByName, ByType). The {@link #then} chain
  * provides fallback levels: on equality of the previous level the next comparator decides (2nd, 3rd, ... key).
  *

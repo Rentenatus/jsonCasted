@@ -1,6 +1,6 @@
 # PLAN_JsonBundle: Implementation Plan for the Bundle-Level Resource Registry
 
-Basis: `docs/concepts/JSON_BUNDLE.md` (the concept — binding), `docs/concepts/TREE_DIFF.md` (diff requirements,
+Basis: `docs/concepts/json-bundle.md` (the concept — binding), `docs/concepts/tree-diff.md` (diff requirements,
 largely already built on `feature/treediff`). This plan translates the concept's steps 1–4 into
 phases with concrete anchors, tests and a definition of done. Step 5 (diff & merge rollout) stays
 concept-level and gets its own plan when steps 1–4 are proven.
@@ -13,7 +13,7 @@ concept-level and gets its own plan when steps 1–4 are proven.
 | 2 — io layer bundle-aware | **done** | `7cafa55` `WoodProxyResolver.acquire` lane, `resolveProviders(sys, bundle, debug)`, `RootConverter.convert(bundle, ...)`, toSystem as transitive provider closure; side fix: the parse rails closed no reader (Windows file locks) |
 | 3 — `EditBundle` session clamp | **done** (jsonCasted_edit develop `d001d6a`) | state axes on `EditTree` (CLEAN/EDITED via the command funnels, CURRENT/OUTDATED via the adopted fingerprint), `EditBundle` with one conversion per resource, `resolveLink` across the session index, `SaveGuard` quadrant |
 | 4 — WoodJsonJack integration | **done** (WoodJsonJack develop) | Open/Close Bundle (main editable, sub resources read only views `[synonym]`), closable tabs with close guard, promote via "Show Bundle Resource...", `(outdated)` tab markers, save guard in the save flow (re-import / 3-way merge / overwrite / discard), **Diff Changes (vs. Disk)** (working copy left, disk right; W3 with a base state, W2 forced by the conflict dialog's "User diff"), change propagation (history listener on the editable session trees, dependents repaint + log) |
-| 5 — parse-layer diff & merge | open | own concept + plan; the rails (`TREE_DIFF.md`, engine, merger, base retention) are built |
+| 5 — parse-layer diff & merge | open | own concept + plan; the rails (`tree-diff.md`, engine, merger, base retention) are built |
 
 Remaining beyond phase 5: the R10 dependent list per node (radiating marks show the badge only),
 the CRC32 fingerprint stage (interface is the upgrade path), W3's take-all does not batch
@@ -23,7 +23,7 @@ conflicts by design (they are per-node decisions), origin push.
 
 *(State at planning time - kept as the phase derivations' anchor set; the phases since replaced
 most of the "today" rows with their built counterparts, see the status table above and
-`docs/concepts/JSON_BUNDLE.md`.)*
+`docs/concepts/json-bundle.md`.)*
 
 | Anchor | Where | Role today |
 |--------|-------|------------|
@@ -130,7 +130,7 @@ depends on jsonCasted). Creates its own branch from jsonCasted_edit develop.
   their link targets.
 - Save guard: before overwrite, fingerprint compare — `CURRENT` → write; `OUTDATED` + `CLEAN` →
   re-import; `EDITED` + `OUTDATED` → policy hook (ask), 3-way path via the existing
-  `EditTreeMerger`/base retention (`TREE_DIFF.md` rails, already built on `feature/treediff`).
+  `EditTreeMerger`/base retention (`tree-diff.md` rails, already built on `feature/treediff`).
 - Save semantics: one resource = one file = one truth (already true in `EditTreeWriter`, stays).
 
 **Tests:** EditBundle shares the B `EditTree` across two configured tabs; link resolution across
@@ -162,7 +162,7 @@ correct quadrant behavior; close frees everything.
 
 ## Phase 5 (later) — parse-layer diff & merge
 
-Only after 1–4. Own concept elaboration + plan; rails (`TREE_DIFF.md`, engine, merger, base
+Only after 1–4. Own concept elaboration + plan; rails (`tree-diff.md`, engine, merger, base
 retention) are already built. Not part of this plan.
 
 ---

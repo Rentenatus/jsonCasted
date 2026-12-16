@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Factory for {@link ComparatorSstNode}s over {@link SstNode} (sstnode-konzept.md) - the classic implementations live
+ * Factory for {@link ComparatorSstNode}s over {@link SstNode} (sstnode.md) - the classic implementations live
  * in {@code de.jare.jsoncasted.sst.impl}. Field-path keys: {@code "a.b"} navigates recursively into sub-objects
  * (dot), {@code "a|b"} is a coalesce (first non-null field wins), a leading {@code '-'} sorts descending, and a
  * list of keys chains fallback levels via {@link ComparatorSstNode#then} (2nd, 3rd key on equality). Scalar

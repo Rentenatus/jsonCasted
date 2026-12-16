@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Root object of a comparator registry file: a named list of {@link DslComparatorDef} declarations that a project
- * can share between several sortable fields (sstnode-konzept.md). Parsed with
+ * can share between several sortable fields (sstnode.md). Parsed with
  * {@link de.jare.jsoncasted.sst.dsl.def.DslDescriptorDefinition}.
  *
  * <p>

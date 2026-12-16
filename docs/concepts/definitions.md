@@ -1,6 +1,6 @@
 # Definitions-Konzept in jsonCasted / WoodJsonJack
 
-**Siehe auch**: [abhaengige-modelle-konzept.md](abhaengige-modelle-konzept.md) — wood-ID als Identität (PUBLIC ⇒ ID bei Geburt), während `JsonDefinitions` nur der Ort/Scope ist.
+**Siehe auch**: [dependent-models.md](dependent-models.md) — wood-ID als Identität (PUBLIC ⇒ ID bei Geburt), während `JsonDefinitions` nur der Ort/Scope ist.
 
 ## Überblick
 

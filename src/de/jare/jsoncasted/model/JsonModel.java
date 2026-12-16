@@ -457,7 +457,7 @@ public class JsonModel {
     /**
      * Creates a basic class and declares the doc wildcard annotation (doc:*) on it as a default: every type of the
      * basic model - and via the adoption every registered type - documents its fields with an {@code @doc}
-     * annotation without a per-field declaration (see annotationen-konzept.md, decision 11).
+     * annotation without a per-field declaration (see annotations.md, decision 11).
      *
      * @param cName the canonical name of the class
      * @param nodeType the JSON node type of the class

@@ -35,7 +35,7 @@ import java.util.Queue;
 import java.util.Set;
 
 /**
- * A long-lived bundle above {@link JsonResource} (concept docs/concepts/JSON_BUNDLE.md): it guarantees {@code B == B'} -
+ * A long-lived bundle above {@link JsonResource} (concept docs/concepts/json-bundle.md): it guarantees {@code B == B'} -
  * every file of the bundle is parsed exactly once, held once and shared by all consuming resources, at parse
  * time as well as later in the editor session.
  *
@@ -51,7 +51,7 @@ import java.util.Set;
  * <p>
  * The bundle owns all resources for its lifetime (v1: no refcounting). It consumes the parser service for
  * loading but never the convert service - the io convert layer consumes the bundle (phase 2 of
- * docs/working/PLAN_JsonBundle.md). Fingerprints are captured at load; the FRESH/STALE and REGISTERED/CONSUMED states
+ * docs/working/plan-json-bundle.md). Fingerprints are captured at load; the FRESH/STALE and REGISTERED/CONSUMED states
  * live on the {@link JsonResource} itself, the bundle only aggregates and coordinates.
  * </p>
  *
@@ -91,7 +91,7 @@ public final class JsonBundle {
     private final JsonDebugLevel debug;
     private final JsonResource mainResource;
     private final Map<String, Entry> byPath = new LinkedHashMap<>();
-    // Bundle-scoped IDs (concept WoodJsonJack CONCEPT_ProjectView.md section 7, strategy B): the synonym
+    // Bundle-scoped IDs (concept WoodJsonJack project-view.md section 7, strategy B): the synonym
     // registry is namespaced - the label empty string is the session default (single-world behavior of a
     // session without a project layer), every bundle label owns its own synonym world.
     private final Map<String, Map<String, String>> synonymToPathByNamespace = new LinkedHashMap<>();
@@ -135,7 +135,7 @@ public final class JsonBundle {
     }
 
     /**
-     * Opens the bundle in the namespaced mode (concept WoodJsonJack CONCEPT_ProjectView.md section 7,
+     * Opens the bundle in the namespaced mode (concept WoodJsonJack project-view.md section 7,
      * strategy B - phase 5 engine prerequisite): the main file carries its bundle's namespace label and
      * every provider file is labeled by the caller's resolver before registration - files of the same
      * bundle return the same label (null falls back to the main namespace), files of other bundles return
@@ -171,7 +171,7 @@ public final class JsonBundle {
 
     /**
      * Opens the bundle of a main file WITH its descriptor imports wired (concept
-     * WoodJsonJack CONCEPT_ProjectImports.md): the enclosing bundle folder of the main file is
+     * WoodJsonJack project-imports.md): the enclosing bundle folder of the main file is
      * found via its {@code .woodbundle.json}, the main opens in the namespaced lane under the
      * bundle's name, and every {@code imports} entry of the descriptor is resolved through the
      * given {@link BundleResolver} - resolved imports register the imported bundle's item (default
@@ -908,7 +908,7 @@ public final class JsonBundle {
     }
 
     /**
-     * The registry-first load lane for the convert layer (docs/concepts/JSON_BUNDLE.md, integration step 2): a synonym
+     * The registry-first load lane for the convert layer (docs/concepts/json-bundle.md, integration step 2): a synonym
      * request is served from the registry when possible - first by synonym, then by path (the alias rules
      * decide), only a double miss actually parses the file and registers the fresh instance. The io layer
      * calls this instead of loading, so {@code B == B'} holds across resolutions.
@@ -969,7 +969,7 @@ public final class JsonBundle {
     }
 
     /**
-     * Every reuse verifies the fingerprint against the file (concept docs/concepts/JSON_BUNDLE.md state model): the
+     * Every reuse verifies the fingerprint against the file (concept docs/concepts/json-bundle.md state model): the
      * combination decides. REGISTERED+STALE silently reloads - nobody consumed the old state, no resolution
      * can lose ground; the fresh instance returns to REGISTERED+FRESH. CONSUMED+STALE warns and KEEPS the
      * instance (decided open question 5: warn + keep) - a reload would silently invalidate already resolved
@@ -1045,7 +1045,7 @@ public final class JsonBundle {
 
     /**
      * One queued provider entry with its declaring owner: the resolution base of the filename travels
-     * with the entry (strict file-relative resolution, concept CONCEPT_ProjectView.md - the provider
+     * with the entry (strict file-relative resolution, concept project-view.md - the provider
      * filename belongs to the file that declares it, never to the working directory of the process).
      */
     private static final class ProviderRef {
@@ -1136,7 +1136,7 @@ public final class JsonBundle {
      * never accumulates another resource's keys. Under bundle scoping (strategy B) the merge is the
      * supervision point of cross-bundle wiring: joining two namespaces in one resolution scope refuses on
      * colliding Wood ID keys ({@code syn::id} of both sides overlap) - no silent overwrite, the explicit
-     * {@code RerollID} preparation (concept WoodJsonJack CONCEPT_ProjectView.md section 7.1) is the remedy.
+     * {@code RerollID} preparation (concept WoodJsonJack project-view.md section 7.1) is the remedy.
      * Within one namespace the merge behaves as before.
      */
     private void mergeIntoMain(JsonResource shared) throws JsonParseException {
@@ -1153,7 +1153,7 @@ public final class JsonBundle {
      * @param sourceOwner the resource whose set is merged in, not null.
      * @param source the merged linking set, null is a no-op.
      * @throws JsonParseException when both namespaces are different and their Wood ID keys collide - the
-     * explicit {@code RerollID} preparation (concept WoodJsonJack CONCEPT_ProjectView.md section 7.1)
+     * explicit {@code RerollID} preparation (concept WoodJsonJack project-view.md section 7.1)
      * is the remedy, never a silent overwrite.
      */
     public static void mergeSupervised(JsonResource targetOwner, LinkingSet target,

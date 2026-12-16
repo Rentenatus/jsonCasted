@@ -1,12 +1,12 @@
 # JsonBundle: Bundle-level Resource Registry
 
 > **Status (2026-11): BUILT - this document is the original design, the implementation followed
-> it.** Steps 1-5 below are complete (see `PLAN_JsonBundle.md` for the per-phase build record):
+> it.** Steps 1-5 below are complete (see `plan-json-bundle.md` for the per-phase build record):
 > the `JsonBundle` registry with the identity matrix and the state model, the bundle-aware
 > io layer, the `EditBundle` session clamp with save guard, the WoodJsonJack integration, and
-> the diff/merge rails per `TREE_DIFF.md`. Later additions on top (not part of this document's
+> the diff/merge rails per `tree-diff.md`. Later additions on top (not part of this document's
 > scope): bundle-scoped identities - Strategy B - with supervised merging, the namespaced open
-> lane (WoodJsonJack `CONCEPT_ProjectView.md` section 7), and the project layer with its
+> lane (WoodJsonJack `project-view.md` section 7), and the project layer with its
 > `.woodbundle.json` descriptor. The class sketch and the "today" claims below document the
 > state at proposal time, kept for the design rationale.
 
@@ -338,7 +338,7 @@ stored fingerprint with the file's current state —
   behind the editor's back);
 - deviating (`OUTDATED`) → never blindly overwrite: that is the conflict
   quadrant above (`CLEAN`+`OUTDATED` → re-import; `EDITED`+`OUTDATED` →
-  3-way path per `TREE_DIFF.md`).
+  3-way path per `tree-diff.md`).
 
 Vocabulary boundaries:
 
@@ -363,7 +363,7 @@ its own tab). Orthogonal to CLEAN/EDITED and CURRENT/OUTDATED.
 
 ## Outlook: tree diff & merge — assessed, not yet elaborated
 
-> The diff logic has since been worked through in **`docs/concepts/TREE_DIFF.md`** —
+> The diff logic has since been worked through in **`docs/concepts/tree-diff.md`** —
 > that document is the requirements analysis for the core data (base
 > retention, merge transactions, fingerprint) and takes precedence over the
 > rough assessment below.
@@ -425,7 +425,7 @@ this document yet.
 | 2 | jsonCasted | `WoodProxyResolver`/`RootConverter` bundle-aware variants, old signatures delegate with bundle == null | **built** |
 | 3 | jsonCasted_edit | `EditBundle` (session clamp): EditTree registry, `EditLinkingSet` fallback to bundle index, edit-layer state model (`CLEAN/EDITED`, `CURRENT/OUTDATED`), `EventBus` propagation, dirty-vs-file policy hook | **built** |
 | 4 | WoodJsonJack | bundle open/close, shared B tab (visibility axis), save guards, conflict policy UI | **built** |
-| 5 (later, optional) | both | tree diff & merge per the outlook above — only after 1–4; concept elaborated in `TREE_DIFF.md`, rails and UI built (see `PLAN_JsonBundle.md` and WoodJsonJack `CONCEPT_TreeDiffView.md`) | **built** |
+| 5 (later, optional) | both | tree diff & merge per the outlook above — only after 1–4; concept elaborated in `tree-diff.md`, rails and UI built (see `plan-json-bundle.md` and WoodJsonJack `tree-diff-view.md`) | **built** |
 
 Steps 1–2 are pure additions; no existing behavior changes unless a caller
 opts into the bundle. Steps 3–4 are editor work and followed independently.
@@ -434,13 +434,13 @@ opts into the bundle. Steps 3–4 are editor work and followed independently.
 
 1. Persistable bundle file? — **Decided: derived** (the bundle derives from the main resource's
    provider graph, no bundle file); the later project layer added an orthogonal persistence:
-   the `.woodbundle.json` folder descriptor (WoodJsonJack `CONCEPT_ProjectView.md` section 4).
+   the `.woodbundle.json` folder descriptor (WoodJsonJack `project-view.md` section 4).
 2. Alias policy — **decided by the build:** share with reconciliation (first synonym wins,
    `LinkingSet` rebuild, warning), refusal when the resource is already consumed.
 3. Visibility axis — **settled by practice,** the `BACKGROUND`/`FOREGROUND` vocabulary was not
    adopted: sub resources open as their own read-only `[synonym]` views in the tab (promoted by
-   default, editable main), which is the editor behavior `PLAN_JsonBundle.md` recorded.
+   default, editable main), which is the editor behavior `plan-json-bundle.md` recorded.
 4. Fingerprint stage 2 — decided: v1 ships `{mtime, size}`; the CRC32 content digest stays an
    upgrade path through the comparator interface.
 5. `CONSUMED` + `STALE` policy — **decided:** warn and keep (no silent reload), matches the
-   build record in `PLAN_JsonBundle.md`.
+   build record in `plan-json-bundle.md`.

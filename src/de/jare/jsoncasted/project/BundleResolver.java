@@ -10,7 +10,7 @@ import java.io.File;
 import java.util.Optional;
 
 /**
- * The resolution interface a project hands to its bundles (concept CONCEPT_ProjectImports.md
+ * The resolution interface a project hands to its bundles (concept project-imports.md
  * section 3 - dependency inversion): the bundle depends on this interface only, never on the
  * project document in all its glory. The identity of a link is the bundle NAME; this resolver
  * turns the name into the physical bundle folder at runtime.

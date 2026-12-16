@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * A project partition: a named, typed mount of a physical folder on the first level of the project
- * (concept: CONCEPT_ProjectView.md, section 2). Mounts exist only on level 1; the partition is a
+ * (concept: project-view.md, section 2). Mounts exist only on level 1; the partition is a
  * virtual view (link semantics), never a copy.
  *
  * @author Janusch Rentenatus

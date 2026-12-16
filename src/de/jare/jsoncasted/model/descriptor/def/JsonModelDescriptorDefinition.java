@@ -75,7 +75,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // in the tree instead of a bare Object row.
         descriptField.addAnnotation(JsonAnnotation.editString("${fieldName}: ${typeName}"));
 
-        // sortableList concept (sstnode-konzept.md): a collection field can declare named comparators as plain
+        // sortableList concept (sstnode.md): a collection field can declare named comparators as plain
         // data (DslComparatorDef: name + unparsed DSL spec + params), so description files carry them and the
         // editor offers them for sorting. Same registration as in DslDescriptorDefinition.
         JsonClass dslComparatorDef = model.newJsonReflect(DslComparatorDef.class)

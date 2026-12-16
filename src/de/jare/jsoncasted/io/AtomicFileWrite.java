@@ -18,7 +18,7 @@ import java.nio.file.StandardCopyOption;
 
 /**
  * Atomic, size-guarded file persistence for the JSON writers of this library (fix of the
- * writer-OOM class of bugs, see CONCEPT_ModelEditor.md §1.2): content is streamed into a temp
+ * writer-OOM class of bugs, see model-editor.md §1.2): content is streamed into a temp
  * file next to the target, guarded by the {@link #maxOutputBytes()} budget, and only on success
  * atomically moved over the target - a crash or a budget abort never leaves a half-written
  * file behind and never touches the previous content.

@@ -2,7 +2,7 @@
 
 **Status**: Phase 1-5 umgesetzt auf Branch `feature/arrWoodId` (jsonCasted 945bd82/4603082/7293625, jsonCasted_edit ded4693, WoodJsonJack cb776e8). Offen: edit-seitige Duplikat-Warnung (siehe Kap. 6).
 **Betroffene Projekte**: `jsonCasted` (Parser, Writer, Konvertierung), `jsonCasted_edit` (Edit-Knoten, LinkingSet, TreeWriter), `WoodJsonJack` (Collection-Editor, Fields-Pane).
-**Siehe auch**: [abhaengige-modelle-konzept.md](abhaengige-modelle-konzept.md) — ID-Vergabe bei Geburt für PUBLIC-Typen (Editor + Writer), Phase 2 vertraut + Validator; write-seitige Policy hier in Kap. 5 bleibt bestehen.
+**Siehe auch**: [dependent-models.md](dependent-models.md) — ID-Vergabe bei Geburt für PUBLIC-Typen (Editor + Writer), Phase 2 vertraut + Validator; write-seitige Policy hier in Kap. 5 bleibt bestehen.
 **Abhaengigkeiten**: `CastingParser`, `ListParser`, `ObjectParser`, `JsonNode`, `JsonTerms`, `WoodIdFinder`, `JsonObjectConverter`/`JsonNodeConverter`, `WoodElementResolver`, `DefinitionsContext`, `JsonFieldTypeNote`, `EditNodePropertyArr`, `EditNodeObject`, `EditLinkingSet`, `JsonTreeConverter`, `EditTreeWriter`, `JsonJackCollectionEditorDialog`.
 
 ---

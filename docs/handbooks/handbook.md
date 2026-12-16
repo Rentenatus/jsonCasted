@@ -4,7 +4,7 @@
 > library on its own — no Swing UI (that lives in WoodJsonJack / `wjj`), no MCP server.
 > Everything here runs in a plain Java 21 program, a service, a CLI, or a test.
 >
-> For the deep architecture see [../JSON_CASTED.md](../JSON_CASTED.md)
+> For the deep architecture see [../json-casted.md](../json-casted.md)
 > (technical reference, 1800+ lines). This handbook is the *how-to* book.
 
 ---
@@ -480,4 +480,4 @@ public class JcCli {
 - `src/de/jare/jsonconfig/` — a complete worked model (`JsonConfigDefinition` +
   item classes `ConfigRoot`, `ConfigLogging`, `ConfigProfile`, ...) used as the seed
   model across jc/jce tests.
-- `docs/JSON_CASTED.md` §8–§14 — advanced features and full API reference.
+- `docs/json-casted.md` §8–§14 — advanced features and full API reference.

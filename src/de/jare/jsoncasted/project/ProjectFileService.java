@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Load and save of the project layer documents (concept: CONCEPT_ProjectView.md, sections 1, 2
+ * Load and save of the project layer documents (concept: project-view.md, sections 1, 2
  * and 4) plus the validation rules of sections 2 and 4. The service works purely on files and
  * the two documents; it holds no state of its own.
  *
@@ -69,7 +69,7 @@ public class ProjectFileService {
     }
 
     /**
-     * Finds the enclosing bundle folder of a file (concept CONCEPT_ProjectImports.md: the
+     * Finds the enclosing bundle folder of a file (concept project-imports.md: the
      * bundle is the folder carrying {@code .woodbundle.json}): walks up from the file's folder
      * to the filesystem root and returns the FIRST folder with a bundle descriptor - the
      * innermost bundle wins. A loose file without any enclosing bundle yields null.

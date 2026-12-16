@@ -20,7 +20,7 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Phase 8 of the project view concept (CONCEPT_ProjectView.md, section 7.1): the identity refresh
+ * Phase 8 of the project view concept (project-view.md, section 7.1): the identity refresh
  * tool RerollID - the scan of a tree into its identity inventory, the plan with freshly generated
  * ids and synonyms disjoint from {@code disjunct_to_bundles}, the consistent rewrite of internal
  * references and the refusal of dangling ones.

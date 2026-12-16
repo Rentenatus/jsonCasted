@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The identity refresh tool RerollID (concept WoodJsonJack CONCEPT_ProjectView.md, section 7.1 -
+ * The identity refresh tool RerollID (concept WoodJsonJack project-view.md, section 7.1 -
  * implementation plan phase 8): the machinery of the rejected Strategy A survives as an explicit,
  * on-demand action for bundles that are about to enter one shared resolution scope. The provider
  * synonyms of the bundle are replaced by freshly generated ones (the default - the wiring names

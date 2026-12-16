@@ -13,7 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Role of a project partition (concept: CONCEPT_ProjectView.md, section 2). The type is the
+ * Role of a project partition (concept: project-view.md, section 2). The type is the
  * semantic role of a level-1 mount; the UI derives icon, color and behavior from it and never
  * from guessing path conventions.
  *

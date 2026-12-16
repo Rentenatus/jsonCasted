@@ -91,7 +91,7 @@ public final class WoodProxyResolver {
     }
 
     /**
-     * Bundle-aware variant of the provider resolution (concept docs/concepts/JSON_BUNDLE.md, integration step 2): the
+     * Bundle-aware variant of the provider resolution (concept docs/concepts/json-bundle.md, integration step 2): the
      * load step asks the {@link JsonBundle} registry first, so every provider file is parsed exactly once and
      * shared across all resolutions ({@code B == B'}). A null bundle behaves exactly as the two-argument
      * signature - the legacy path stays untouched.
@@ -288,7 +288,7 @@ public final class WoodProxyResolver {
 
     /**
      * The strict file-relative resolution of a provider filename (binding, concept
-     * CONCEPT_ProjectView.md): a relative filename resolves against the folder of the file that
+     * project-view.md): a relative filename resolves against the folder of the file that
      * declares it; an absolute filename passes through unchanged. Before this rule relative
      * filenames resolved against the working directory of the process - a bundle only loaded
      * completely when the editor happened to run in the right folder.

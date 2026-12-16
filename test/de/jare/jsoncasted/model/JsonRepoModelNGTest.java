@@ -14,7 +14,7 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Tests for the repository restriction annotation (repositories-konzept.md): the JsonRepo class stays a single
+ * Tests for the repository restriction annotation (repositories.md): the JsonRepo class stays a single
  * unrestricted class, but it declares the object level annotation {@code allowedTypeKeys}, so every repo instance
  * can restrict its {@code contents} element types per {@code "@allowedTypeKeys": [...]} in the modeling.
  *
@@ -52,7 +52,7 @@ public class JsonRepoModelNGTest {
         final JsonClass repo = model.getOrCreateRepo();
 
         assertNotNull(repo.getField("contents").getAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS),
-                "contents must declare allowedTypeKeys on field level (repositories-konzept.md)");
+                "contents must declare allowedTypeKeys on field level (repositories.md)");
 
         final JsonModelDescriptor descriptor = model.describe();
         final JsonTypeDescriptor repoType = descriptor.getType("JsonRepo");

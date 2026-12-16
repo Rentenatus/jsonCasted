@@ -126,7 +126,7 @@ public class JsonTerms {
     public static final String TERM_FILE_NAME = "fileName";
 
     /**
-     * Annotation name (without the {@code @} prefix) of the repository restriction (repositories-konzept.md):
+     * Annotation name (without the {@code @} prefix) of the repository restriction (repositories.md):
      * the allowed concrete type keys of an object's root-Object collection fields, e.g. on a JsonRepo instance.
      * <p>
      * Used in JSON: {@code "@allowedTypeKeys": ["Calculator22", "Calculator42"]}</p>
@@ -140,7 +140,7 @@ public class JsonTerms {
     public static final String ROOT_OBJECT_TYPE = "Object";
 
     /**
-     * Annotation name (without the {@code @} prefix) of the sortable list whitelist (sstnode-konzept.md): the names
+     * Annotation name (without the {@code @} prefix) of the sortable list whitelist (sstnode.md): the names
      * of the comparator declarations (DslComparatorDef) that may be offered for sorting this collection field, e.g.
      * on a model instance.
      * <p>

@@ -388,7 +388,7 @@ public class JsonField {
     }
 
     /**
-     * Declares a named comparator for this collection field (sstnode-konzept.md, sortableList concept): the
+     * Declares a named comparator for this collection field (sstnode.md, sortableList concept): the
      * declaration is plain data (name + DSL spec) and flows into the field descriptor, so the editor can offer it
      * for sorting. The spec is NOT parsed here - that happens on use via {@link DslComparatorDef#toComparator()}.
      * The call order is the offer order in the editor.
@@ -403,7 +403,7 @@ public class JsonField {
     }
 
     /**
-     * Declares a comparator for this collection field (sstnode-konzept.md, sortableList concept).
+     * Declares a comparator for this collection field (sstnode.md, sortableList concept).
      *
      * @param def the comparator declaration.
      * @return this field, for a fluent declaration.

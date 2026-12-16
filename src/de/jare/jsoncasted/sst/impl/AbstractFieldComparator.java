@@ -10,7 +10,7 @@ import de.jare.jsoncasted.sst.ComparatorSstNode;
 import de.jare.jsoncasted.sst.SstNode;
 
 /**
- * Base class of the field-based {@link ComparatorSstNode}s (sstnode-konzept.md). The field is a dot-separated path
+ * Base class of the field-based {@link ComparatorSstNode}s (sstnode.md). The field is a dot-separated path
  * through sub-objects ({@code "address.city"}); alternatives can be coalesced with {@code '|'} ({@code "nick|name"}:
  * first non-null field of the element wins). Missing/null values sort last (ascending) or first (descending).
  *

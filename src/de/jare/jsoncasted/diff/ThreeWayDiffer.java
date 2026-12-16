@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The 3-way merge analysis of use case U1 (see docs/concepts/TREE_DIFF.md): what the user changed ({@code D_ours}) versus what
+ * The 3-way merge analysis of use case U1 (see docs/concepts/tree-diff.md): what the user changed ({@code D_ours}) versus what
  * an external file change brought ({@code D_theirs}), both against the common base. The analysis is pure — it
  * produces a {@link MergePlan} and mutates nothing.
  *

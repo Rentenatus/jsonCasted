@@ -14,7 +14,7 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Tests for the parse side of the common node view (sstnode-konzept.md): {@link de.jare.jsoncasted.lang.JsonNode}
+ * Tests for the parse side of the common node view (sstnode.md): {@link de.jare.jsoncasted.lang.JsonNode}
  * implements {@link SstNode} directly - typed scalar accessors pass through with null-on-mismatch, child/children
  * navigate the subtree, parse nodes are always model-resolved.
  *

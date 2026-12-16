@@ -9,7 +9,7 @@ package de.jare.jsoncasted.project;
 import java.io.File;
 
 /**
- * One resolved import of a {@link BundleResolver} (concept CONCEPT_ProjectImports.md section 3):
+ * One resolved import of a {@link BundleResolver} (concept project-imports.md section 3):
  * the descriptor entry, the channel it resolved through, the bundle folder (repository and
  * isolated imports resolve to their per-project cache stand) or the guidance problem when
  * nothing matched.

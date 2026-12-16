@@ -7,8 +7,8 @@
 package de.jare.jsoncasted.project;
 
 /**
- * One import entry of a bundle descriptor (concept: CONCEPT_ProjectView.md, section 6;
- * CONCEPT_ProjectImports.md section 4). The two channels of the Maven analogy: a {@code path}
+ * One import entry of a bundle descriptor (concept: project-view.md, section 6;
+ * project-imports.md section 4). The two channels of the Maven analogy: a {@code path}
  * import is a reactor reference (live, project local), a {@code version} import is a dependency
  * (frozen materialized copy from the local bundle repository). Exactly one of both must be set.
  * The identity of the link is always the {@code bundle} name, never a path; the optional

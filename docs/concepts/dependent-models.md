@@ -41,7 +41,7 @@ Zwei Mechanismen sind zu unterscheiden (siehe auch §8):
 ## 4. Export/Import-Mechanik
 
 1. **Export**: Basis-Modell A markiert `Tarif` per `asPublic()`. `addExportFrom(other)` / `addAllPublic*` stellen die PUBLIC-Typen in das Export-Set.
-2. **Import**: Abhängiges Modell B deklariert die Abhängigkeit — neu im Descriptor: `JsonModelDescriptor.imports` (Liste von Modell-Referenzen, analog zu Bundle-`imports` in `CONCEPT_ProjectImports.md`). Damit ist B→A maschinenlesbar verbucht (Editor, Reroll, Diff, BAK sehen die Kette).
+2. **Import**: Abhängiges Modell B deklariert die Abhängigkeit — neu im Descriptor: `JsonModelDescriptor.imports` (Liste von Modell-Referenzen, analog zu Bundle-`imports` in `project-imports.md`). Damit ist B→A maschinenlesbar verbucht (Editor, Reroll, Diff, BAK sehen die Kette).
 3. **Cross-Model-Typauflösung (fehlt heute)**: B löst Feldtypen zuerst in eigenen Klassen, dann in den importierten Modellen gegen deren PUBLIC-Exporte (aufgelöste Descriptoren inkl. Annotationen/editString). Ohne diesen Schritt bleibt `addExportFrom` ein Namenstrick ohne Wirkung.
 
 ## 5. Zwei Sichten auf die Modelle (getrennte Ebenen)
@@ -64,10 +64,10 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 ## 8. Bezug zu bestehenden Konzepten
 
-- `definitions-konzept.md`: Definitions-Scope auf Objekt-Ebene (CONTAINMENT inline vs. Referenz) — orthogonal; wood-ID ist die Identität, `JsonDefinitions` der Ort.
-- `repositories-konzept.md`: Repos mit `@allowedTypeKeys`; Visibility bleibt Typ-Ebene, allowedTypeKeys Repo-Ebene.
-- `woodid-notation-konzept.md`: `<"id">`-Notation, ID-Vergabe-Politik am Feld (write-seitig, `DefinitionsContext`); §6 dieses Konzepts erweitert um „ID bei Geburt für PUBLIC".
-- `CONCEPT_ProjectImports.md` (wjj): Bundle-Imports als Analogon für Modell-Imports (`JsonModelDescriptor.imports`).
+- `definitions.md`: Definitions-Scope auf Objekt-Ebene (CONTAINMENT inline vs. Referenz) — orthogonal; wood-ID ist die Identität, `JsonDefinitions` der Ort.
+- `repositories.md`: Repos mit `@allowedTypeKeys`; Visibility bleibt Typ-Ebene, allowedTypeKeys Repo-Ebene.
+- `wood-id-notation.md`: `<"id">`-Notation, ID-Vergabe-Politik am Feld (write-seitig, `DefinitionsContext`); §6 dieses Konzepts erweitert um „ID bei Geburt für PUBLIC".
+- `project-imports.md` (wjj): Bundle-Imports als Analogon für Modell-Imports (`JsonModelDescriptor.imports`).
 
 ## 9. Offene Punkte / TODO
 
@@ -77,4 +77,4 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 - [ ] ID-Vergabe: `AddNodeCommand` (jce) + Writer (jc) implementieren.
 - [ ] Validator `model.woodId.missingOnPublicType`.
 - [ ] Export-Set/Visibility **erstmals testen** (heute komplett ungetestet).
-- [ ] Querverweise in `repositories-konzept.md`, `definitions-konzept.md`, `woodid-notation-konzept.md`, `annotationen-konzept.md`, wjj `CONCEPT_ProjectImports.md`.
+- [ ] Querverweise in `repositories.md`, `definitions.md`, `wood-id-notation.md`, `annotations.md`, wjj `project-imports.md`.

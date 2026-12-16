@@ -728,7 +728,7 @@ The **Wood system** provides EMF-like reference and resource mechanics directly 
 }
 ```
 *A relative `filename` resolves strictly against the folder of the file that declares it*
-(binding; absolute paths pass through - see `docs/concepts/WOOD_STRUCTURE.md`).
+(binding; absolute paths pass through - see `docs/concepts/wood-structure.md`).
 
 **2. Define Object Identity:**
 ```json

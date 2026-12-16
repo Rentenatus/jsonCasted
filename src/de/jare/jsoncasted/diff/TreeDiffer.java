@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The tree diff engine, written once against {@link DifferableNode} (see {@code docs/concepts/TREE_DIFF.md}). One invocation
+ * The tree diff engine, written once against {@link DifferableNode} (see {@code docs/concepts/tree-diff.md}). One invocation
  * compares one representation only; it is a pure function — neither side is ever mutated, the result is a
  * {@link DiffReport}.
  *

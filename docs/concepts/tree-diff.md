@@ -4,7 +4,7 @@
 
 This concept works through the **requirements of the diff logic** — deliberately
 *before* implementing the `JsonBundle`/`EditBundle` cores (see
-`JSON_BUNDLE.md`), because only a full understanding of the diff requirements
+`json-bundle.md`), because only a full understanding of the diff requirements
 tells us **which data the core must carry**. Each requirement below is traced
 to existing code, to planned concepts, or to a discovered gap.
 
@@ -155,7 +155,7 @@ ordered `List` (verified). No core change needed.
 A `LINK_TARGET` delta or an identity REMOVE/ADD radiates: the decision must
 show which **dependents** are affected. Lookup sources:
 `EditLinkingSet.getReferencesTo(linkTarget)` (exists) and
-`EditBundle.getDependents(synonym)` (planned in `JSON_BUNDLE.md`, step 3).
+`EditBundle.getDependents(synonym)` (planned in `json-bundle.md`, step 3).
 Removing a wood ID that is still referenced must surface as a conflict of its
 own, not silently create dangling links.
 
@@ -171,7 +171,7 @@ own, not silently create dangling links.
   affected dependent resources (bundle graph). A report entry reads:
   "object `dep::5` removed — referenced by A (`$.content[2].ref`) and E
   (`$.items[0]`)".
-- The report feeds the `CONSUMED` + `STALE` policy from `JSON_BUNDLE.md`:
+- The report feeds the `CONSUMED` + `STALE` policy from `json-bundle.md`:
   `KEEP_OLD_AND_WARN` (default) or `SWITCH_TO_NEW` (reload shared instance,
   re-resolve dependents — the "merge" outcome discussed).
 
@@ -390,7 +390,7 @@ Design boundaries — the interface must **not** break these:
 | R1 | Qualified wood ID per node | matching phase 1 | **exists** (`JsonNode.getObjectId`, `EditNodeAbstract.getObjektId`) |
 | R2 | Link target per node | radiating analysis | **exists** (`JsonNode.getLink`, `EditNodeAbstract.getLinkTarget`) |
 | R3 | Deterministic child order | traversal | **exists** (`LinkedHashMap`, ordered children list) |
-| R4 | Fingerprint + status on the resource itself | change detection, conflict quadrant | planned (`JSON_BUNDLE.md` state model) — now motivated by diff as well. **Edit-layer refinement:** the `EditTree` *adopts* the fingerprint of its origin file at import (the layer-1 `JsonResource` is discarded) and refreshes it on every save; this is what lets the editor decide whether a plain overwrite is allowed (see save guard in `JSON_BUNDLE.md`) |
+| R4 | Fingerprint + status on the resource itself | change detection, conflict quadrant | planned (`json-bundle.md` state model) — now motivated by diff as well. **Edit-layer refinement:** the `EditTree` *adopts* the fingerprint of its origin file at import (the layer-1 `JsonResource` is discarded) and refreshes it on every save; this is what lets the editor decide whether a plain overwrite is allowed (see save guard in `json-bundle.md`) |
 | R5 | **Retention of the import state (base) per EditTree** | U1 3-way — *the* precondition | **CLOSED (G1)** — `EditTree.adoptBaseSnapshot` holds the imported `JsonResource`; the save refresh is `adoptSavedBase` |
 | R6 | Re-parse "theirs" through the normal import path, isolated node identities | U1 | exists as a **rule** (no code gap): never match by `editId` |
 | R7 | Command layer for replay of deltas | merge application | **exists** (command package, all basic ops) |
@@ -423,7 +423,7 @@ Design boundaries — the interface must **not** break these:
   reparse-trigger role unchanged.
 
 Everything else the diff needs is either already in the code or already
-planned in `JSON_BUNDLE.md` — the concept confirms the core design instead of
+planned in `json-bundle.md` — the concept confirms the core design instead of
 overturning it.
 
 ---

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The project document (concept: CONCEPT_ProjectView.md, section 1). It lives as
+ * The project document (concept: project-view.md, section 1). It lives as
  * {@code .wood/project.json} in the project root folder, is itself plain JSON and therefore a
  * first-class editing candidate of the Wood editor.
  *
