@@ -297,6 +297,7 @@ public class JsonInterface implements JsonInter {
         return Collections.unmodifiableCollection(implementors);
     }
 
+    @Override
     public JsonTypeOrigin getOrigin() {
         return origin;
     }
