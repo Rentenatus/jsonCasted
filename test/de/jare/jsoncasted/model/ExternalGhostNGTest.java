@@ -44,7 +44,6 @@ public class ExternalGhostNGTest {
         final JsonClass tarif = model.newJsonReflect(SharedNode.class);
         tarif.addField("text", asString);
         tarif.asPublic();
-        model.addExport(tarif.getcName());
         final JsonClass internal = model.newJsonReflect(SharedRefBox.class);
         internal.addField("left", tarif);
         return model;
@@ -159,15 +158,19 @@ public class ExternalGhostNGTest {
     }
 
     /**
-     * Re-export protection (dependent-models.md §11): the ghost is not PUBLIC in B, so it can neither enter B's
-     * export set nor be transferred by addExportFrom; a transitive import (C imports B, B imports A) still
-     * resolves the type as an external ghost through the chain.
+     * Re-export protection (dependent-models.md §11): the ghost is not PUBLIC in B, so it is not re-exportable
+     * (the export set is removed; PUBLIC alone is the rule, and the ghost is not PUBLIC); a transitive import
+     * (C imports B, B imports A) still resolves the type as an external ghost through the chain.
      */
     @Test
     public void testGhostIsNotReExportableButTransitivelyImportable() {
         final JsonModel a = modelA();
         final JsonModel b = modelB(a);
-        assertFalse(b.getExportSet().contains(NODE), "B's export set must not contain A's Tarif");
+        final JsonTypeDescriptor ghostInB = b.getOrCreateDescriptor().getType(NODE);
+        assertTrue(ghostInB.isExternal());
+        assertFalse(ghostInB.isPublic(), "the ghost is not PUBLIC in B - not re-exportable");
+        assertFalse(b.getOrCreateDescriptor().getTypeNames().contains(NODE),
+                "and not an own type of B either");
 
         final JsonModel c = new JsonModel("ghostC");
         c.addBasicModel();
@@ -176,7 +179,6 @@ public class ExternalGhostNGTest {
         assertNotNull(viaC, "transitive import C->B->A must resolve the type");
         assertTrue(viaC.isExternal(), "still an external ghost in C");
         assertFalse(viaC.isPublic(), "and still not re-exportable from C");
-        assertFalse(c.getExportSet().contains(NODE));
     }
 
     /**

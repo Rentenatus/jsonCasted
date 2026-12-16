@@ -55,33 +55,26 @@ public class PublicTypeWoodIdNGTest {
     }
 
     /**
-     * The export set (first test of it, dependent-models.md §9): without an explicit asPublic() nothing is
-     * exported; addExport marks the type PUBLIC and adds it; addExportFrom transfers only PUBLIC types that are
-     * in the other model's export set.
+     * PUBLIC is the only export rule (dependent-models.md §3/§11): the old export set (addExport/addExportFrom)
+     * is removed; only an explicit asPublic() makes a type exportable/importable - everything else stays
+     * PROTECTED and internal.
      */
     @Test
-    public void testExportSetOnlyContainsExplicitPublic() {
+    public void testOnlyExplicitPublicIsExportable() {
         final JsonModel modelA = new JsonModel("visA");
         modelA.addBasicModel();
         final JsonClass tarif = modelA.newJsonReflect(SharedNode.class);
         final JsonClass holder = modelA.newJsonReflect(SharedRefBox.class);
 
-        modelA.addAllPublicClasses();
-        assertTrue(modelA.getExportSet().isEmpty(),
-                "with the PROTECTED default, addAllPublicClasses must export nothing");
+        assertFalse(JsonTypeVisibility.isPublic(tarif.getVisibility()),
+                "with the PROTECTED default nothing is public");
+        assertFalse(JsonTypeVisibility.isPublic(holder.getVisibility()));
 
         tarif.asPublic();
-        modelA.addExport(tarif.getcName());
-        assertTrue(modelA.getExportSet().contains(tarif.getcName()));
-        assertFalse(modelA.getExportSet().contains(holder.getcName()),
-                "the PROTECTED holder must not be exported");
-
-        final JsonModel modelB = new JsonModel("visB");
-        modelB.addBasicModel();
-        modelB.addExportFrom(modelA);
-        assertTrue(modelB.getExportSet().contains(tarif.getcName()),
-                "addExportFrom must import the PUBLIC export of A");
-        assertFalse(modelB.getExportSet().contains(holder.getcName()));
+        assertTrue(JsonTypeVisibility.isPublic(tarif.getVisibility()),
+                "asPublic() is the one and only export switch");
+        assertFalse(JsonTypeVisibility.isPublic(holder.getVisibility()),
+                "the holder stays PROTECTED and internal");
     }
 
     /**

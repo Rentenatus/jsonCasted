@@ -47,7 +47,6 @@ public class ModelImportsNGTest {
         final JsonClass tarif = model.newJsonReflect(SharedNode.class);
         tarif.addField("text", asString);
         tarif.asPublic();
-        model.addExport(tarif.getcName());
         final JsonClass internal = model.newJsonReflect(SharedRefBox.class);
         internal.addField("left", tarif);
         return model;

@@ -1,6 +1,6 @@
 # Konzept: Abhängige Modelle — Export/Import von PUBLIC-Typen und ID-Vergabe bei Geburt
 
-**Status**: beschlossen (Diskussion 2026-12, develop-Phase — Bruch des PUBLIC-Defaults unkritisch, nur ein Modell nutzt das Export-Set produktiv; Export-Set war bis dato ohne Laufzeitkonsumenten und ungetestet).
+**Status**: beschlossen und umgesetzt (develop-Phase). Das alte Export-Set (`addExport`/`addExportFrom`/`addAllPublic*`, runtime-only, nie serialisiert, ohne Produktionskonsumenten) wurde entfernt — PUBLIC an der Visibility ist die einzige Export-Regel.
 **Betroffene Projekte**: `jsonCasted` (Model, Visibility, Writer), `jsonCasted_edit` (Builder/Phase 2, AddNodeCommand, Validator), `WoodJsonJack` (Editor-Sichtbarkeit). Doku-Querverweise siehe §9.
 
 ---
@@ -23,7 +23,7 @@ Zwei Modelle beschreiben dieselbe fachliche Schnittstelle redundant, z. B.:
 
 ## 3. Sichtbarkeit: PUBLIC / PROTECTED (Semantik-Erweiterung)
 
-`JsonTypeVisibility` (jc, `model/JsonTypeVisibility.java`) existiert bereits an jedem `JsonType` (`getVisibility()`, `asPublic()`, `asProtected()`), wird aber heute nur im Export-Set von `JsonModel` konsumiert (`addAllPublic*`, `addExportFrom`).
+`JsonTypeVisibility` (jc, `model/JsonTypeVisibility.java`) sitzt an jedem `JsonType` (`getVisibility()`, `asPublic()`, `asProtected()`); konsumiert wird sie vom Import-Fallback (`importPublics` + Ghost-Regel, §11) und der Descriptor-Visibility. Das frühere Export-Set von `JsonModel` wurde als obsolet entfernt.
 
 **Erweiterte Bedeutung (beschlossen):**
 
@@ -36,13 +36,13 @@ Zwei Modelle beschreiben dieselbe fachliche Schnittstelle redundant, z. B.:
 
 Zwei Mechanismen sind zu unterscheiden (siehe auch §8):
 - **Intra-Modell-Vererbung**: `newJsonReflect(clazz, parent)` / `JsonClass.addFromSuperclass(parent)` — Felder erben innerhalb eines Modells.
-- **Inter-Modell-Export**: Export-Set + Import (dieses Konzept) — Typen werden zwischen Modellen geteilt.
+- **Inter-Modell-Export**: PUBLIC-Visibility + Import (`importPublics`, dieses Konzept) — Typen werden zwischen Modellen geteilt.
 
 ## 4. Export/Import-Mechanik
 
-1. **Export**: Basis-Modell A markiert `Tarif` per `asPublic()`. `addExportFrom(other)` / `addAllPublic*` stellen die PUBLIC-Typen in das Export-Set.
+1. **Export**: Basis-Modell A markiert `Tarif` per `asPublic()` — PUBLIC allein ist die Export-Regel (das frühere Export-Set ist entfernt).
 2. **Import**: Abhängiges Modell B deklariert die Abhängigkeit — neu im Descriptor: `JsonModelDescriptor.imports` (Liste von Modell-Referenzen, analog zu Bundle-`imports` in `project-imports.md`). Damit ist B→A maschinenlesbar verbucht (Editor, Reroll, Diff, BAK sehen die Kette).
-3. **Cross-Model-Typauflösung (fehlt heute)**: B löst Feldtypen zuerst in eigenen Klassen, dann in den importierten Modellen gegen deren PUBLIC-Exporte (aufgelöste Descriptoren inkl. Annotationen/editString). Ohne diesen Schritt bleibt `addExportFrom` ein Namenstrick ohne Wirkung.
+3. **Cross-Model-Typauflösung (umgesetzt, §11)**: B löst Feldtypen zuerst in eigenen Klassen, dann über `importPublics` in den importierten Modellen gegen deren PUBLIC-Exporte (als externe Ghosts inkl. Annotationen/editString).
 
 ## 5. Zwei Sichten auf die Modelle (getrennte Ebenen)
 
@@ -76,7 +76,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 - [x] Cross-Model-Typauflösung: `JsonModel.importPublics(other)` + `JsonModelDescriptor.addImportedModel(ref, desc)`; `getType`/`getTypePerceptive` (Descriptor) und `getJsonClass`/`getJsonInter` (JsonModel) fallen bei Miss in die importierten Modelle zurück — **nur deren PUBLIC-Typen**, zyklussicher (visited-set). Verbleibend offen: file-seitiges Wiring in wjj (import-Referenz aus model.json auf die Modell-Datei auflösen und `addImportedModel` beim Laden aufrufen).
 - [x] ID-Vergabe: Editor-seitig im Funnel `EditTree.addChild` (jce — deckt `AddNodeCommand`, Paste, Undo-of-Delete ab), writer-seitig in `ObjectWriteWalker.writeObjectProf`/`prefixedWoodId` (jc).
 - [x] Validator `model.woodId.missingOnPublicType` (`PublicTypeWoodIdValidator`, jce, registriert in `CoreEditValidatorContributor`).
-- [x] Export-Set/Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default, Export-Set, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip).
+- [x] Visibility **erstmals testen** (`PublicTypeWoodIdNGTest`, jc: Default PROTECTED, asPublic, Writer-ID bei PUBLIC-Containment, INLINE/PREFIXED, Descriptor-Roundtrip). Export-Set entfernt.
 - [x] Querverweise in `repositories.md`, `definitions.md`, `wood-id-notation.md`, `annotations.md`, wjj `project-imports.md`.
 
 ## 10. Umsetzungsstand (develop, nicht committed)
@@ -95,7 +95,7 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 **Beschlossen:**
 
 - `JsonTypeDescriptor.external` (Boolean, null = eigener Typ; nur TRUE wird serialisiert): Markierung für Ghost-Views importierter Typen.
-- **Ghost-Fallback**: `JsonModelDescriptor.getType/getTypePerceptive` liefern bei Import-Miss einen **gecachten Ghost** (`modelRef::typeName`) des PUBLIC-Typs aus dem importierten Modell — Struktur (Felder, Ctor-Params, Annotationen, permittedValues) sichtbar, `external=TRUE`, aber **`visibility` bleibt null (nicht PUBLIC!)**. Das PUBLIC-Gate passiert an dem *echten* Typ im exportierenden Modell, bevor der Ghost gebaut wird; der Ghost selbst ist in B nicht PUBLIC und damit **nicht re-exportierbar** (kein Export-Set-Eintrag, kein `addExportFrom`-Transfer, transitiver Import C→B→A funktioniert trotzdem über das `external`-Marker, das den Ghost durch die Kette trägt). Feldtypen der Ghost-Felder referenzieren nur Namen und werden lazy wieder über `getType` aufgelöst (PUBLIC → wieder Ghost, PROTECTED → null → Warning). **Die Rekursion terminiert**, weil nichts eager kopiert wird. Ghosts landen nie in `describedTypes`.
+- **Ghost-Fallback**: `JsonModelDescriptor.getType/getTypePerceptive` liefern bei Import-Miss einen **gecachten Ghost** (`modelRef::typeName`) des PUBLIC-Typs aus dem importierten Modell — Struktur (Felder, Ctor-Params, Annotationen, permittedValues) sichtbar, `external=TRUE`, aber **`visibility` bleibt null (nicht PUBLIC!)**. Das PUBLIC-Gate passiert an dem *echten* Typ im exportierenden Modell, bevor der Ghost gebaut wird; der Ghost selbst ist in B nicht PUBLIC und damit **nicht re-exportierbar** (nicht PUBLIC in B, kein eigener `describedTypes`-Eintrag; transitiver Import C→B→A funktioniert über das `external`-Marker, das den Ghost durch die Kette trägt). Feldtypen der Ghost-Felder referenzieren nur Namen und werden lazy wieder über `getType` aufgelöst (PUBLIC → wieder Ghost, PROTECTED → null → Warning). **Die Rekursion terminiert**, weil nichts eager kopiert wird. Ghosts landen nie in `describedTypes`.
 - **PUBLIC-Regeln greifen nicht auf Ghosts** (Review-Fix F2/F3): `EditTree.assignBirthWoodIds` und `PublicTypeWoodIdValidator` schließen `external` aus, ebenso Link-Stubs (`isLinkReference`) — ein Ghost in B bekommt keine birth-id und meldet keinen missing-id-Fehler; in B ist die korrekte Form immer der `_woodLink`-Stub.
 - **No-Copy-Regel**: `JsonClass/JsonMap.describeDependencies` kopiert einen Feldtyp nicht, wenn `context.getTypeViaImports(name)` ihn als importierten PUBLIC-Typ auflöst. `JsonModel.describe()` wired die Imports **vor** dem `describeDependencies`-Lauf.
 - **Bau-Verbot**: `BuilderService.buildObject/buildList/buildValue` verweigern externe Typen (`model.isOwnClass/isOwnInterface`): „must be linked, not built“ — B baut Tarif nie; Phase 2 hängt die fertige A-Instanz aus der id→Object-Map ein. Das Verbot ist **immer ein harter Fehler** (`externalTypeException` wirft unabhängig vom lenienten `throwClassEx` — ein stilles null würde ein unsichtbares Loch im Objektgraph reißen); im Maven-Build durch `ExternalGhostNGTest.testBuilderRefusesExternalType[EvenInLenientMode]` abgesichert.

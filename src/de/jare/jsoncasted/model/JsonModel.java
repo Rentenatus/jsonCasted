@@ -50,7 +50,6 @@ public class JsonModel {
     final HashMap<String, JsonInter> interfaces;
     final HashMap<String, JsonClass> enums;
     final JsonDefinitions definitionsRoot;
-    private final Set<String> exports;
     private final HashMap<String, JsonRepoModel> repoModels;
 
     /**
@@ -73,7 +72,6 @@ public class JsonModel {
         this.classes = new HashMap<>();
         this.interfaces = new HashMap<>();
         this.enums = new HashMap<>();
-        this.exports = new HashSet<>();
         this.repoModels = new HashMap<>();
         this.importedModels = new ArrayList<>();
         this.withSelfDescription = false;
@@ -519,53 +517,6 @@ public class JsonModel {
         addClass(jClass);
     }
 
-    public List<String> getExports() {
-        return new ArrayList<>(exports);
-    }
-
-    public Set<String> getExportSet() {
-        return Collections.unmodifiableSet(exports);
-    }
-
-    public JsonModel addExport(String export) {
-        JsonClass jc = getJsonClass(export); // Ensure the class exists in the model before exporting
-        if (jc == null) {
-            JsonInter ji = getJsonInter(export);
-            if (ji == null) {
-                throw new IllegalArgumentException("Cannot export unknown type: " + export);
-            } else {
-                ji.asPublic();
-            }
-        } else {
-            jc.asPublic();
-        }
-        exports.add(export);
-        return this;
-    }
-
-    public JsonModel addAllPublic() {
-        return addAllPublicClasses().addAllPublicInterfaces();
-    }
-
-    public JsonModel addAllPublicClasses() {
-        for (JsonClass jc : classes.values()) {
-            if (JsonTypeVisibility.isPublic(jc.getVisibility())) {
-                exports.add(jc.getcName());
-            }
-        }
-        return this;
-    }
-
-    public JsonModel addAllPublicInterfaces() {
-        for (JsonInter ji : interfaces.values()) {
-            if (JsonTypeVisibility.isPublic(ji.getVisibility())) {
-                exports.add(ji.getcName());
-            }
-
-        }
-        return this;
-    }
-
     /**
      * Checks whether a class name belongs to this model itself (not to an imported model).
      *
@@ -615,21 +566,6 @@ public class JsonModel {
      */
     public List<JsonModel> getImportedModels() {
         return Collections.unmodifiableList(importedModels);
-    }
-
-    public JsonModel addExportFrom(JsonModel otherModel) {
-        Set<String> export = otherModel.getExportSet();
-        for (JsonClass jc : otherModel.getClassesList()) {
-            if (JsonTypeVisibility.isPublic(jc.getVisibility()) && export.contains(jc.getcName())) {
-                exports.add(jc.getcName());
-            }
-        }
-        for (JsonInter ji : otherModel.getInterfacesList()) {
-            if (JsonTypeVisibility.isPublic(ji.getVisibility()) && export.contains(ji.getcName())) {
-                exports.add(ji.getcName());
-            }
-        }
-        return this;
     }
 
     // Methods for dynamically creating JSON class definitions
