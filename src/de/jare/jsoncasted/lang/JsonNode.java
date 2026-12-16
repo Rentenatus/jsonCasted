@@ -48,7 +48,7 @@ public class JsonNode implements DifferableNode, SstNode {
     private Integer sourceLine; // line number in the source JSON text (1-based)
     private Integer sourceColumn; // column position in the source JSON text (0-based)
     private String memberKey; // member key under which this node sits in its parent (set by put)
-    private Long merkleHash; // memoized Merkle subtree hash (diff machinery, see docs/konzepte/TREE_DIFF.md)
+    private Long merkleHash; // memoized Merkle subtree hash (diff machinery, see docs/concepts/TREE_DIFF.md)
 
     private JsonNode(JsonNodeType type,
             Map<String, JsonNode> objectValue,
@@ -422,7 +422,7 @@ public class JsonNode implements DifferableNode, SstNode {
         return linkKey;
     }
 
-    // --- DifferableNode: read-only semantic projection for the diff engine (see docs/konzepte/TREE_DIFF.md) ---
+    // --- DifferableNode: read-only semantic projection for the diff engine (see docs/concepts/TREE_DIFF.md) ---
     @Override
     public NodeKind getKind() {
         switch (type) {

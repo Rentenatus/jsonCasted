@@ -9,7 +9,7 @@ package de.jare.jsoncasted.diff;
 import java.util.List;
 
 /**
- * The one canonical Merkle hash recipe for the whole diff machinery (see {@code docs/konzepte/TREE_DIFF.md}, Merkle section).
+ * The one canonical Merkle hash recipe for the whole diff machinery (see {@code docs/concepts/TREE_DIFF.md}, Merkle section).
  * Both representations ({@code JsonNode}, {@code EditNodeAbstract}) must agree bit for bit, therefore the mixer lives
  * exactly once, here.
  *

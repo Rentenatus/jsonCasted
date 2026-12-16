@@ -190,7 +190,7 @@ On top of single files, jsonCasted knows **projects** (`.wood/project.json`) and
 - `JsonBundle.open(mainFile, resolver, debug)` — namespaced open with import wiring: imported bundles are registered in their own namespaces and wired via `wire()`, so cross-bundle `bundleName::id` / `itemBase::id` links resolve. Unresolved imports stay soft (warnings), ID collisions across wired namespaces are hard errors. `getRegisteredResources()` exposes all registered resources of all namespaces for the convert layer.
 - Legacy lane (no resolver) stays byte-identical.
 
-See `docs/konzepte/JSON_BUNDLE.md` (provider/namespaces, import wiring) and `docs/JSON_CASTED.md`.
+See `docs/concepts/JSON_BUNDLE.md` (provider/namespaces, import wiring) and `docs/JSON_CASTED.md`.
 
 ---
 

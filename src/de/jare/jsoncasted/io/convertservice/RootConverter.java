@@ -54,7 +54,7 @@ public final class RootConverter {
     }
 
     /**
-     * Converts a JSON resource into a JsonItem through the bundle registry (concept docs/konzepte/JSON_BUNDLE.md,
+     * Converts a JSON resource into a JsonItem through the bundle registry (concept docs/concepts/JSON_BUNDLE.md,
      * integration step 2): the resolution runs on the bundle's shared instances - the resource's transitive
      * provider closure comes from {@link JsonBundle#toSystem}, provider loads ask the registry first, so
      * every file is parsed exactly once per bundle ({@code B == B'}). A null bundle behaves exactly as the
