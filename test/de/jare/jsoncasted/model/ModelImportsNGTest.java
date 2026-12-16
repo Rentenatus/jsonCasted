@@ -81,7 +81,9 @@ public class ModelImportsNGTest {
 
         final JsonTypeDescriptor viaDescriptor = b.getOrCreateDescriptor().getType(NODE);
         assertNotNull(viaDescriptor, "the PUBLIC type must resolve via descriptor fallback");
-        assertTrue(viaDescriptor.isPublic());
+        assertTrue(viaDescriptor.isExternal(), "served as external ghost (dependent-models.md §11)");
+        assertFalse(viaDescriptor.isPublic(), "the ghost is not PUBLIC in B - not re-exportable");
+        assertTrue(a.getOrCreateDescriptor().getType(NODE).isPublic(), "the REAL type stays PUBLIC in A");
 
         assertTrue(b.getOrCreateDescriptor().getImports().contains("modelA"),
                 "the dependency B->A must be recorded: " + b.getOrCreateDescriptor().getImports());

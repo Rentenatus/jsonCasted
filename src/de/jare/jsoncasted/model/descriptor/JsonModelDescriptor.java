@@ -12,7 +12,6 @@ import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.JsonWriteException;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNode;
-import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import java.io.File;
@@ -229,7 +228,9 @@ public class JsonModelDescriptor {
         }
         for (Map.Entry<String, JsonModelDescriptor> entry : importedModels.entrySet()) {
             final JsonTypeDescriptor found = entry.getValue().getTypeResolved(typeName, false, visited);
-            if (found != null && found.isPublic()) {
+            // PUBLIC gate happens on the REAL type in the exporting model; a ghost coming through an
+            // intermediate model (transitive import) is accepted via its external marker
+            if (found != null && (found.isPublic() || found.isExternal())) {
                 return ghostOf(entry.getKey(), found);
             }
         }
@@ -237,14 +238,16 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Builds (and caches) the external ghost view of an imported PUBLIC type: same name, node type, visibility
-     * PUBLIC and the same field/constructor-param/annotation structure (fields reference their types by name only,
-     * so no recursion happens), but marked {@code external} so the importing model can display and validate the
-     * type yet never build it - it must be linked ({@code _woodLink}) instead. The ghost is never registered in
-     * {@code describedTypes}, so it does not leak into this model's description file.
+     * Builds (and caches) the external ghost view of an imported PUBLIC type: same name, node type and the same
+     * field/constructor-param/annotation structure (fields reference their types by name only, so no recursion
+     * happens), but marked {@code external} and deliberately NOT PUBLIC - the PUBLIC gate already happened on the
+     * real type in the exporting model. A non-PUBLIC ghost can never be re-exported from the importing model and
+     * triggers none of the PUBLIC rules there (no birth id, no missing-id error); the importing model can display and
+     * validate the type yet never build it - it must be linked ({@code _woodLink}) instead. The ghost is never
+     * registered in {@code describedTypes}, so it does not leak into this model's description file.
      *
      * @param modelRef the model reference the type was imported from
-     * @param real the real descriptor of the imported model
+     * @param real the real descriptor of the imported model (or a ghost of an intermediate model)
      * @return the cached ghost descriptor.
      */
     private JsonTypeDescriptor ghostOf(String modelRef, JsonTypeDescriptor real) {
@@ -252,7 +255,6 @@ public class JsonModelDescriptor {
         return externalGhosts.computeIfAbsent(cacheKey, k -> {
             final JsonTypeDescriptor ghost = new JsonTypeDescriptor(real.getTypeName())
                     .withNodeType(real.getNodeType())
-                    .withVisibility(JsonTypeVisibility.PUBLIC)
                     .withExternal(Boolean.TRUE)
                     .withSkippingNulls(real.isSkippingNulls())
                     .withPrimitive(real.isPrimitive())

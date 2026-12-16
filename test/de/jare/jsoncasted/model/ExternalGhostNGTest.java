@@ -78,8 +78,9 @@ public class ExternalGhostNGTest {
 
         final JsonTypeDescriptor ghost = desc.getType(NODE);
         assertNotNull(ghost, "the PUBLIC import must resolve");
-        assertTrue(ghost.isPublic());
         assertTrue(ghost.isExternal(), "an imported type is an external ghost");
+        assertFalse(ghost.isPublic(),
+                "the ghost must NOT be PUBLIC in B - otherwise it could be re-exported and would trigger the PUBLIC rules (birth id, validator)");
         assertEquals(ghost.getFields().size(), 1, "the ghost keeps the field structure visible");
         assertSame(desc.getType(NODE), ghost, "the ghost is cached - same instance on repeat");
         assertFalse(desc.getTypeNames().contains(NODE),
@@ -129,6 +130,27 @@ public class ExternalGhostNGTest {
                     "the build exception must name the rule: " + ex.getMessage());
             assertTrue(ex.getMessage().contains(NODE));
         }
+    }
+
+    /**
+     * Re-export protection (dependent-models.md §11): the ghost is not PUBLIC in B, so it can neither enter B's
+     * export set nor be transferred by addExportFrom; a transitive import (C imports B, B imports A) still
+     * resolves the type as an external ghost through the chain.
+     */
+    @Test
+    public void testGhostIsNotReExportableButTransitivelyImportable() {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a);
+        assertFalse(b.getExportSet().contains(NODE), "B's export set must not contain A's Tarif");
+
+        final JsonModel c = new JsonModel("ghostC");
+        c.addBasicModel();
+        c.importPublics(b);
+        final JsonTypeDescriptor viaC = c.getOrCreateDescriptor().getType(NODE);
+        assertNotNull(viaC, "transitive import C->B->A must resolve the type");
+        assertTrue(viaC.isExternal(), "still an external ghost in C");
+        assertFalse(viaC.isPublic(), "and still not re-exportable from C");
+        assertFalse(c.getExportSet().contains(NODE));
     }
 
     /**
