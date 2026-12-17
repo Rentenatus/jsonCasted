@@ -8,6 +8,7 @@ package de.jare.jsoncasted.model.descriptor;
 
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
@@ -187,6 +188,11 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      */
     public boolean contains(JsonTypeDescriptor check) {
         if (this == check || this.getTypeName().equals(check.getTypeName())) {
+            return true;
+        }
+        if (JsonTerms.ROOT_OBJECT_TYPE.equals(this.getTypeName())) {
+            // root Object is the quasi-<?> cast: it contains every type, mirroring
+            // JsonUnknown.contains() at model level (model/item/JsonUnknown.java)
             return true;
         }
         for (JsonTypeDescriptor implementor : implementors) {

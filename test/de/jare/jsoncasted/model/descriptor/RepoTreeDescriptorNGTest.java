@@ -128,6 +128,13 @@ public class RepoTreeDescriptorNGTest {
         // in-memory map stays complete: own + basic + clone
         assertTrue(desc.getTypeNames().contains(box));
         assertTrue(desc.getTypeNames().contains(tarif));
+
+        // root Object is the quasi-<?> cast also at descriptor level (JsonTypeDescriptor.contains),
+        // mirroring JsonUnknown.contains at model level - contents: LIST<Object> accepts any type leaf
+        final JsonTypeDescriptor objectType = desc.getType("Object");
+        assertNotNull(objectType, "root Object in map");
+        assertTrue(objectType.contains(desc.getType(box)), "Object descriptor contains every type");
+        assertTrue(objectType.contains(desc.getType(tarif)), "Object descriptor contains external clones too");
     }
 
     /**
