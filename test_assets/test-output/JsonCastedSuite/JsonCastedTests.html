@@ -1,0 +1,1325 @@
+<html>
+<head>
+<title>TestNG:  JsonCastedTests</title>
+<link href="../testng.css" rel="stylesheet" type="text/css" />
+<link href="../my-testng.css" rel="stylesheet" type="text/css" />
+
+<style type="text/css">
+.log { display: none;} 
+.stack-trace { display: none;} 
+</style>
+<script type="text/javascript">
+<!--
+function flip(e) {
+  current = e.style.display;
+  if (current == 'block') {
+    e.style.display = 'none';
+    return 0;
+  }
+  else {
+    e.style.display = 'block';
+    return 1;
+  }
+}
+
+function toggleBox(szDivId, elem, msg1, msg2)
+{
+  var res = -1;  if (document.getElementById) {
+    res = flip(document.getElementById(szDivId));
+  }
+  else if (document.all) {
+    // this is the way old msie versions work
+    res = flip(document.all[szDivId]);
+  }
+  if(elem) {
+    if(res == 0) elem.innerHTML = msg1; else elem.innerHTML = msg2;
+  }
+
+}
+
+function toggleAllBoxes() {
+  if (document.getElementsByTagName) {
+    d = document.getElementsByTagName('div');
+    for (i = 0; i < d.length; i++) {
+      if (d[i].className == 'log') {
+        flip(d[i]);
+      }
+    }
+  }
+}
+
+// -->
+</script>
+
+</head>
+<body>
+<h2 align='center'>JsonCastedTests</h2><table border='1' align="center">
+<tr>
+<td>Tests passed/Failed/Skipped:</td><td>249/0/0</td>
+</tr><tr>
+<td>Started on:</td><td>Sat Dec 05 03:19:13 CET 2026</td>
+</tr>
+<tr><td>Total time:</td><td>0 seconds (893 ms)</td>
+</tr><tr>
+<td>Included groups:</td><td></td>
+</tr><tr>
+<td>Excluded groups:</td><td></td>
+</tr>
+</table><p/>
+<small><i>(Hover the method name to see the test class name)</i></small><p/>
+<table width='100%' border='1' class='invocation-passed'>
+<tr><td colspan='4' align='center'><b>PASSED TESTS</b></td></tr>
+<tr><td><b>Test method</b></td>
+<td><b>Attribute(s)</b></td>
+<td width="30%"><b>Exception</b></td>
+<td width="10%"><b>Time (seconds)</b></td>
+<td><b>Instance</b></td>
+</tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.defaultProjectRoundTrip()'><b>defaultProjectRoundTrip</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest.testTypeEntryValuesAreAdopted()'><b>testTypeEntryValuesAreAdopted</b><br>Test class: de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest@470f1802</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.fingerprintAgainstNullCannotVerify()'><b>fingerprintAgainstNullCannotVerify</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testBothSwitchesOffPlansEmptyAndValid()'><b>testBothSwitchesOffPlansEmptyAndValid</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testArrayDefinitionSharedAcrossLevels()'><b>testArrayDefinitionSharedAcrossLevels</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testCombinedStressDocument()'><b>testCombinedStressDocument</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testNestedDiamondArraysAtParseLevel()'><b>testNestedDiamondArraysAtParseLevel</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.inMemoryResourceStaysFresh()'><b>inMemoryResourceStaysFresh</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testWoodIdChangeIsRemoveAndAdd()'><b>testWoodIdChangeIsRemoveAndAdd</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testTwoParsesOfSameJsonAreSemanticNoOp()'><b>testTwoParsesOfSameJsonAreSemanticNoOp</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testWriteReadDistinctArrayInstancesStayInline()'><b>testWriteReadDistinctArrayInstancesStayInline</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testTheirsReorderNeedsDecision()'><b>testTheirsReorderNeedsDecision</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testDuplicateIdWarningNewNotation()'><b>testDuplicateIdWarningNewNotation</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeNGTest.scalarValueIsRawStringView()'><b>scalarValueIsRawStringView</b><br>Test class: de.jare.jsoncasted.sst.SstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeNGTest@2e4b8173</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testToolMessagesAndToolCallsSerialize()'><b>testToolMessagesAndToolCallsSerialize</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.parser.JsonParserNodeInputNGTest.testParseNodeCast1()'><b>testParseNodeCast1</b><br>Test class: de.jare.jsoncasted.parser.JsonParserNodeInputNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.parser.JsonParserNodeInputNGTest@6e4784bc</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testOptOutKeepsPlainLists()'><b>testOptOutKeepsPlainLists</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.ComparatorSstNodeNGTest.thenFallbackChain()'><b>thenFallbackChain</b><br>Test class: de.jare.jsoncasted.sst.ComparatorSstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.ComparatorSstNodeNGTest@17046283</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.ComparatorSstNodeNGTest.byScalarNumericAware()'><b>byScalarNumericAware</b><br>Test class: de.jare.jsoncasted.sst.ComparatorSstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.ComparatorSstNodeNGTest@17046283</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest.legacyResolutionStillLoadsItsOwnInstance()'><b>legacyResolutionStillLoadsItsOwnInstance</b><br>Test class: de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest@418e7838</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest2.testModel3()'><b>testModel3</b><br>Test class: de.jare.impltest.TestBoxNGTest2</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest2@659a969b</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testResponseWithToolCallsParsesBack()'><b>testResponseWithToolCallsParsesBack</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testStubBeforeEmptyDefinitionShare()'><b>testStubBeforeEmptyDefinitionShare</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.toSystemCarriesTheRegistryInstances()'><b>toSystemCarriesTheRegistryInstances</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testBareDiamondInOtherProviderFile()'><b>testBareDiamondInOtherProviderFile</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testInlineClonesSharedObjectsWithoutAnyWoodId()'><b>testInlineClonesSharedObjectsWithoutAnyWoodId</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testUnquotedIdFallback()'><b>testUnquotedIdFallback</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testRemovedObjektIdsForImpactAnalysis()'><b>testRemovedObjektIdsForImpactAnalysis</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_3args_1()'><b>testWriteToString_3args_1</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testDanglingReferencesRefuse()'><b>testDanglingReferencesRefuse</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testCastChange()'><b>testCastChange</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testScalarValueChange()'><b>testScalarValueChange</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.readonlyDefaultsFollowTheRole()'><b>readonlyDefaultsFollowTheRole</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testThisAndSelfPrefixMapToCurrentProvider()'><b>testThisAndSelfPrefixMapToCurrentProvider</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest.testJsonMapGetAttrWithDebugLevelReturnsMapValue()'><b>testJsonMapGetAttrWithDebugLevelReturnsMapValue</b><br>Test class: de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest@48e4374</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest.testSortKeyOrdersCParams()'><b>testSortKeyOrdersCParams</b><br>Test class: de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest@72f926e6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testEmptyDefinitionAndStubShare()'><b>testEmptyDefinitionAndStubShare</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testWireRefusesCollidingRegisteredIds()'><b>testWireRefusesCollidingRegisteredIds</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testSameChangeBothSidesIsNoOp()'><b>testSameChangeBothSidesIsNoOp</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.setFingerprintRefreshesTheAxis()'><b>setFingerprintRefreshesTheAxis</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonClientNGTest.testGetRaw()'><b>testGetRaw</b><br>Test class: de.jare.jsonpost.PostJsonClientNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonClientNGTest@1c93084c</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.synonymConflictOfTwoFilesThrows()'><b>synonymConflictOfTwoFilesThrows</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayScalarRemainderIsPositional()'><b>testArrayScalarRemainderIsPositional</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testInlineDisablesListSharing()'><b>testInlineDisablesListSharing</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeComparatorsNGTest.fieldPathThroughSubObject()'><b>fieldPathThroughSubObject</b><br>Test class: de.jare.jsoncasted.sst.SstNodeComparatorsNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeComparatorsNGTest@70e8f8e</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testEmptyBundlePlansEmptyAndValid()'><b>testEmptyBundlePlansEmptyAndValid</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testNecessaryWritesMemberForm()'><b>testNecessaryWritesMemberForm</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayElementRemoved()'><b>testArrayElementRemoved</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testPostChatWithHeadersAndResponseFormat()'><b>testPostChatWithHeadersAndResponseFormat</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.bundleProblemsAreReported()'><b>bundleProblemsAreReported</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testDivergentValueConflict()'><b>testDivergentValueConflict</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_3args()'><b>testWrite_3args</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.sharedShapeOpensWithFingerprintPerResource()'><b>sharedShapeOpensWithFingerprintPerResource</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testAdoptionCopiesTheValue()'><b>testAdoptionCopiesTheValue</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_5args_1()'><b>testWrite_5args_1</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.vanishedFileIsStale()'><b>vanishedFileIsStale</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testDuplicateIdWarningOldMemberForm()'><b>testDuplicateIdWarningOldMemberForm</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testLinksRewriteConsistently()'><b>testLinksRewriteConsistently</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testNeverDisablesListSharing()'><b>testNeverDisablesListSharing</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.closedBundleRefusesRegistryAccess()'><b>closedBundleRefusesRegistryAccess</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest.testHaraldKnowsOnlyForeignHaralds()'><b>testHaraldKnowsOnlyForeignHaralds</b><br>Test class: de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest@49d904ec</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_5args_4()'><b>testWrite_5args_4</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_6args()'><b>testWrite_6args</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testRegistryParsesAsPlainData()'><b>testRegistryParsesAsPlainData</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest.testMixedCycleThroughCollectionAndMap()'><b>testMixedCycleThroughCollectionAndMap</b><br>Test class: de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest@49d904ec</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest.testSeedModelHasNoReflectionDiagnostics()'><b>testSeedModelHasNoReflectionDiagnostics</b><br>Test class: de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest@72f926e6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testDefinitionWithProviderPrefixIsRejected()'><b>testDefinitionWithProviderPrefixIsRejected</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.ComparatorSstNodeNGTest.byStringDotPathAndCoalesce()'><b>byStringDotPathAndCoalesce</b><br>Test class: de.jare.jsoncasted.sst.ComparatorSstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.ComparatorSstNodeNGTest@17046283</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testEmptyArrayDefinitionShared()'><b>testEmptyArrayDefinitionShared</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_5args_2()'><b>testWrite_5args_2</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayElementMoveAndChange()'><b>testArrayElementMoveAndChange</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testEmptyIdFails()'><b>testEmptyIdFails</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_4args_2()'><b>testWriteToString_4args_2</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest.testBrokenModelIsDetected()'><b>testBrokenModelIsDetected</b><br>Test class: de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest@72f926e6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testTheirsRemovedOursModifiedInside()'><b>testTheirsRemovedOursModifiedInside</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslComparatorNGTest.dslMetaSize()'><b>dslMetaSize</b><br>Test class: de.jare.jsoncasted.sst.DslComparatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslComparatorNGTest@5bd03f44</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testBothAddedSameMemberDiverges()'><b>testBothAddedSameMemberDiverges</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testSingleListStaysPlain()'><b>testSingleListStaysPlain</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.MissingCommaNGTest.testMissingCommaBetweenEntriesThrows()'><b>testMissingCommaBetweenEntriesThrows</b><br>Test class: de.jare.jsoncasted.io.parserservice.MissingCommaNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.MissingCommaNGTest@769f71a9</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testUnquotedWithWhitespace()'><b>testUnquotedWithWhitespace</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.capturedFingerprintIsFresh()'><b>capturedFingerprintIsFresh</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest.testInlineStringEmptyArrayAndMissingInputs()'><b>testInlineStringEmptyArrayAndMissingInputs</b><br>Test class: de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest@470f1802</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.writtenProjectDocumentIsReadableJson()'><b>writtenProjectDocumentIsReadableJson</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest.testSelfDescriptionHasNoReflectionDiagnostics()'><b>testSelfDescriptionHasNoReflectionDiagnostics</b><br>Test class: de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest@72f926e6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.SortableFieldDescriptorNGTest.comparatorsSurviveDescriptionRoundtrip()'><b>comparatorsSurviveDescriptionRoundtrip</b><br>Test class: de.jare.jsoncasted.model.SortableFieldDescriptorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.SortableFieldDescriptorNGTest@72a7c7e0</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.SortableFieldDescriptorNGTest.fieldCarriesComparatorDeclarationsInOrder()'><b>fieldCarriesComparatorDeclarationsInOrder</b><br>Test class: de.jare.jsoncasted.model.SortableFieldDescriptorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.SortableFieldDescriptorNGTest@72a7c7e0</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testNeverKeepsObjectMemberForm()'><b>testNeverKeepsObjectMemberForm</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testMerkleHashCrossInstanceDeterminism()'><b>testMerkleHashCrossInstanceDeterminism</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testSameSynonymInTwoNamespacesCoexists()'><b>testSameSynonymInTwoNamespacesCoexists</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeComparatorsNGTest.descendingString()'><b>descendingString</b><br>Test class: de.jare.jsoncasted.sst.SstNodeComparatorsNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeComparatorsNGTest@70e8f8e</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testNonOverlappingEditsApply()'><b>testNonOverlappingEditsApply</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.NullHardeningNGTest.testNullTokenParsesAsNullNode()'><b>testNullTokenParsesAsNullNode</b><br>Test class: de.jare.jsoncasted.model.descriptor.NullHardeningNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.NullHardeningNGTest@3e92efc3</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslComparatorNGTest.dslBasics()'><b>dslBasics</b><br>Test class: de.jare.jsoncasted.sst.DslComparatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslComparatorNGTest@5bd03f44</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayReorderIsOneOp()'><b>testArrayReorderIsOneOp</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testDefinitionDeeperThanReference()'><b>testDefinitionDeeperThanReference</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testBareIdIsLocalStub()'><b>testBareIdIsLocalStub</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testPrefixedKeepsListSharing()'><b>testPrefixedKeepsListSharing</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testDefaultNamespaceKeepsTheLegacyMatrix()'><b>testDefaultNamespaceKeepsTheLegacyMatrix</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeComparatorsNGTest.multiKeyPrimaryThenSecondary()'><b>multiKeyPrimaryThenSecondary</b><br>Test class: de.jare.jsoncasted.sst.SstNodeComparatorsNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeComparatorsNGTest@70e8f8e</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testScalarTypeChangeIsAValueChange()'><b>testScalarTypeChangeIsAValueChange</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslComparatorNGTest.dslFnLenAndFallbackChain()'><b>dslFnLenAndFallbackChain</b><br>Test class: de.jare.jsoncasted.sst.DslComparatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslComparatorNGTest@5bd03f44</td></tr>
+<tr>
+<td title='de.jare.jsonconfig.def.JsonConfigFactoryNGTest.testModel1()'><b>testModel1</b><br>Test class: de.jare.jsonconfig.def.JsonConfigFactoryNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonconfig.def.JsonConfigFactoryNGTest@3daa422a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.vanishedFileKeepsTheCache()'><b>vanishedFileKeepsTheCache</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest.testDescriptionFileMap_NullChecks()'><b>testDescriptionFileMap_NullChecks</b><br>Test class: de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest@61230f6a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.parser.JsonParserNodeInputNGTest.testParseNodeCast2()'><b>testParseNodeCast2</b><br>Test class: de.jare.jsoncasted.parser.JsonParserNodeInputNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.parser.JsonParserNodeInputNGTest@6e4784bc</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest.selfDescriptorCarriesDefaultTemplates()'><b>selfDescriptorCarriesDefaultTemplates</b><br>Test class: de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest@63021689</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.consumptionFlagStartsRegistered()'><b>consumptionFlagStartsRegistered</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonClientNGTest.testPostRawEchoesBody()'><b>testPostRawEchoesBody</b><br>Test class: de.jare.jsonpost.PostJsonClientNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonClientNGTest@1c93084c</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest.testDeclarationIsCreatedWhenModelIsSilent()'><b>testDeclarationIsCreatedWhenModelIsSilent</b><br>Test class: de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest@470f1802</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.NullHardeningNGTest.testNullAnnotationsLoadAsEmptyList()'><b>testNullAnnotationsLoadAsEmptyList</b><br>Test class: de.jare.jsoncasted.model.descriptor.NullHardeningNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.NullHardeningNGTest@3e92efc3</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testConfigModelDocDeclarations()'><b>testConfigModelDocDeclarations</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testBareDiamondAlwaysGetsSynonymInMain()'><b>testBareDiamondAlwaysGetsSynonymInMain</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.ComparatorSstNodeNGTest.byNameAndByType()'><b>byNameAndByType</b><br>Test class: de.jare.jsoncasted.sst.ComparatorSstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.ComparatorSstNodeNGTest@17046283</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testIdOnObjectIsMemberSugar()'><b>testIdOnObjectIsMemberSugar</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeNGTest.childAndChildrenNavigateSubtree()'><b>childAndChildrenNavigateSubtree</b><br>Test class: de.jare.jsoncasted.sst.SstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeNGTest@2e4b8173</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testRoundTripThroughDescriptionFile()'><b>testRoundTripThroughDescriptionFile</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testPathImportResolvesProjectRelative()'><b>testPathImportResolvesProjectRelative</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.reloadReplacesTheSharedInstance()'><b>reloadReplacesTheSharedInstance</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeComparatorsNGTest.coalesceKey()'><b>coalesceKey</b><br>Test class: de.jare.jsoncasted.sst.SstNodeComparatorsNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeComparatorsNGTest@70e8f8e</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslComparatorNGTest.dslMalformedThrows()'><b>dslMalformedThrows</b><br>Test class: de.jare.jsoncasted.sst.DslComparatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslComparatorNGTest@5bd03f44</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testDuplicatedSubtreeStaysRemoveAndAdd()'><b>testDuplicatedSubtreeStaysRemoveAndAdd</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testInterleavedDefinitionsAndReferences()'><b>testInterleavedDefinitionsAndReferences</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testIdenticalTreesEmptyReport()'><b>testIdenticalTreesEmptyReport</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testDescribeHeadCarriesTheDeclaredValue()'><b>testDescribeHeadCarriesTheDeclaredValue</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testDeepPath()'><b>testDeepPath</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testBothAddedSameMemberIdentical()'><b>testBothAddedSameMemberIdentical</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testErrorResponseCarriesApiMessage()'><b>testErrorResponseCarriesApiMessage</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.JsonRepoModelNGTest.contentsFieldDeclaresFieldLevelAnnotation()'><b>contentsFieldDeclaresFieldLevelAnnotation</b><br>Test class: de.jare.jsoncasted.model.JsonRepoModelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.JsonRepoModelNGTest@1622f1b</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testConfigModelEditStringTemplates()'><b>testConfigModelEditStringTemplates</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.MissingCommaNGTest.testValidMultiLineJsonStillParses()'><b>testValidMultiLineJsonStillParses</b><br>Test class: de.jare.jsoncasted.io.parserservice.MissingCommaNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.MissingCommaNGTest@769f71a9</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testEqualsPolicyMergesIdenticalComponents()'><b>testEqualsPolicyMergesIdenticalComponents</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testTheirsAddedDifferentMemberApplies()'><b>testTheirsAddedDifferentMemberApplies</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest.bundleAwareResolutionSharesTheProvidersInstance()'><b>bundleAwareResolutionSharesTheProvidersInstance</b><br>Test class: de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest@418e7838</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testIdOnArrayIsFirstClass()'><b>testIdOnArrayIsFirstClass</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_3args_3()'><b>testWriteToString_3args_3</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testParamSubstitution()'><b>testParamSubstitution</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testPostChatRoundTrip()'><b>testPostChatRoundTrip</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.missingProviderFileIsToleratedWithWarning()'><b>missingProviderFileIsToleratedWithWarning</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest.testDescriptionFileMap_Methods()'><b>testDescriptionFileMap_Methods</b><br>Test class: de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest@61230f6a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.SortableFieldDescriptorNGTest.reloadedDeclarationBuildsComparatorOnUse()'><b>reloadedDeclarationBuildsComparatorOnUse</b><br>Test class: de.jare.jsoncasted.model.SortableFieldDescriptorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.SortableFieldDescriptorNGTest@72a7c7e0</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest3.testModel3()'><b>testModel3</b><br>Test class: de.jare.impltest.TestBoxNGTest3</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest3@76908cc0</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayElementAdded()'><b>testArrayElementAdded</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest.testDescriptionFileMap_PopulatedFromWoodModel()'><b>testDescriptionFileMap_PopulatedFromWoodModel</b><br>Test class: de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest@61230f6a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest.testFieldEntryValuesAreAdopted()'><b>testFieldEntryValuesAreAdopted</b><br>Test class: de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest@470f1802</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_5args_3()'><b>testWrite_5args_3</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testOursRemovedTheirsModifiedInside()'><b>testOursRemovedTheirsModifiedInside</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeNGTest.typedScalarAccessorsPassThrough()'><b>typedScalarAccessorsPassThrough</b><br>Test class: de.jare.jsoncasted.sst.SstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeNGTest@2e4b8173</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testIsolatedDescriptorsStayOutOfTheConflictScan()'><b>testIsolatedDescriptorsStayOutOfTheConflictScan</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest.testEqualsCollectionRoundTrip2()'><b>testEqualsCollectionRoundTrip2</b><br>Test class: de.jare.impltest.TestBoxNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest@1d119efb</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_4args_1()'><b>testWriteToString_4args_1</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testLinkTargetChangeIsRadiating()'><b>testLinkTargetChangeIsRadiating</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testPathImportRefusesNameMismatch()'><b>testPathImportRefusesNameMismatch</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testDefaultRerollsSynonymsNotIds()'><b>testDefaultRerollsSynonymsNotIds</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testPlainListsStayIndependent()'><b>testPlainListsStayIndependent</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testManyReferencesOneDefinition()'><b>testManyReferencesOneDefinition</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testDefinitionValidates()'><b>testDefinitionValidates</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeNGTest.parseNodesAreAlwaysResolved()'><b>parseNodesAreAlwaysResolved</b><br>Test class: de.jare.jsoncasted.sst.SstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeNGTest@2e4b8173</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.absoluteMountStaysAbsolute()'><b>absoluteMountStaysAbsolute</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.dependentsOfTheGraphNodes()'><b>dependentsOfTheGraphNodes</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testMemberRenameBecomesMove()'><b>testMemberRenameBecomesMove</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testEmptySharedListSurvivesSkippingEmpty()'><b>testEmptySharedListSurvivesSkippingEmpty</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.SortableFieldDescriptorNGTest.describeCopiesComparatorsIntoFieldDescriptor()'><b>describeCopiesComparatorsIntoFieldDescriptor</b><br>Test class: de.jare.jsoncasted.model.SortableFieldDescriptorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.SortableFieldDescriptorNGTest@72a7c7e0</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testDanglingReferenceYieldsEmptyListNotNull()'><b>testDanglingReferenceYieldsEmptyListNotNull</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_4args_3()'><b>testWrite_4args_3</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testMemberAddedAndRemoved()'><b>testMemberAddedAndRemoved</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest.testModel1()'><b>testModel1</b><br>Test class: de.jare.impltest.TestBoxNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest@1d119efb</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.projectProblemsAreReported()'><b>projectProblemsAreReported</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testRepositoryImportMaterializesOnce()'><b>testRepositoryImportMaterializesOnce</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testUnquotedDefinitionAndReference()'><b>testUnquotedDefinitionAndReference</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest.testDescriptionFileMap_InToString()'><b>testDescriptionFileMap_InToString</b><br>Test class: de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest@61230f6a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testBadSpecFailsOnlyOnUse()'><b>testBadSpecFailsOnlyOnUse</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testVersionImportFindsProjectLocalFirst()'><b>testVersionImportFindsProjectLocalFirst</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.SstNodeComparatorsNGTest.numericAscendingNullsLast()'><b>numericAscendingNullsLast</b><br>Test class: de.jare.jsoncasted.sst.SstNodeComparatorsNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.SstNodeComparatorsNGTest@70e8f8e</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.ComparatorSstNodeNGTest.byNumberAscDescNullsLast()'><b>byNumberAscDescNullsLast</b><br>Test class: de.jare.jsoncasted.sst.ComparatorSstNodeNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.ComparatorSstNodeNGTest@17046283</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testReferenceAtStartDefinitionAtEnd()'><b>testReferenceAtStartDefinitionAtEnd</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.duplicateMountIsRejected()'><b>duplicateMountIsRejected</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest.testSaveAs()'><b>testSaveAs</b><br>Test class: de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest@703580bf</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testVersionConflictRefusedSameVersionFine()'><b>testVersionConflictRefusedSameVersionFine</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest.testHaraldItselfInMap()'><b>testHaraldItselfInMap</b><br>Test class: de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest@49d904ec</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest.testHaraldItselfInCollection()'><b>testHaraldItselfInCollection</b><br>Test class: de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest@49d904ec</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.bIsOneInstanceForBothConsumers()'><b>bIsOneInstanceForBothConsumers</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testDuplicateDefinitionKeepsFirst()'><b>testDuplicateDefinitionKeepsFirst</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testIdSwitchOnRerollsIdsOnly()'><b>testIdSwitchOnRerollsIdsOnly</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testCrossResourceReferenceStaysDangling()'><b>testCrossResourceReferenceStaysDangling</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testSharedListBuildsIntoBean()'><b>testSharedListBuildsIntoBean</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testSupervisedMergeRefusesCrossNamespaceCollision()'><b>testSupervisedMergeRefusesCrossNamespaceCollision</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testNullMapFieldsToleratedOnBuild()'><b>testNullMapFieldsToleratedOnBuild</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testCastAfterIdFails()'><b>testCastAfterIdFails</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testWiredNamespaceResolvesInScope()'><b>testWiredNamespaceResolvesInScope</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testIsolatedSourcesServeAsLastResortOnly()'><b>testIsolatedSourcesServeAsLastResortOnly</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testWriteReadRoundTripSharedArrayInstance()'><b>testWriteReadRoundTripSharedArrayInstance</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testDivergentLinkTargetConflictIsRadiating()'><b>testDivergentLinkTargetConflictIsRadiating</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest.convertThroughTheBundleResolvesWithoutSecondParses()'><b>convertThroughTheBundleResolvesWithoutSecondParses</b><br>Test class: de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest@418e7838</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.changedFileIsStale()'><b>changedFileIsStale</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_4args_1()'><b>testWrite_4args_1</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.fingerprintEqualityIsAttributeEquality()'><b>fingerprintEqualityIsAttributeEquality</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest.testPrefixedWritesAngleNotation()'><b>testPrefixedWritesAngleNotation</b><br>Test class: de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest@6f96c77</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonChatNGTest.testDefinitionValidates()'><b>testDefinitionValidates</b><br>Test class: de.jare.jsonpost.PostJsonChatNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonChatNGTest@6fe7aac8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testSupervisedMergeWithinNamespaceMergesAsBefore()'><b>testSupervisedMergeWithinNamespaceMergesAsBefore</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonResourceStateNGTest.fingerprintOfMissingFileIsNull()'><b>fingerprintOfMissingFileIsNull</b><br>Test class: de.jare.jsoncasted.lang.JsonResourceStateNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonResourceStateNGTest@3e2e18f2</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.bundleDescriptorRoundTrip()'><b>bundleDescriptorRoundTrip</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testArrayElementMatchedById()'><b>testArrayElementMatchedById</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.JsonRepoModelNGTest.repoClassDeclaresNoAnnotationItself()'><b>repoClassDeclaresNoAnnotationItself</b><br>Test class: de.jare.jsoncasted.model.JsonRepoModelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.JsonRepoModelNGTest@1622f1b</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testScanCollectsIdsSynonymsAndLinks()'><b>testScanCollectsIdsSynonymsAndLinks</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testEqualsPolicyKeepsDifferentContentPlain()'><b>testEqualsPolicyKeepsDifferentContentPlain</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest.testModel1_error()'><b>testModel1_error</b><br>Test class: de.jare.impltest.TestBoxNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest@1d119efb</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testMixedChangesSplitCleanly()'><b>testMixedChangesSplitCleanly</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest.testDescriptionFileMap_EmptyWhenNoWoodModel()'><b>testDescriptionFileMap_EmptyWhenNoWoodModel</b><br>Test class: de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodResolutionDescriptionFileNGTest@61230f6a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleImportResolverNGTest.testUnresolvedImportCarriesGuidance()'><b>testUnresolvedImportCarriesGuidance</b><br>Test class: de.jare.jsoncasted.project.BundleImportResolverNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleImportResolverNGTest@15eb5ee5</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testToComparatorParsesSpecOnUse()'><b>testToComparatorParsesSpecOnUse</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.WoodProjectNGTest.partitionTypeEnumParsesTheSevenRoles()'><b>partitionTypeEnumParsesTheSevenRoles</b><br>Test class: de.jare.jsoncasted.project.WoodProjectNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.WoodProjectNGTest@39529185</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.MissingCommaNGTest.testSecondValueAfterValueThrows()'><b>testSecondValueAfterValueThrows</b><br>Test class: de.jare.jsoncasted.io.parserservice.MissingCommaNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.MissingCommaNGTest@769f71a9</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testIdNotationInListElements()'><b>testIdNotationInListElements</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest.testSameSynonymSameNamespaceStillThrows()'><b>testSameSynonymSameNamespaceStillThrows</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNamespaceNGTest@cd3fee8</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.JsonRepoModelNGTest.repoClassStaysASingleUnrestrictedClass()'><b>repoClassStaysASingleUnrestrictedClass</b><br>Test class: de.jare.jsoncasted.model.JsonRepoModelNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.JsonRepoModelNGTest@1622f1b</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslComparatorNGTest.metaPassThroughOnParseNodes()'><b>metaPassThroughOnParseNodes</b><br>Test class: de.jare.jsoncasted.sst.DslComparatorNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslComparatorNGTest@5bd03f44</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.ThreeWayDifferNGTest.testBothRemovedIsNoOp()'><b>testBothRemovedIsNoOp</b><br>Test class: de.jare.jsoncasted.diff.ThreeWayDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.ThreeWayDifferNGTest@2473d930</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testCrossFileSynonymKeysAlign()'><b>testCrossFileSynonymKeysAlign</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testSharedListRoundTrip()'><b>testSharedListRoundTrip</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testDuplicateArrayDefinitionWarnsFirstWins()'><b>testDuplicateArrayDefinitionWarnsFirstWins</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsonpost.PostJsonClientNGTest.testPostRawToClosedPortFails()'><b>testPostRawToClosedPortFails</b><br>Test class: de.jare.jsonpost.PostJsonClientNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonpost.PostJsonClientNGTest@1c93084c</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.aliasSharesTheInstanceAndRebuildsTheSet()'><b>aliasSharesTheInstanceAndRebuildsTheSet</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.MissingCommaNGTest.testJunkBetweenKeyAndColonThrows()'><b>testJunkBetweenKeyAndColonThrows</b><br>Test class: de.jare.jsoncasted.io.parserservice.MissingCommaNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.MissingCommaNGTest@769f71a9</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.aliasForConsumedInstanceIsRefused()'><b>aliasForConsumedInstanceIsRefused</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_Object_JsonItemDefinition()'><b>testWriteToString_Object_JsonItemDefinition</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testStubBeforeDefinitionShare()'><b>testStubBeforeDefinitionShare</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testProviderPrefixOnDefinitionFails()'><b>testProviderPrefixOnDefinitionFails</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWrite_4args_2()'><b>testWrite_4args_2</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.project.BundleRerollerNGTest.testFreshValuesAreDisjointFromTheWholeProject()'><b>testFreshValuesAreDisjointFromTheWholeProject</b><br>Test class: de.jare.jsoncasted.project.BundleRerollerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.project.BundleRerollerNGTest@2145b572</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest.testEqualsCollectionRoundTrip()'><b>testEqualsCollectionRoundTrip</b><br>Test class: de.jare.impltest.TestBoxNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest@1d119efb</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testRegistryRoundtrip()'><b>testRegistryRoundtrip</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.diff.TreeDifferNGTest.testKindChangeIsRemoveAndAdd()'><b>testKindChangeIsRemoveAndAdd</b><br>Test class: de.jare.jsoncasted.diff.TreeDifferNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.diff.TreeDifferNGTest@35047d03</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.SharedListWriterNGTest.testEqualsPolicyComparesSizeFirst()'><b>testEqualsPolicyComparesSizeFirst</b><br>Test class: de.jare.jsoncasted.io.writer.SharedListWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.SharedListWriterNGTest@3ba9ad43</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testQuotedAndUnquotedAreSameIdentity()'><b>testQuotedAndUnquotedAreSameIdentity</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest.testCycleThroughMapValuesIsDetected()'><b>testCycleThroughMapValuesIsDetected</b><br>Test class: de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest@48e4374</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testReparseIsDeterministic()'><b>testReparseIsDeterministic</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest.testThenFallbackChain()'><b>testThenFallbackChain</b><br>Test class: de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.sst.DslDescriptorDefinitionNGTest@29626d54</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testCrossResourceBareId()'><b>testCrossResourceBareId</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsonconfig.def.JsonConfigFactoryNGTest.testModelSeed()'><b>testModelSeed</b><br>Test class: de.jare.jsonconfig.def.JsonConfigFactoryNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsonconfig.def.JsonConfigFactoryNGTest@3daa422a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest.testDefinitionThenStubShare()'><b>testDefinitionThenStubShare</b><br>Test class: de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.convertservice.WoodListSharingNGTest@49b0b76</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.JsonObjectWriterNGTest.testWriteToString_3args_2()'><b>testWriteToString_3args_2</b><br>Test class: de.jare.jsoncasted.iotest.JsonObjectWriterNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.JsonObjectWriterNGTest@3d680b5a</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.registeredStaleAcquireReloadsSilently()'><b>registeredStaleAcquireReloadsSilently</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.impltest.TestBoxNGTest.testEmptyListAsWoodIdDefinition()'><b>testEmptyListAsWoodIdDefinition</b><br>Test class: de.jare.impltest.TestBoxNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.impltest.TestBoxNGTest@1d119efb</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.DiamondTestNG.testReferenceBeforeDefinition()'><b>testReferenceBeforeDefinition</b><br>Test class: de.jare.jsoncasted.io.parserservice.DiamondTestNG</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.DiamondTestNG@5ae50ce6</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.lang.JsonBundleNGTest.consumedStaleAcquireWarnsAndKeeps()'><b>consumedStaleAcquireWarnsAndKeeps</b><br>Test class: de.jare.jsoncasted.lang.JsonBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.lang.JsonBundleNGTest@3c130745</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest.testCastThenIdOnObject()'><b>testCastThenIdOnObject</b><br>Test class: de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest@4c9f8c13</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest.toSystemClosureCarriesOnlyTheReachableProviders()'><b>toSystemClosureCarriesOnlyTheReachableProviders</b><br>Test class: de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.iotest.WoodProxyResolverBundleNGTest@418e7838</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest.templatesSurviveDescriptionRoundtrip()'><b>templatesSurviveDescriptionRoundtrip</b><br>Test class: de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest@63021689</td></tr>
+<tr>
+<td title='de.jare.jsoncasted.model.item.AnnotationValueNGTest.testFactoriesWireNameAndValue()'><b>testFactoriesWireNameAndValue</b><br>Test class: de.jare.jsoncasted.model.item.AnnotationValueNGTest</td>
+<td></td>
+<td>0</td>
+<td>de.jare.jsoncasted.model.item.AnnotationValueNGTest@5a63f509</td></tr>
+</table><p>
+</body>
+</html>

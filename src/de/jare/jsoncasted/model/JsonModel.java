@@ -12,6 +12,7 @@ import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.builder.*;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
+import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1013,6 +1014,11 @@ public class JsonModel {
         for (JsonClass jsonClass : orderedClasses) {
             jsonClass.describeDependencies(context);
         }
+
+        // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
+        // structure by package segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the
+        // flat describedTypes map. The in-memory map stays complete - the tree is the persisted view.
+        context.setRootRepo(JsonModelDescriptor.buildRepoTree(context));
 
         repoModels.forEach((synonym, repoModel) -> {
             JsonModelDescriptor repoDescriptor = repoModel.getOrCreateDescriptor();

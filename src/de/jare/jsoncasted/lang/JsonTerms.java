@@ -147,4 +147,11 @@ public class JsonTerms {
      * Field level composite form only, used in JSON: {@code "@sortableList:contents": ["byAge", "byNameDesc"]}</p>
      */
     public static final String TERM_ANNOTATION_SORTABLE_LIST = "sortableList";
+
+    /**
+     * Annotation name (without the {@code @} prefix) of the WoodJsonJack field hiding (annotations concept):
+     * a field whose descriptor declares {@code @woodHidden} is not rendered as its own row in the wjj
+     * tree/panes - it is still parsed and serialized like any normal field (the EditTree keeps it).
+     */
+    public static final String TERM_ANNOTATION_WOOD_HIDDEN = "woodHidden";
 }

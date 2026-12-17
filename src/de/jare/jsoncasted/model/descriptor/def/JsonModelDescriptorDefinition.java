@@ -13,6 +13,7 @@ import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonRepo;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
@@ -21,6 +22,7 @@ import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonClass;
+import de.jare.jsoncasted.model.item.JsonInter;
 import de.jare.jsoncasted.model.item.JsonMap;
 import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 
@@ -144,6 +146,21 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
                 .makeAsDefinitional();
         descriptModel.addField("repoDescriptors", modeldMap)
                 .makeAsDefinitional();
+        // package tree (package-tree.md, variant C4): the persisted rootRepo groups OWN types into nested
+        // JsonRepo nodes by package segment (root repoName "" = default package). contents hosts the
+        // JsonTypeDescriptor leaves (_class-tagged under the root Object interface), subRepos the child
+        // repos. Basic/primitive and EXTERNAL/DEEP_EXTERNAL types stay in the flat describedTypes map.
+        JsonClass repoType = model.newJsonReflectIndividually(JsonRepo.class, "JsonRepo")
+                .withSkippingNulls(true)
+                .withSkippingEmpty(true);
+        // repoName renders in the node label ("Repository ${repoName}") - hide the field row in wjj
+        repoType.addCParam("repoName", asString).addAnnotation(JsonAnnotation.woodHidden());
+        JsonInter asObject = model.getJsonInter("Object");
+        repoType.addField("contents", asObject, JsonCollectionType.LIST).makeAsDefinitional();
+        repoType.addField("subRepos", repoType, JsonCollectionType.LIST).makeAsDefinitional();
+        // display template: a repo node renders as "Repository <repoName>" in tree and panes
+        repoType.addAnnotation(JsonAnnotation.editString("Repository ${repoName}"));
+        descriptModel.addField("rootRepo", repoType, "getRootRepo", "setRootRepo");
         // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
         // null/empty default, so description files only carry the field when imports exist.
         descriptModel.addField("imports", asString, JsonCollectionType.LIST);
