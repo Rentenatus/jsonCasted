@@ -1,10 +1,10 @@
-# Doku-Übersicht — jsonCasted (jc)
+# Documentation Overview — jsonCasted (jc)
 
-Alle Projektdokumentation liegt unter `docs/` (README.md bleibt im Root):
+All project documentation lives under `docs/` (the README stays in the root):
 
-- `docs/concepts/` — Konzepte und Spezifikationen (woodid-notation, sstnode, annotationen, definitions, repositories, abhängige Modelle, JSON_BUNDLE, TREE_DIFF, WOOD_STRUCTURE)
-- `docs/working/` — Pläne, Analysen, Working Notes (z. B. plan-json-bundle.md)
-- `docs/handbooks/` — Handbuch (handbook.md)
-- `docs/` Root — Projekt-Überblick (json-casted.md), CHANGELOG.md
+- `docs/concepts/` — concepts and specifications (wood-id-notation, sstnode, annotations, definitions, repositories, dependent-models, package-tree, json-bundle, tree-diff, wood-structure; artifact generation model-first/code-first see wjj `docs/concepts/artifact-generation.md`)
+- `docs/working/` — plans, analyses, working notes (e.g. plan-json-bundle.md)
+- `docs/handbooks/` — handbook (handbook.md)
+- `docs/` root — project overview (json-casted.md), CHANGELOG.md
 
-Konzepte in `src/` gehören nicht mehr dorthin — siehe `docs/concepts/`.
+Concepts no longer live in `src/` — see `docs/concepts/`.

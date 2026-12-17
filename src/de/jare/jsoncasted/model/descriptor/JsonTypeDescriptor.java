@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.model.descriptor;
 
+import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
@@ -44,7 +45,9 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     private final List<JsonTypeDescriptor> implementors = new ArrayList<>();
     private final List<JsonFieldDescriptor> constructorParams = new ArrayList<>();
     private final List<JsonFieldDescriptor> fields = new ArrayList<>();
-    private final Map<String, String> permittedValues = new LinkedHashMap();
+    // JsonInstance (not plain LinkedHashMap) so the meta-model can declare this as a JsonMap field and the
+    // writer's keysForWriteIterator cast succeeds - same as JsonModelDescriptor.describedTypes.
+    private final JsonInstance<String> permittedValues = new JsonInstance<>();
     private final List<JsonAnnotation> annotations = new ArrayList<>();
 
     private JsonNodeType nodeType;

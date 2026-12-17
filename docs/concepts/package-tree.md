@@ -1,0 +1,153 @@
+# Package Tree Concept (jc) — packages as a persisted repo tree in the model descriptor
+
+**Status:** decided in discussion (variant C4), not yet implemented. Complements
+`dependent-models.md` (model imports / PUBLIC visibility) and feeds wjj
+`docs/concepts/artifact-generation.md` + `docs/concepts/generator-as-model.md`.
+
+## 1. Problem
+
+The jc model has **no package concept**: neither `JsonClass` nor `JsonTypeDescriptor` carries a
+package; the only carrier is `typeName`.
+
+- Code-first: `cName = clazz.getTypeName()` — the FQN (`JsonModel.java:562`), e.g.
+  `de.jare.musterrk.model.TarifArt`. Package is only implicitly derivable (prefix before the last dot).
+- Model-first (descriptor edited in wjj): `typeName` is free text (legacy assets even use simple
+  names like `Seed`). `JsonModelDescriptor.describedTypes` is a **flat map** keyed by typeName.
+
+Humans expect the package structure as a visible tree (WYSIWYG). EMF analogon: the EPackage
+hierarchy — in EMF the *container* defines the package, not the class name.
+
+## 2. Current state (verified in code)
+
+- `JsonModelDescriptor` fields: `modelName`, `describedTypes` (flat map typeName → JsonTypeDescriptor),
+  `repoDescriptors` (map synonym → JsonModelDescriptor of imported repos — **name already taken**),
+  `imports`, `rootNodeCast`, `withSelfDescription`, `definitionsRoot`.
+- Basic types are pre-registered by **simple name** in `JsonModel.addBasicModel()`
+  (`JsonModel.java:446-460`): `Object, String, Integer, Long, Float, Double, Boolean, int, long,
+  float, double, boolean`, each with a dedicated builder. Field type references use simple names
+  (`"typeName": "Double"` in model.json).
+- Descriptor flags: `primitive` (`withPrimitive(isBoxOrPrimitive())`, `JsonClass.java:907`) and
+  `reflective` (`JsonClass.java:908`); a type cannot be both (`JsonClass.java:201`). Field kind derives
+  from this: reflective → REFERENCE, box/primitive → ATTRIBUTE, else CONTAINMENT (`JsonField.java:74`).
+- **Foreign classes** (java.lang, Swing, …) encountered by reflection become full `JsonClass` entries
+  with FQN and `reflective=true` and land in `describedTypes` today.
+- Imported PUBLIC clones carry `origin` EXTERNAL/DEEP_EXTERNAL (`dependent-models.md` §11);
+  `getJsonClass` is own-only, `getDeepClass` also serves clones.
+- `JsonRepo` (bean: `repoName`, `contents: LIST<Object>`, `subRepos: LIST<JsonRepo>`) is reflectable
+  via `JsonRepoModel.getOrCreateRepo()` — recursion and polymorphic contents are **proven expressible**
+  in a meta-model. `@allowedTypeKeys` (`repositories.md`) can restrict `contents` children.
+
+## 3. Decision — variant C4: persisted repo tree, in-memory flat map stays
+
+Options analyzed: A (typeName=FQN convention only), B (explicit `packageName` field), C1 (tree replaces
+map), C2 (map stays, tree is a computed view), C3 (map + tree as dual data), **C4 (chosen)**: the
+persisted descriptor carries a single root repo tree; the flat map remains in-memory as a complete
+cache and keeps the non-modeled types persisted.
+
+### 3.1 Persisted structure
+
+```json
+{
+  "modelName": "RkSeed",
+  "rootRepo": {
+    "repoName": "",
+    "contents": [],
+    "subRepos": [
+      { "repoName": "de", "contents": [], "subRepos": [
+        { "repoName": "jare", "subRepos": [
+          { "repoName": "musterrk", "subRepos": [
+            { "repoName": "model", "contents": [
+              { "_class": "JsonTypeDescriptor", "typeName": "TarifArt", "...": "..." } ] } ] } ] } ] } ]
+  },
+  "describedTypes": { "Double": { "...": "..." }, "javax.swing.JButton": { "...": "..." } },
+  "imports": [ "..." ], "rootNodeCast": "de.jare.musterrk.model.RkSeed"
+}
+```
+
+- `rootRepo` is a **single node, not a list**; the root repo may have `repoName = ""` (default
+  package for own un-packaged types — but **never hosts basic/primitive types**, those stay in the
+  flat map, §3.3); child segments must be non-empty valid Java identifiers. Field name must not be
+  `repoDescriptors` (collision, §2) — proposal: `rootRepo`.
+- `rootRepo` type = `JsonRepo` (same construction as `JsonRepoModel.getOrCreateRepo()` embedded into
+  `JsonModelDescriptorDefinition`); `contents: LIST<Object>` holds `JsonTypeDescriptor` children
+  (`_class`-tagged, heterogeneous list) — small spike to confirm writer/reader for that shape.
+  Meta-model declares `@allowedTypeKeys:contents = ["JsonTypeDescriptor", "JsonRepo"]` so hard mode
+  offers only type nodes and sub-repos under `contents`.
+- `describedTypes` in the file holds **only non-modeled types** (§3.3). Own modeled types are persisted
+  only inside the tree.
+
+### 3.2 Boundary transforms (the only places that change shape)
+
+- **Read** (descriptor file → in-memory): flatten `rootRepo` → `describedTypes` map with **FQN keys**
+  (`repoPath + "." + simpleName`; root `""` contributes no segment). Tree leaves store the **simple
+  name**; the in-memory `typeName` stays the FQN, so all lookups/`_class` values/builder wiring are
+  unchanged. Legacy files with a flat `describedTypes` map (FQN keys) are accepted and migrated on
+  next write (one-time converter).
+- **Write** (`describe()` / generateDescription): group `JsonModel.classes` by the package prefix of
+  the FQN (everything before the last dot) into nested repo nodes; leaf `typeName` = simple name.
+  Non-modeled types stay in the flat map.
+
+### 3.3 Type classification — what stays in the persisted map
+
+| Category | Recognition | Persisted in | Generated? |
+|---|---|---|---|
+| basic / primitive (`String`, `int`, `Double`…) | name in the `addBasicModel()` set, `primitive` flag | **map only — never in the tree** | never |
+| foreign (Swing, AWT, java.lang classes) | **`origin` EXTERNAL/DEEP_EXTERNAL** — imported from a separate model (e.g. a swing/awt model), §3.4 | tree under source package (or map), origin set | never (rule 4, artifact-generation.md) |
+| own modeled types | `origin` OWN — placed in the `rootRepo` tree | **tree** | yes |
+
+### 3.4 Ownership decision (decided)
+
+Own vs. foreign is decided by **model imports, not by package heuristics** — there is no
+`basePackage`:
+
+- A model that reflects Swing/AWT classes directly (they land with `origin` OWN, `java.*`/
+  `javax.*` FQN) is **code-first only** — fine for deserialization/configuration, not for codegen.
+- **Model-first + codegen** requires foreign UI types (Font, Color, …) to live in a **separate
+  model** that the main model imports (`importPublics`, `dependent-models.md` §11) — they arrive as
+  EXTERNAL/DEEP_EXTERNAL clones, sit in the tree under their source package (turquoise in wjj, F6)
+  and are never generated. The tree is therefore unambiguous: own types in the tree, foreign
+  types marked EXTERNAL.
+- Whoever defines a Font/Color **in the own model** gets it generated — that is their mistake
+  (documented here). Optional guard: a validator warning on OWN types under `java.*`/`javax.*`
+  ("looks foreign — move to a separate imported model if you want codegen").
+- The **basic/primitive types stay special**: `int`, `double`, `String`, … are not classified by
+  `origin` — they are recognized by the `addBasicModel()` name set and land **only in the flat
+  `describedTypes` map, never in the `rootRepo` tree**. The `""` root is the default package for own
+  un-packaged types only — no `basePackage` for classes.
+
+- Simple-name uniqueness: keep the current **globally unique simple name** rule (builder resolves
+  simple → FQN when unique); package-scoped uniqueness would be a builder change — deferred.
+
+### 3.5 In-memory invariants
+
+- The `describedTypes` map is **always complete** in-memory (flattened tree + non-modeled entries);
+  all consumers (`getDescribedTypes()` in jc/jce/wjj: `EditBundle`, `JsonTreeConverter`,
+  `ModelViewController`, python_api export/import) keep working unchanged.
+- Rename semantics: renaming a package segment = change `repoName` (FQN is computed, nothing else to
+  rewrite); renaming a type = change the simple name in the tree + the map key, link-aware as today.
+
+## 4. Impact on the generator (wjj `generator-as-model.md`)
+
+The generator reads the package from the tree: output file path = package segments as directories +
+`{simpleName}{kindSuffix}.java`; `package` statement = repo path; imports collected from referenced
+types. Foreign/basic/EXTERNAL types are referenced but never generated.
+
+## 5. wjj UX
+
+The model editor (F6/model view) currently edits the **flat map** (`ModelViewController`,
+`JsonJackNodePaths`, `JsonJackTreeCellRenderer`). Target: edit the `rootRepo` tree directly
+(drag & drop moves a type between packages, rename of a segment renames the package); the map is
+re-flattened after each command. This is the main refactoring effort — jc core is untouched.
+
+## 6. Open items
+
+- [ ] Field name: `rootRepo` vs `packageRoot` (avoid `repoDescriptors` collision).
+- [ ] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
+      meta-model — writer + reader + wjj hard-mode add menu.
+- [x] Own/foreign classification: **decided** (§3.4) — via `origin` EXTERNAL/DEEP_EXTERNAL from
+      model imports, no `basePackage` needed. Optional: validator warning on OWN `java.*`/`javax.*` types.
+- [ ] Legacy reader accepting both file shapes (flat map, tree); migration of existing
+      `*_model.json` (incl. `sandbox/musterrk`).
+- [ ] wjj model editor retargeted from flat map to `rootRepo` tree; map re-flattened per command.
+- [ ] Roundtrip test: `describe()` → tree file → read → flatten → same FQN map; and
+      tree → edit → write → stable.

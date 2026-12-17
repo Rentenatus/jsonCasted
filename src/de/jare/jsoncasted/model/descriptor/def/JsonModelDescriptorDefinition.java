@@ -121,6 +121,10 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // origin key (dependent-models.md §11, Clone-at-Import): OWN is the null default and is not written;
         // EXTERNAL/DEEP_EXTERNAL mark cloned types of an imported model in the description file.
         descriptType.addField("origin", originEnum, "getOrigin", "withOrigin");
+        // permittedValues (free enums): literal -> name map of an enum type, plain data without a Java enum
+        // class. Empty for non-enum types and skipped (withSkippingEmpty), so only enum entries carry the field.
+        JsonMap permittedValuesMap = model.newRawJsonMapIndividually(JsonInstance.class, (String) null, asString);
+        descriptType.addField("permittedValues", permittedValuesMap, "getPermittedValues", "withPermittedValues");
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.

@@ -976,6 +976,13 @@ public class JsonModel {
      * Creates a complete descriptor of this model for introspection purposes. The descriptor includes all types, their
      * fields, dependencies, and relationships. This is useful for editor tools and debugging.
      *
+     * <p>
+     * This is the code-first direction of the model pivot: Java classes → JsonModel (via
+     * {@code newJsonReflect}) → describe() → model.json (derived artifact). The inverse, model-first direction
+     * (model.json edited in the wjj model editor → generated POJOs in src-gen), is the optional artifact-generation
+     * pre-layer described in wjj docs/concepts/artifact-generation.md.
+     * </p>
+     *
      * @return A JsonModelDescriptor containing the complete model structure.
      */
     public JsonModelDescriptor describe() {
