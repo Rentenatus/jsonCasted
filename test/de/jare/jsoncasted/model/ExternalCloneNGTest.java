@@ -128,6 +128,7 @@ public class ExternalCloneNGTest {
                     metaDef.getRootClass().getcName());
             final JsonModelDescriptor loaded = (JsonModelDescriptor) JsonBuilder
                     .buildInstance(metaDef.getModel(), true, reso.getAnswer());
+            loaded.normalizeRepoTree(); // package-tree.md step 2: merge rootRepo tree into the flat map after load
 
             assertEquals(loaded.getType(BOX).getOrigin(), JsonTypeOrigin.EXTERNAL);
             assertTrue(loaded.getType(BOX).isExternal());

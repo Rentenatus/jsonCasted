@@ -1018,7 +1018,7 @@ public class JsonModel {
         // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
         // structure by package segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the
         // flat describedTypes map. The in-memory map stays complete - the tree is the persisted view.
-        context.setRootRepo(buildRepoTree(context));
+        context.setRootRepo(JsonModelDescriptor.buildRepoTree(context));
 
         repoModels.forEach((synonym, repoModel) -> {
             JsonModelDescriptor repoDescriptor = repoModel.getOrCreateDescriptor();
@@ -1031,47 +1031,6 @@ public class JsonModel {
 
         descriptor = context;
         return context;
-    }
-
-    /**
-     * Builds the persisted package tree (package-tree.md, C4) for a described model: every type of the
-     * descriptor that is neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is placed into the
-     * nested {@link JsonRepo} structure by the package prefix of its (fully qualified) type name. Types
-     * without a package land in the root repo ({@code repoName = ""}). The tree leaves reference the same
-     * {@link de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor} objects as the flat map.
-     *
-     * @param context the described model
-     * @return the root repo of the package tree
-     */
-    private static JsonRepo buildRepoTree(JsonModelDescriptor context) {
-        JsonRepo root = new JsonRepo("");
-        for (String typeName : context.getTypeNames()) {
-            final JsonTypeDescriptor type = context.getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
-                continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
-            }
-            JsonRepo node = root;
-            final int dot = typeName.lastIndexOf('.');
-            if (dot > 0) {
-                for (String segment : typeName.substring(0, dot).split("\\.")) {
-                    node = childRepo(node, segment);
-                }
-            }
-            node.getContents().add(type);
-        }
-        return root;
-    }
-
-    private static JsonRepo childRepo(JsonRepo parent, String segment) {
-        for (JsonRepo sub : parent.getSubRepos()) {
-            if (segment.equals(sub.getRepoName())) {
-                return sub;
-            }
-        }
-        final JsonRepo created = new JsonRepo(segment);
-        parent.getSubRepos().add(created);
-        return created;
     }
 
     /**

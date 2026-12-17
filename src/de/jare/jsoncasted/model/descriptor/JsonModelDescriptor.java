@@ -12,6 +12,7 @@ import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.JsonWriteException;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNode;
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.JsonRepo;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
@@ -166,6 +167,93 @@ public class JsonModelDescriptor {
                 flattenRepo(sub);
             }
         }
+    }
+
+    /**
+     * Normalizes the descriptor after loading a description file (package-tree.md §3.2, step 2): the tree
+     * leaves are flattened into the flat map, and if the file had no tree (legacy flat-map format), the tree
+     * is built from the own types of the map. After this call the in-memory invariant holds: the map is
+     * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
+     */
+    public void normalizeRepoTree() {
+        flattenRootRepoTypes();
+        if (rootRepo == null) {
+            rootRepo = buildRepoTree(this);
+        }
+    }
+
+    /**
+     * Builds the package tree (package-tree.md, C4) from the types of this descriptor: every type that is
+     * neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is placed into the nested {@link JsonRepo}
+     * structure by the package prefix of its (fully qualified) type name; types without a package land in
+     * the root repo ({@code repoName = ""}). The tree leaves reference the same {@link JsonTypeDescriptor}
+     * objects as the flat map.
+     *
+     * @param context the descriptor whose types are grouped
+     * @return the root repo of the package tree
+     */
+    public static JsonRepo buildRepoTree(JsonModelDescriptor context) {
+        JsonRepo root = new JsonRepo("");
+        for (String typeName : context.getTypeNames()) {
+            final JsonTypeDescriptor type = context.getType(typeName);
+            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
+                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+                continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
+            }
+            JsonRepo node = root;
+            final int dot = typeName.lastIndexOf('.');
+            if (dot > 0) {
+                for (String segment : typeName.substring(0, dot).split("\\.")) {
+                    node = childRepo(node, segment);
+                }
+            }
+            node.getContents().add(type);
+        }
+        return root;
+    }
+
+    private static JsonRepo childRepo(JsonRepo parent, String segment) {
+        for (JsonRepo sub : parent.getSubRepos()) {
+            if (segment.equals(sub.getRepoName())) {
+                return sub;
+            }
+        }
+        final JsonRepo created = new JsonRepo(segment);
+        parent.getSubRepos().add(created);
+        return created;
+    }
+
+    /**
+     * Returns the persisted view of this descriptor (package-tree.md §3.2, step 2): same model data, but
+     * the flat {@code describedTypes} map holds only the non-modeled types (basic/primitive, root Object,
+     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the {@link #rootRepo}
+     * tree. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
+     * in the file; readers merge the tree back via {@link #normalizeRepoTree()}.
+     *
+     * @return the write view of this descriptor
+     */
+    public JsonModelDescriptor persistedView() {
+        final JsonModelDescriptor view = new JsonModelDescriptor(modelName);
+        view.withSelfDescription(withSelfDescription);
+        view.setRootNodeCast(rootNodeCast);
+        if (imports != null) {
+            view.setImports(new ArrayList<>(imports));
+        }
+        view.setDefinitionsRoot(definitionsRoot);
+        final JsonInstance<JsonTypeDescriptor> persisted = new JsonInstance<>();
+        for (Map.Entry<String, JsonTypeDescriptor> e : describedTypes.entrySet()) {
+            final JsonTypeDescriptor t = e.getValue();
+            if (t == null || t.isPrimitive() || JsonTypeOrigin.isExternal(t.getOrigin())
+                    || JsonTerms.ROOT_OBJECT_TYPE.equals(e.getKey())) {
+                persisted.put(e.getKey(), t);
+            }
+        }
+        view.setDescribedTypes(persisted);
+        if (repoDescriptors != null) {
+            repoDescriptors.forEach(view::addRepoDescriptor);
+        }
+        view.setRootRepo(rootRepo);
+        return view;
     }
 
     public JsonDefinitionsDescriptor getDefinitionsRoot() {
@@ -586,34 +674,61 @@ public class JsonModelDescriptor {
         if (rawDescription == null || !rawDescription.isObject()) {
             return 0;
         }
+        int adopted = 0;
         final JsonNode describedTypes = rawDescription.asObjectValues().get("describedTypes");
-        if (describedTypes == null || !describedTypes.isObject()) {
+        if (describedTypes != null && describedTypes.isObject()) {
+            for (Map.Entry<String, JsonNode> entry : describedTypes.asObjectValues().entrySet()) {
+                adopted += adoptTypeEntry(entry.getKey(), entry.getValue());
+            }
+        }
+        // package-tree.md step 2: own types live in the rootRepo tree - their @ keys ride on the tree leaves
+        final JsonNode rootRepo = rawDescription.asObjectValues().get("rootRepo");
+        if (rootRepo != null && rootRepo.isObject()) {
+            adopted += adoptRepoValues(rootRepo);
+        }
+        return adopted;
+    }
+
+    private int adoptRepoValues(JsonNode repoNode) {
+        int adopted = 0;
+        final JsonNode contents = repoNode.asObjectValues().get("contents");
+        if (contents != null && contents.isArray()) {
+            for (JsonNode entry : contents.asArray()) {
+                adopted += adoptTypeEntry(null, entry);
+            }
+        }
+        final JsonNode subRepos = repoNode.asObjectValues().get("subRepos");
+        if (subRepos != null && subRepos.isArray()) {
+            for (JsonNode sub : subRepos.asArray()) {
+                if (sub != null && sub.isObject()) {
+                    adopted += adoptRepoValues(sub);
+                }
+            }
+        }
+        return adopted;
+    }
+
+    private int adoptTypeEntry(String mapKey, JsonNode typeEntry) {
+        if (typeEntry == null || !typeEntry.isObject()) {
             return 0;
         }
-        int adopted = 0;
-        for (Map.Entry<String, JsonNode> entry : describedTypes.asObjectValues().entrySet()) {
-            final JsonNode typeEntry = entry.getValue();
-            if (typeEntry == null || !typeEntry.isObject()) {
+        final JsonTypeDescriptor type = getType(typeNameOf(mapKey, typeEntry));
+        if (type == null) {
+            return 0;
+        }
+        int adopted = adoptValuesOf(type, typeEntry);
+        for (String listName : new String[]{"constructorParams", "fields"}) {
+            final JsonNode fieldEntries = typeEntry.asObjectValues().get(listName);
+            if (fieldEntries == null || !fieldEntries.isArray()) {
                 continue;
             }
-            final JsonTypeDescriptor type = getType(typeNameOf(entry.getKey(), typeEntry));
-            if (type == null) {
-                continue;
-            }
-            adopted += adoptValuesOf(type, typeEntry);
-            for (String listName : new String[]{"constructorParams", "fields"}) {
-                final JsonNode fieldEntries = typeEntry.asObjectValues().get(listName);
-                if (fieldEntries == null || !fieldEntries.isArray()) {
+            for (JsonNode fieldEntry : fieldEntries.asArray()) {
+                if (fieldEntry == null || !fieldEntry.isObject()) {
                     continue;
                 }
-                for (JsonNode fieldEntry : fieldEntries.asArray()) {
-                    if (fieldEntry == null || !fieldEntry.isObject()) {
-                        continue;
-                    }
-                    final JsonFieldDescriptor field = type.getField(fieldNameOf(fieldEntry));
-                    if (field != null) {
-                        adopted += adoptValuesOf(field, fieldEntry);
-                    }
+                final JsonFieldDescriptor field = type.getField(fieldNameOf(fieldEntry));
+                if (field != null) {
+                    adopted += adoptValuesOf(field, fieldEntry);
                 }
             }
         }
@@ -864,7 +979,8 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        JsonObjectWriter.write(this, file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel());
+        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel());
     }
 
     /**
@@ -878,7 +994,8 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename, JsonDebugLevel debugLevel) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        JsonObjectWriter.write(this, file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel(), debugLevel);
+        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel(), debugLevel);
     }
 
     @Override

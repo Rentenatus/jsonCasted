@@ -131,27 +131,59 @@ public class RepoTreeDescriptorNGTest {
     }
 
     /**
-     * Roundtrip: the tree is written into the description file ("rootRepo"), read back into a
-     * JsonModelDescriptor, and flattenRootRepoTypes() completes the flat map from the tree.
+     * Roundtrip step 2: the persisted file carries own types ONLY in the rootRepo tree; the flat
+     * describedTypes map holds only non-modeled types (basic/primitive, EXTERNAL clones). After load,
+     * normalizeRepoTree() merges the tree back into the in-memory map.
      */
     @Test
     public void repoTreeSurvivesWriteReadRoundtrip() throws Exception {
         final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
         final JsonModelDescriptor desc = modelWithImport().describe();
-        final String json = JsonObjectWriter.writeToString(desc, def, def.getRootClass());
+        final String json = JsonObjectWriter.writeToString(desc.persistedView(), def, def.getRootClass());
         assertTrue(json.contains("\"rootRepo\""), "rootRepo is persisted into the description file");
 
         final JsonResource raw = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
         final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);
         final JsonModelDescriptor reloaded =
                 (JsonModelDescriptor) JsonBuilder.buildInstance(def.getModel(), false, res.getAnswer());
-        reloaded.flattenRootRepoTypes();
 
+        // persisted flat map holds no own types - they live only in the tree
+        assertNull(reloaded.getType(SharedBox.class.getTypeName()), "own type not in the persisted flat map");
         assertNotNull(reloaded.getRootRepo(), "rootRepo read back from file");
-        assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "tree leaf after roundtrip");
-        assertFalse(treeContains(reloaded.getRootRepo(), "String"), "basic type not in tree after roundtrip");
-        assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "own type flattened into the map");
-        assertNotNull(reloaded.getType(SharedRefBox.class.getTypeName()), "clone in map after roundtrip");
-        assertNotNull(reloaded.getType("String"), "basic type in map after roundtrip");
+        assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "own type as tree leaf");
+        assertFalse(treeContains(reloaded.getRootRepo(), "String"), "basic type not in tree");
+        assertNotNull(reloaded.getType("String"), "basic type in persisted map");
+        assertNotNull(reloaded.getType(SharedRefBox.class.getTypeName()), "EXTERNAL clone in persisted map");
+
+        // normalize: tree flattened back into the in-memory map
+        reloaded.normalizeRepoTree();
+        assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "own type flattened into the map by normalize");
+        assertNotNull(reloaded.getType(SharedRefBox.class.getTypeName()), "clone still in map");
+        assertNotNull(reloaded.getType("String"), "basic type still in map");
+    }
+
+    /**
+     * Legacy format: a description file with a complete flat map and no rootRepo still reads correctly;
+     * normalizeRepoTree() builds the tree from the map in-memory.
+     */
+    @Test
+    public void legacyFlatMapFileStillReadable() throws Exception {
+        final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
+        final JsonModelDescriptor desc = modelWithImport().describe();
+        desc.setRootRepo(null); // simulate a legacy file: complete flat map, no tree
+        final String legacyJson = JsonObjectWriter.writeToString(desc, def, def.getRootClass());
+        assertFalse(legacyJson.contains("\"rootRepo\""), "legacy file has no rootRepo");
+
+        final JsonResource raw = JsonParserService.parse(legacyJson, JsonDebugLevel.SIMPLE);
+        final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);
+        final JsonModelDescriptor reloaded =
+                (JsonModelDescriptor) JsonBuilder.buildInstance(def.getModel(), false, res.getAnswer());
+        assertNull(reloaded.getRootRepo(), "legacy file has no tree");
+        assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "legacy map is complete on load");
+
+        reloaded.normalizeRepoTree();
+        assertNotNull(reloaded.getRootRepo(), "tree built from legacy map");
+        assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "own type in tree after normalize");
+        assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "map stays complete");
     }
 }
