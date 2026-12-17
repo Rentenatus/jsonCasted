@@ -482,14 +482,7 @@ public class JsonModel {
      * @return this model.
      */
     public JsonModel importPublics(JsonModel other) {
-        Objects.requireNonNull(other, "other");
-        if (other == this) {
-            throw new IllegalArgumentException("A model cannot import its own publics");
-        }
-        addImport(other.getmName());
-        de.jare.jsoncasted.model.item.JsonModelCloner.importPublicTypes(other, this);
-        // pure model-level clone into classes - no descriptor is generated here
-        return this;
+        return importPublics(other, ImportMode.SURFACE_ONLY);
     }
 
 
@@ -1069,6 +1062,17 @@ public class JsonModel {
 
     JsonModelDescriptor peekDescriptor() {
         return descriptor;
+    }
+
+    public JsonModel importPublics(JsonModel other, ImportMode mode) {
+        Objects.requireNonNull(other, "other");
+        Objects.requireNonNull(mode, "mode");
+        if (other == this) {
+            throw new IllegalArgumentException("A model cannot import its own publics");
+        }
+        addImport(other.getmName());
+        de.jare.jsoncasted.model.item.JsonModelCloner.importPublicTypes(other, this, mode);
+        return this;
     }
 
 }

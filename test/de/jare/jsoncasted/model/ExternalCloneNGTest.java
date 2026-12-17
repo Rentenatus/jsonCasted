@@ -58,7 +58,7 @@ public class ExternalCloneNGTest {
         final JsonClass own = model.newJsonReflect(SharedBox.class);
         own.addField("left", asString, JsonCollectionType.LIST);
         model.setRootNodeCast(own.getcName());
-        model.importPublics(a);
+        model.importPublics(a, ImportMode.FULL);
         return model;
     }
 

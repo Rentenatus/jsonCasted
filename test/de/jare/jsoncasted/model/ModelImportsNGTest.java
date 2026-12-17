@@ -63,7 +63,7 @@ public class ModelImportsNGTest {
         final JsonClass own = model.newJsonReflect(SharedBox.class);
         own.addField("left", asString, JsonCollectionType.LIST);
         model.setRootNodeCast(own.getcName());
-        model.importPublics(a);
+        model.importPublics(a, ImportMode.FULL);
         return model;
     }
 
@@ -124,7 +124,7 @@ public class ModelImportsNGTest {
         final JsonClass asString = b.getJsonClass("String");
         final JsonClass ownShadow = b.newJsonReflect(SharedRefBox.class); // same name as A's export, OWN
         ownShadow.addField("left", asString);
-        b.importPublics(a);
+        b.importPublics(a, ImportMode.FULL);
 
         final JsonTypeDescriptor found = b.getOrCreateDescriptor().getType(BOX);
         assertNotNull(found);
@@ -145,11 +145,11 @@ public class ModelImportsNGTest {
         final JsonClass own = b.newJsonReflect(SharedBox.class);
         own.addField("left", asString, JsonCollectionType.LIST);
         own.asPublic();
-        b.importPublics(a);
+        b.importPublics(a, ImportMode.FULL);
 
         final JsonModel c = new JsonModel("modelC");
         c.addBasicModel();
-        c.importPublics(b);
+        c.importPublics(b, ImportMode.FULL);
         final JsonModelDescriptor descC = c.getOrCreateDescriptor();
 
         assertNotNull(descC.getType(OWN), "B's own PUBLIC type is imported into C");

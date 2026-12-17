@@ -46,7 +46,7 @@ public class ModelLevelImportNGTest {
         final JsonClass asString = model.getJsonClass("String");
         final JsonClass own = model.newJsonReflect(SharedBox.class);
         own.addField("left", asString, JsonCollectionType.LIST);
-        model.importPublics(a);
+        model.importPublics(a, ImportMode.FULL);
         return model;
     }
 
@@ -170,7 +170,7 @@ public class ModelLevelImportNGTest {
         // C importiert B: A's Typen kommen NICHT via B nach C (kein Re-Export), nur B's eigener PUBLIC-Export
         final JsonModel c = new JsonModel("modelC");
         c.addBasicModel();
-        c.importPublics(b);
+        c.importPublics(b, ImportMode.FULL);
         assertNull(c.getDeepClass(BOX), "C kapselt B und kennt A nicht: kein Re-Export von A's Typen via B");
         final JsonClass ownInC = c.getDeepClass(SharedBox.class.getName());
         assertNotNull(ownInC);
@@ -178,7 +178,7 @@ public class ModelLevelImportNGTest {
         assertEquals(ownInC.getVisibility(), JsonTypeVisibility.PROTECTED, "Klon ist nie PUBLIC");
 
         // A direkt nach B importieren: BOX kommt als EXTERNAL an
-        c.importPublics(a);
+        c.importPublics(a, ImportMode.FULL);
         final JsonClass boxInC = c.getDeepClass(BOX);
         assertNotNull(boxInC);
         assertEquals(boxInC.getOrigin(), JsonTypeOrigin.EXTERNAL);
@@ -187,8 +187,57 @@ public class ModelLevelImportNGTest {
         assertNotNull(boxInC.getField("left"), "Feld bleibt erhalten");
 
         // Klon-Regel 2: erneuter Import von B (hostet BOX ebenfalls als EXTERNAL) ueberklont nicht
-        c.importPublics(b);
+        c.importPublics(b, ImportMode.FULL);
         assertSame(c.getDeepClass(BOX), boxInC, "bereits gehosteter EXTERNAL-Eintrag wird akzeptiert, kein Ueberklonen");
         assertSame(c.getDeepClass(BOX).getField("left").getjType(), c.getDeepClass(NODE));
+    }
+
+    /**
+     * SURFACE_ONLY ist der DEFAULT von importPublics: Felder, deren Typ DEEP_EXTERNAL wuerde, werden gekappt und
+     * der Typ wird gar nicht geklont; FULL behaelt die Huelle.
+     */
+    @Test
+    public void testSurfaceOnlyIsDefault() {
+        final JsonModel a = modelA();
+        final JsonModel bSurface = new JsonModel("bSurface");
+        bSurface.addBasicModel();
+        bSurface.importPublics(a); // default = SURFACE_ONLY
+
+        final JsonClass box = bSurface.getDeepClass(BOX);
+        assertNotNull(box);
+        assertEquals(box.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertNull(box.getField("left"), "SURFACE_ONLY kappt Felder auf DEEP_EXTERNAL-Typen");
+        assertNull(bSurface.getDeepClass(NODE), "die Huelle wird nicht geklont");
+
+        final JsonModel bFull = new JsonModel("bFull");
+        bFull.addBasicModel();
+        bFull.importPublics(a, ImportMode.FULL);
+        assertNotNull(bFull.getDeepClass(BOX).getField("left"), "FULL behaelt die Felder");
+        assertEquals(bFull.getDeepClass(NODE).getOrigin(), JsonTypeOrigin.DEEP_EXTERNAL);
+    }
+
+    /**
+     * SURFACE_ONLY behaelt ein Feld, dessen Typ das Ziel bereits hostet (own oder EXTERNAL aus anderem Import)
+     * und remappt es auf den gehosteten Eintrag.
+     */
+    @Test
+    public void testSurfaceOnlyKeepsFieldsToHostedTypes() {
+        final JsonModel a = modelA();
+        final JsonModel b = modelB(a); // B hostet BOX als EXTERNAL (FULL)
+        // B's eigener PUBLIC-Typ mit Feld auf den EXTERNAL-Typ BOX
+        final JsonClass ownB = b.getJsonClass(SharedBox.class.getName());
+        ownB.asPublic();
+        ownB.addField("ref", b.getDeepClass(BOX));
+
+        final JsonModel c = new JsonModel("modelC");
+        c.addBasicModel();
+        c.importPublics(a, ImportMode.FULL); // C hostet BOX als EXTERNAL aus A
+        final JsonClass boxInC = c.getDeepClass(BOX);
+
+        c.importPublics(b); // default SURFACE_ONLY
+        final JsonClass ownInC = c.getDeepClass(SharedBox.class.getName());
+        assertNotNull(ownInC);
+        assertNotNull(ownInC.getField("ref"), "Feld auf gehosteten Typ bleibt in SURFACE_ONLY erhalten");
+        assertSame(ownInC.getField("ref").getjType(), boxInC, "remappt auf den bereits gehosteten EXTERNAL-Eintrag");
     }
 }

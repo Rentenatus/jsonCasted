@@ -6,6 +6,7 @@ import de.jare.jsoncasted.model.item.JsonInter;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import java.util.HashMap;
 import de.jare.jsoncasted.model.item.JsonUnknown;
+import de.jare.jsoncasted.model.ImportMode;
 import de.jare.jsoncasted.model.JsonModel;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonMap;
@@ -19,12 +20,18 @@ public class JsonModelCloner {
 
     private final JsonModel source;
     private final JsonModel target;
+    private final ImportMode mode;
     private final Map<String, JsonClass> classCache = new HashMap<>();
     private final Map<String, JsonInter> interCache = new HashMap<>();
 
     private JsonModelCloner(JsonModel source, JsonModel target) {
+        this(source, target, ImportMode.FULL);
+    }
+
+    private JsonModelCloner(JsonModel source, JsonModel target, ImportMode mode) {
         this.source = source;
         this.target = target;
+        this.mode = mode;
     }
 
     /**
@@ -39,7 +46,11 @@ public class JsonModelCloner {
      * @return the number of directly imported (EXTERNAL) types
      */
     public static int importPublicTypes(JsonModel source, JsonModel target) {
-        final JsonModelCloner cloner = new JsonModelCloner(source, target);
+        return importPublicTypes(source, target, ImportMode.FULL);
+    }
+
+    public static int importPublicTypes(JsonModel source, JsonModel target, ImportMode mode) {
+        final JsonModelCloner cloner = new JsonModelCloner(source, target, mode);
         int count = 0;
         for (JsonClass jc : source.getClassesList()) {
             if (jc.getOrigin() != null || !JsonTypeVisibility.isPublic(jc.getVisibility())) {
@@ -94,7 +105,11 @@ public class JsonModelCloner {
             clone.setParent(cloneClassDeep(src.getParent(), originOf(src.getParent())));
         }
         for (JsonField jf : src.fieldsInKeyOrder()) {
-            final JsonType remapped = remapType(jf.getjType());
+            final JsonType fieldType = jf.getjType();
+            if (mode == ImportMode.SURFACE_ONLY && isCuttable(fieldType)) {
+                continue; // SURFACE_ONLY: Feld auf DEEP_EXTERNAL-Typ wird gekappt, Typ wird nicht geklont
+            }
+            final JsonType remapped = remapType(fieldType);
             clone.putFieldCopy(jf instanceof JsonCParam
                     ? new JsonCParam((JsonCParam) jf, remapped)
                     : new JsonField(jf, remapped));
@@ -124,6 +139,27 @@ public class JsonModelCloner {
         }
         target.addInterface(clone);
         return clone;
+    }
+
+    /**
+     * SURFACE_ONLY cut rule: a field is cut when its type would become DEEP_EXTERNAL (PROTECTED in the source) and
+     * the target does not already host a type of that name (own or EXTERNAL from another import - those fields are
+     * kept and remapped to the hosted entry). Primitives/boxes and the shared unknown type are never cut.
+     */
+    private boolean isCuttable(JsonType fieldType) {
+        if (fieldType == null || fieldType instanceof JsonUnknown) {
+            return false;
+        }
+        if (target.getDeepClass(fieldType.getcName()) != null || target.getDeepInter(fieldType.getcName()) != null) {
+            return false; // already hosted in the target -> keep + remap
+        }
+        final JsonClass direct = fieldType.getDirectClass();
+        if (direct == null || direct.isBoxOrPrimitive()) {
+            if (!(fieldType instanceof JsonInter)) {
+                return false; // primitives/boxes stay
+            }
+        }
+        return originOf(fieldType) == JsonTypeOrigin.DEEP_EXTERNAL;
     }
 
     private JsonType remapType(JsonType type) {
