@@ -52,6 +52,26 @@ public class EditStringDeclarationNGTest {
     }
 
     /**
+     * The repoName constructor param of the repo type declares @woodHidden in the meta-model: the node
+     * label already shows the name ("Repository ${repoName}"), so the field row is hidden in wjj.
+     */
+    @Test
+    public void repoNameDeclaresWoodHidden() {
+        final JsonModelDescriptor descriptor = JsonModelDescriptorDefinition.getInstance().getModel().getOrCreateDescriptor();
+        final JsonTypeDescriptor repo = descriptor.getType("JsonRepo");
+        assertNotNull(repo, "JsonRepo in the meta-model");
+        JsonFieldDescriptor repoName = null;
+        for (JsonFieldDescriptor p : repo.getConstructorParams()) {
+            if ("repoName".equals(p.getFieldName())) {
+                repoName = p;
+            }
+        }
+        assertNotNull(repoName, "repoName ctor param");
+        assertNotNull(repoName.getAnnotation("woodHidden"),
+                "repoName declares @woodHidden - the field row is hidden, the label shows the name");
+    }
+
+    /**
      * Roundtrip (write + raw adoption, the same path the editor uses when loading a description file): the
      * generated description carries the templates as "@editString" values and adoptAnnotationValues restores them
      * as declaration values on the type entries.

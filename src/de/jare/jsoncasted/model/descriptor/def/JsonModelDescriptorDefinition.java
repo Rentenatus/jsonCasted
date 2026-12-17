@@ -153,7 +153,8 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         JsonClass repoType = model.newJsonReflectIndividually(JsonRepo.class, "JsonRepo")
                 .withSkippingNulls(true)
                 .withSkippingEmpty(true);
-        repoType.addCParam("repoName", asString);
+        // repoName renders in the node label ("Repository ${repoName}") - hide the field row in wjj
+        repoType.addCParam("repoName", asString).addAnnotation(JsonAnnotation.woodHidden());
         JsonInter asObject = model.getJsonInter("Object");
         repoType.addField("contents", asObject, JsonCollectionType.LIST).makeAsDefinitional();
         repoType.addField("subRepos", repoType, JsonCollectionType.LIST).makeAsDefinitional();
