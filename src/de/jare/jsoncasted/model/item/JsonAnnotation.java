@@ -35,6 +35,12 @@ public class JsonAnnotation {
      */
     public static final String DOC_ALL = "doc:*";
 
+    /**
+     * Name of the wjj field-hiding annotation: a field declaring {@code @woodHidden} gets no own row in the
+     * WoodJsonJack tree/panes, but is parsed and serialized like any normal field.
+     */
+    public static final String WOOD_HIDDEN = "woodHidden";
+
     private final String name;
 
     /**
@@ -84,6 +90,16 @@ public class JsonAnnotation {
      */
     public static JsonAnnotation doc() {
         return new JsonAnnotation(DOC_ALL);
+    }
+
+    /**
+     * Creates the woodHidden declaration: the annotated field is hidden in the wjj UI (no own tree/panes row)
+     * but stays a normal serialized field.
+     *
+     * @return the persistent woodHidden annotation
+     */
+    public static JsonAnnotation woodHidden() {
+        return new JsonAnnotation(WOOD_HIDDEN);
     }
 
     /**
