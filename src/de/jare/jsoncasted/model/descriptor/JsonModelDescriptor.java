@@ -12,6 +12,7 @@ import de.jare.jsoncasted.io.JsonParseException;
 import de.jare.jsoncasted.io.JsonWriteException;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNode;
+import de.jare.jsoncasted.model.JsonRepo;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
@@ -79,6 +80,14 @@ public class JsonModelDescriptor {
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
     private String rootNodeCast;
+    /**
+     * Persisted package tree (package-tree.md, variant C4): own modeled types grouped into nested
+     * {@link JsonRepo} nodes by package segment; the root repo may have {@code repoName = ""} (default
+     * package). Basic/primitive and EXTERNAL/DEEP_EXTERNAL types are never placed in the tree - they stay
+     * in the flat {@link #describedTypes} map. {@code null} until {@code describe()} builds it; skipped on
+     * write when null (withSkippingNulls).
+     */
+    private JsonRepo rootRepo;
     private transient volatile Map<String, List<JsonFieldDescriptor>> fieldMap;
     private transient volatile Map<String, List<JsonTypeDescriptor>> typesByField;
 
@@ -117,6 +126,46 @@ public class JsonModelDescriptor {
 
     public void setRootNodeCast(String rootNodeCast) {
         this.rootNodeCast = rootNodeCast;
+    }
+
+    /**
+     * Returns the persisted package tree (package-tree.md, C4), or {@code null} if none was built/loaded.
+     *
+     * @return the root repo of the package tree.
+     */
+    public JsonRepo getRootRepo() {
+        return rootRepo;
+    }
+
+    public void setRootRepo(JsonRepo rootRepo) {
+        this.rootRepo = rootRepo;
+    }
+
+    /**
+     * Flattens the {@link #rootRepo} tree back into the flat {@link #describedTypes} map (read transform,
+     * package-tree.md §3.2): every {@link JsonTypeDescriptor} leaf is registered by its type name.
+     * Existing map entries win (putIfAbsent), so a complete flat map stays authoritative and the tree is
+     * an additional structure.
+     */
+    public void flattenRootRepoTypes() {
+        if (rootRepo != null) {
+            flattenRepo(rootRepo);
+        }
+    }
+
+    private void flattenRepo(JsonRepo repo) {
+        if (repo.getContents() != null) {
+            for (Object content : repo.getContents()) {
+                if (content instanceof JsonTypeDescriptor type) {
+                    addType(type);
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                flattenRepo(sub);
+            }
+        }
     }
 
     public JsonDefinitionsDescriptor getDefinitionsRoot() {

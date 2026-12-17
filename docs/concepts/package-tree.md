@@ -141,13 +141,21 @@ re-flattened after each command. This is the main refactoring effort — jc core
 
 ## 6. Open items
 
-- [ ] Field name: `rootRepo` vs `packageRoot` (avoid `repoDescriptors` collision).
+- [x] **Step 1 (done, `feature/generation-repo-tree`)**: meta-model carries `rootRepo` (JsonRepo registered
+      in `JsonModelDescriptorDefinition`, `contents`/`subRepos` definitional lists);
+      `JsonModel.describe()` presses OWN non-primitive types into the nested tree by package prefix
+      (basic/primitive/root-Object/EXTERNAL clones stay in the flat map; in-memory map stays complete);
+      `JsonModelDescriptor.flattenRootRepoTypes()` is the read helper; roundtrip covered by
+      `RepoTreeDescriptorNGTest` (jc suite 288/288). Field name chosen: `rootRepo`.
+- [x] Field name: **`rootRepo`** (avoids the `repoDescriptors` collision).
 - [ ] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
       meta-model — writer + reader + wjj hard-mode add menu.
 - [x] Own/foreign classification: **decided** (§3.4) — via `origin` EXTERNAL/DEEP_EXTERNAL from
       model imports, no `basePackage` needed. Optional: validator warning on OWN `java.*`/`javax.*` types.
-- [ ] Legacy reader accepting both file shapes (flat map, tree); migration of existing
-      `*_model.json` (incl. `sandbox/musterrk`).
+- [ ] **Step 2:** persisted `describedTypes` drops own types (tree-only in the file); legacy reader
+      accepting both file shapes (flat map, tree); migration of existing `*_model.json` (incl.
+      `sandbox/musterrk`).
+- [ ] jce hook: `JsonTreeConverter.loadDescriptor` calls `flattenRootRepoTypes()` after build.
 - [ ] wjj model editor retargeted from flat map to `rootRepo` tree; map re-flattened per command.
-- [ ] Roundtrip test: `describe()` → tree file → read → flatten → same FQN map; and
-      tree → edit → write → stable.
+- [x] Roundtrip test: `describe()` → tree file → read → flatten → same FQN map
+      (`RepoTreeDescriptorNGTest`, step 1).
