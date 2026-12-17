@@ -47,6 +47,8 @@ public class EditStringDeclarationNGTest {
                 "map[${size}]", "the describedTypes map type masks the map container with its size");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor"), "${modelName}");
+        assertEquals(templateOf(descriptor, "JsonRepo"), "Repository ${repoName}",
+                "the package-tree repo node (rootRepo, package-tree.md) renders as Repository <repoName>");
     }
 
     /**

@@ -157,6 +157,8 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         JsonInter asObject = model.getJsonInter("Object");
         repoType.addField("contents", asObject, JsonCollectionType.LIST).makeAsDefinitional();
         repoType.addField("subRepos", repoType, JsonCollectionType.LIST).makeAsDefinitional();
+        // display template: a repo node renders as "Repository <repoName>" in tree and panes
+        repoType.addAnnotation(JsonAnnotation.editString("Repository ${repoName}"));
         descriptModel.addField("rootRepo", repoType, "getRootRepo", "setRootRepo");
         // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
         // null/empty default, so description files only carry the field when imports exist.
