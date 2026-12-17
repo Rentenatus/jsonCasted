@@ -240,4 +240,29 @@ public class ModelLevelImportNGTest {
         assertNotNull(ownInC.getField("ref"), "Feld auf gehosteten Typ bleibt in SURFACE_ONLY erhalten");
         assertSame(ownInC.getField("ref").getjType(), boxInC, "remappt auf den bereits gehosteten EXTERNAL-Eintrag");
     }
+
+    /**
+     * cleanUpExternals() nach FULL-Import (dependent-models.md §11): entfernt die DEEP_EXTERNAL-Hülle und alle
+     * Felder, die darauf zeigen - vor describe(). EXTERNAL-Einträge bleiben stehen.
+     */
+    @Test
+    public void testCleanUpExternalsAfterFullImport() {
+        final JsonModel a = modelA();
+        final JsonModel b = new JsonModel("bClean");
+        b.addBasicModel();
+        b.importPublics(a, ImportMode.FULL);
+        assertNotNull(b.getDeepClass(NODE), "FULL: Huelle ist da");
+
+        final int removed = b.cleanUpExternals();
+        assertEquals(removed, 1, "genau die DEEP_EXTERNAL-Huelle (NODE) wird entfernt");
+        assertNull(b.getDeepClass(NODE));
+        final JsonClass box = b.getDeepClass(BOX);
+        assertNotNull(box, "EXTERNAL-Eintrag bleibt");
+        assertEquals(box.getOrigin(), JsonTypeOrigin.EXTERNAL);
+        assertNull(box.getField("left"), "Felder auf DEEP_EXTERNAL sind gekappt");
+        assertNull(box.getField("right"));
+
+        assertNull(b.getOrCreateDescriptor().getType(NODE), "describe() ist konsistent: kein NODE im Descriptor");
+        assertNotNull(b.getOrCreateDescriptor().getType(BOX));
+    }
 }

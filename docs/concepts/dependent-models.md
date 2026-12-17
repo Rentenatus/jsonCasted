@@ -103,6 +103,8 @@ EMF/XMI: Containment-Kinder haben **keine** ID (inline serialisiert); ID nur bei
 
 **Import-Modus:** `importPublics(A)` = `importPublics(A, ImportMode.SURFACE_ONLY)` — **SURFACE_ONLY ist Default**: Felder, deren Typ DEEP_EXTERNAL würde (PROTECTED in der Quelle) und die das Ziel nicht bereits hostet, werden gekappt und der Typ gar nicht geklont (`JsonModelCloner.isCuttable`). `ImportMode.FULL` klont die volle transitive Hülle. Felder auf Typen, die das Ziel bereits hostet (own oder EXTERNAL aus anderem Import), bleiben in beiden Modi erhalten und remappen auf den gehosteten Eintrag.
 
+**Cleanup nach FULL-Import:** `JsonModel.cleanUpExternals()` (vor `describe()`) entfernt nachträglich die gesamte DEEP_EXTERNAL-Hülle: alle Felder/Ctor-Params/Parent/Implementoren, die auf DEEP_EXTERNAL zeigen, werden gekappt, dann die DEEP_EXTERNAL-Typen selbst aus `classes`/`interfaces` entfernt (`JsonModelCloner.cleanUpExternals`). EXTERNAL-Einträge bleiben stehen. Damit kann derselbe Import FULL (volle Struktur) oder nach Cleanup SURFACE_ONLY-äquivalent sein.
+
 **Clone-Regeln:** `importPublics(A)` deep-clont A's eigene PUBLIC-Typen **plus die transitive Hülle ihrer Feldtypen** (Felder, Ctor-Params, Annotationen, Parent) in B's `classes`; `describe()` trägt sie von dort per `describeHead.withOrigin` in den Descriptor.
 
 1. **Origin überbügelt Visibility:** Ein Klon bekommt immer `visibility=PROTECTED` — nie PUBLIC. Damit kapselt B A, und C (importiert B) kennt A nicht: A's Typen sind in C höchstens DEEP_EXTERNAL (Hülle), nie re-exportierbar. (`originOf` liest die Visibility der Quelle: OWN+PUBLIC → EXTERNAL, sonst DEEP_EXTERNAL.)

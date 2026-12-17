@@ -1075,4 +1075,16 @@ public class JsonModel {
         return this;
     }
 
+    public void removeClass(String cName) {
+        classes.remove(cName);
+    }
+
+    public void removeInter(String key) {
+        interfaces.remove(key);
+    }
+
+    public int cleanUpExternals() {
+        return de.jare.jsoncasted.model.item.JsonModelCloner.cleanUpExternals(this); // nach FULL-Import, vor describe(): DEEP_EXTERNAL-Hülle + Felder darauf entfernen
+    }
+
 }

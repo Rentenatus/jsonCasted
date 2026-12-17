@@ -4,6 +4,8 @@ import de.jare.jsoncasted.model.item.JsonCParam;
 import de.jare.jsoncasted.model.JsonType;
 import de.jare.jsoncasted.model.item.JsonInter;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
+
+import java.util.ArrayList;
 import java.util.HashMap;
 import de.jare.jsoncasted.model.item.JsonUnknown;
 import de.jare.jsoncasted.model.ImportMode;
@@ -187,6 +189,44 @@ public class JsonModelCloner {
         final JsonAnnotation copy = new JsonAnnotation(annotation.getName());
         copy.setValue(annotation.getValue());
         return copy;
+    }
+
+    private static boolean isDeepExternal(JsonType type) {
+        return type != null && type.getOrigin() == JsonTypeOrigin.DEEP_EXTERNAL;
+    }
+
+    public static int cleanUpExternals(JsonModel model) {
+        // 1) Felder/Parent/Implementoren auf DEEP_EXTERNAL kappen
+        for (JsonClass jc : new ArrayList<>(model.getClassesList())) {
+            for (JsonField jf : new ArrayList<>(jc.fieldsInKeyOrder())) {
+                if (isDeepExternal(jf.getjType())) {
+                    jc.removeField(jf.getfName());
+                }
+            }
+            if (isDeepExternal(jc.getParent())) {
+                jc.setParent(null);
+            }
+        }
+        for (JsonInter ji : new ArrayList<>(model.getInterfacesList())) {
+            if (ji instanceof JsonInterface jif) {
+                jif.retainNonDeepExternalImplementors();
+            }
+        }
+        // 2) DEEP_EXTERNAL-Typen entfernen
+        int removed = 0;
+        for (JsonClass jc : new ArrayList<>(model.getClassesList())) {
+            if (jc.getOrigin() == JsonTypeOrigin.DEEP_EXTERNAL) {
+                model.removeClass(jc.getcName());
+                removed++;
+            }
+        }
+        for (JsonInter ji : new ArrayList<>(model.getInterfacesList())) {
+            if (ji.getOrigin() == JsonTypeOrigin.DEEP_EXTERNAL) {
+                model.removeInter(ji.getcName());
+                removed++;
+            }
+        }
+        return removed;
     }
 
 }

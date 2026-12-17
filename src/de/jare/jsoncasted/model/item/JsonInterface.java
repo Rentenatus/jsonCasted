@@ -318,4 +318,8 @@ public class JsonInterface implements JsonInter {
         implementors.add(jc);
     }
 
+    void retainNonDeepExternalImplementors() {
+        implementors.removeIf(jc -> jc.getOrigin() == de.jare.jsoncasted.model.JsonTypeOrigin.DEEP_EXTERNAL);
+    }
+
 }
