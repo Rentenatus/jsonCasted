@@ -322,6 +322,28 @@ public class JsonModel {
     }
 
     /**
+     * Package of the builder's Java class for a registered type name (classes and enums), resolved
+     * the same way the builder resolves it at runtime. Used by {@code describe()} to place types that
+     * were registered under a simple name into the correct package of the repo tree.
+     *
+     * @param cName the registered type name (may be a simple name)
+     * @return the package name, "" for the default package, or null when unknown
+     */
+    public String builderPackageOf(String cName) {
+        JsonClass jc = classes.get(cName);
+        if (jc == null) {
+            jc = enums.get(cName);
+        }
+        // only reflective builders carry a real Java class (map builders have none)
+        final Class<?> sing = jc == null ? null : jc.builderSingularClass();
+        if (sing == null) {
+            return null;
+        }
+        final Package p = sing.getPackage();
+        return p == null ? "" : p.getName();
+    }
+
+    /**
      * Retrieves a JSON class by its corresponding Java class.
      *
      * @param clazz The Java class.
@@ -1018,7 +1040,9 @@ public class JsonModel {
         // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
         // structure by package segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the
         // flat describedTypes map. The in-memory map stays complete - the tree is the persisted view.
-        context.setRootRepo(JsonModelDescriptor.buildRepoTree(context));
+        // Types registered under a simple name are placed by the builder-resolved package of their
+        // real Java class (the type name itself stays the simple name).
+        context.setRootRepo(JsonModelDescriptor.buildRepoTree(context, this::builderPackageOf));
 
         repoModels.forEach((synonym, repoModel) -> {
             JsonModelDescriptor repoDescriptor = repoModel.getOrCreateDescriptor();

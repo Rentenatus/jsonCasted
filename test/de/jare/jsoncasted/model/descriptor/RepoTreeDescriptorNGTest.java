@@ -15,14 +15,22 @@ import de.jare.jsoncasted.io.JsonParser;
 import de.jare.jsoncasted.io.convertservice.WoodResolution;
 import de.jare.jsoncasted.io.parserservice.JsonParserService;
 import de.jare.jsoncasted.item.builder.JsonBuilder;
+import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonResource;
+import de.jare.jsoncasted.model.FieldKind;
 import de.jare.jsoncasted.model.ImportMode;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
 import de.jare.jsoncasted.model.JsonRepo;
 import de.jare.jsoncasted.model.JsonTypeOrigin;
+import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
+import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition;
 import de.jare.jsoncasted.model.item.JsonClass;
+import de.jare.jsoncasted.model.item.JsonField;
+import de.jare.jsoncasted.model.item.JsonMap;
+import java.util.HashMap;
+import java.util.Map;
 import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 import static org.testng.Assert.*;
 import org.testng.annotations.Test;
@@ -87,27 +95,93 @@ public class RepoTreeDescriptorNGTest {
      * describe() builds the rootRepo tree: own types grouped by package path, basic/primitive/Object and
      * EXTERNAL clones only in the flat map, in-memory map stays complete.
      */
+    public static class PrefixA {
+        public String x;
+    }
+
+    public static class PrefixB {
+        public String y;
+    }
+
+    @Test
+    public void commonPackagePrefixCollapsesIntoRootRepoName() {
+        final JsonModel m = new JsonModel("prefixTest");
+        m.addBasicModel();
+        m.newJsonReflectIndividually(PrefixA.class, "de.jare.jsoncasted.demo.A");
+        m.newJsonReflectIndividually(PrefixB.class, "de.jare.jsoncasted.other.B");
+        final JsonModelDescriptor desc = m.describe();
+        desc.normalizeRepoTree();
+        final JsonRepo root = desc.getRootRepo();
+        assertEquals(root.getRepoName(), "de.jare.jsoncasted", "common prefix collapsed into the root repo name");
+        assertTrue(root.getContents().isEmpty(), "no types in the root package");
+        assertNotNull(child(root, "demo"), "demo is now a direct child of the collapsed root");
+        assertNotNull(child(root, "other"), "other is a direct child too");
+        assertTrue(treeContains(root, "de.jare.jsoncasted.demo.A"));
+        assertTrue(treeContains(root, "de.jare.jsoncasted.other.B"));
+    }
+
+    @Test
+    public void collapseIsMaximalWhenAllTypesShareOneLeafPackage() {
+        final JsonModel m = new JsonModel("maxCollapseTest");
+        m.addBasicModel();
+        m.newJsonReflectIndividually(PrefixA.class, "de.jare.jsoncasted.demo.A");
+        m.newJsonReflectIndividually(PrefixB.class, "de.jare.jsoncasted.demo.sub.B");
+        final JsonModelDescriptor desc = m.describe();
+        desc.normalizeRepoTree();
+        // the chain is absorbed until the node holding types: root = de.jare.jsoncasted.demo, A in root contents
+        assertEquals(desc.getRootRepo().getRepoName(), "de.jare.jsoncasted.demo");
+        assertTrue(treeContains(desc.getRootRepo(), "de.jare.jsoncasted.demo.A"));
+        assertTrue(treeContains(desc.getRootRepo(), "de.jare.jsoncasted.demo.sub.B"));
+    }
+
+    @Test
+    public void noCollapseWhenDefaultPackageHasTypes() {
+        // a type whose (builder-resolved or own) package is "" stops the collapse at the root
+        final JsonModelDescriptor desc = new JsonModelDescriptor("noCollapseTest");
+        desc.addType(new JsonTypeDescriptor("DefaultPkg"));
+        desc.addType(new JsonTypeDescriptor("de.jare.jsoncasted.demo.A"));
+        final JsonRepo root = JsonModelDescriptor.buildRepoTree(desc);
+        assertEquals(root.getRepoName(), "", "root stays unnamed when a type lives in the default package");
+        assertTrue(treeContains(root, "DefaultPkg"));
+        assertNotNull(child(root, "de"), "full chain stays below the unnamed root");
+    }
+
+    @Test
+    public void simpleNamedTypeIsPlacedByBuilderPackage() {
+        final JsonModel m = new JsonModel("simpleNameTest");
+        m.addBasicModel();
+        // registered under the simple name only — the builder knows the real class de.jare.impltest.lib.SharedBox
+        m.newJsonReflectIndividually(SharedBox.class, "SharedBox");
+        final JsonModelDescriptor desc = m.describe();
+        assertNotNull(desc.getType("SharedBox"), "flat map keeps the simple type name");
+        final JsonRepo root = desc.getRootRepo();
+        // single type -> the whole builder-resolved package chain collapses into the root name
+        assertEquals(root.getRepoName(), "de.jare.impltest.lib", "builder-resolved package collapsed into root");
+        assertTrue(root.getContents().stream().anyMatch(
+                c -> c instanceof JsonTypeDescriptor t && "SharedBox".equals(t.getTypeName())),
+                "SharedBox sits in the collapsed root (= its real package), not in the default package");
+    }
+
     @Test
     public void describePressesOwnTypesIntoRepoTree() {
         final JsonModelDescriptor desc = modelWithImport().describe();
         final JsonRepo root = desc.getRootRepo();
         assertNotNull(root, "describe() builds the rootRepo tree");
-        assertEquals(root.getRepoName(), "", "root repo is the default package");
+        // common prefix de.jare collapsed into the root repo name (UX optimization)
+        assertEquals(root.getRepoName(), "de.jare", "common prefix collapsed into the root repo name");
 
         final String box = SharedBox.class.getTypeName();
         final String dsl = DslComparatorDef.class.getTypeName();
         assertTrue(treeContains(root, box), "own type in tree: " + box);
         assertTrue(treeContains(root, dsl), "own type in tree: " + dsl);
 
-        // path structure: de -> jare -> impltest -> lib (SharedBox)
-        final JsonRepo de = child(root, "de");
-        assertNotNull(de, "segment de");
-        final JsonRepo jare = child(de, "jare");
-        assertNotNull(jare, "segment jare");
-        final JsonRepo impltest = child(jare, "impltest");
+        // path structure below the collapsed root: impltest -> lib (SharedBox), jsoncasted -> sst -> dsl
+        final JsonRepo impltest = child(root, "impltest");
         assertNotNull(impltest, "segment impltest");
         final JsonRepo lib = child(impltest, "lib");
         assertNotNull(lib, "segment lib");
+        final JsonRepo jsoncasted = child(root, "jsoncasted");
+        assertNotNull(jsoncasted, "segment jsoncasted");
         assertTrue(lib.getContents().stream().anyMatch(
                 c -> c instanceof JsonTypeDescriptor t && box.equals(t.getTypeName())), "SharedBox leaf under de.jare.impltest.lib");
 
@@ -192,5 +266,53 @@ public class RepoTreeDescriptorNGTest {
         assertNotNull(reloaded.getRootRepo(), "tree built from legacy map");
         assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "own type in tree after normalize");
         assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "map stays complete");
+    }
+
+    /**
+     * Field kind and collection sharing policies are persisted in the description file: a bundle running from
+     * a file-based model description must round-trip DEFINITIONAL/REFERENCE kinds and sameCollection flags,
+     * otherwise a rebuilt JsonModel falls back to constructor defaults and the writer would inline instead of
+     * link (duplicate _woodObjectId risk).
+     */
+    @Test
+    public void fieldKindAndCollectionFlagsSurviveWriteReadRoundtrip() throws Exception {
+        final JsonModel m = new JsonModel("kindTest");
+        m.addBasicModel();
+        final JsonClass node = m.newJsonReflect(SharedNode.class);
+        node.addField("text", m.getJsonClass("String"));
+        final JsonClass box = m.newJsonReflect(SharedBox.class);
+        box.addField("inner", node);
+        final JsonMap registry = m.newRawJsonMapIndividually((new JsonInstance<SharedNode>()).getClass(), (String) null, node);
+        final JsonField regField = box.addField("kindRegistry", registry);
+        regField.makeAsDefinitional();
+        final JsonField refField = box.addField("kindRef", node);
+        refField.makeAsReference();
+        final JsonField listField = box.addField("kindTags", m.getJsonClass("String"), JsonCollectionType.LIST);
+        listField.withSameCollection(false);
+
+        final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
+        final JsonModelDescriptor desc = m.describe();
+        final String json = JsonObjectWriter.writeToString(desc.persistedView(), def, def.getRootClass());
+        assertTrue(json.contains("\"kind\": \"DEFINITIONAL\""), "kind DEFINITIONAL persisted into the file");
+        assertTrue(json.contains("\"kind\": \"REFERENCE\""), "kind REFERENCE persisted into the file");
+        assertTrue(json.contains("\"kind\": \"CONTAINMENT\""), "kind CONTAINMENT persisted into the file");
+        assertTrue(json.contains("\"sameCollection\": false"), "sameCollection=false persisted into the file");
+
+        final JsonResource raw = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
+        final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);
+        final JsonModelDescriptor reloaded =
+                (JsonModelDescriptor) JsonBuilder.buildInstance(def.getModel(), false, res.getAnswer());
+        reloaded.normalizeRepoTree();
+        final JsonTypeDescriptor boxD = reloaded.getType(SharedBox.class.getTypeName());
+        assertNotNull(boxD, "SharedBox reloaded");
+        final Map<String, JsonFieldDescriptor> byName = new HashMap<>();
+        for (JsonFieldDescriptor fd : boxD.getFields()) {
+            byName.put(fd.getFieldName(), fd);
+        }
+        assertEquals(byName.get("kindRegistry").getKind(), FieldKind.DEFINITIONAL, "DEFINITIONAL roundtrip");
+        assertEquals(byName.get("kindRef").getKind(), FieldKind.REFERENCE, "REFERENCE roundtrip");
+        assertEquals(byName.get("inner").getKind(), FieldKind.CONTAINMENT, "CONTAINMENT roundtrip");
+        assertFalse(byName.get("kindTags").isSameCollection(), "sameCollection=false roundtrip");
+        assertTrue(byName.get("inner").isSameCollection(), "default sameCollection=true roundtrip");
     }
 }

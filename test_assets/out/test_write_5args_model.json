@@ -1,108 +1,26 @@
 {
   "_woodDefinitions": [{
-      "_woodObjectId": 56,
-      "fieldName": "comments",
-      "typeName": "String",
-      "collectionType": "array",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getComments",
-      "setter": "setComments"
-    }, 
-    {
-      "_woodObjectId": 74,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 76,
-      "name": "editString"
+      "_woodObjectId": 53,
+      "name": "doc"
     }, 
     {
       "_woodObjectId": 61,
       "name": "doc"
     }, 
     {
-      "_woodObjectId": 4,
-      "@doc": [
-      "The main logging of the seed."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "mainLogging",
-      "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getMainLogging",
-      "setter": "setMainLogging"
-    }, 
-    {
       "_woodObjectId": 33,
       "name": "editString"
     }, 
     {
-      "_woodObjectId": 32,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 8,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 70,
-      "fieldName": "comments",
-      "typeName": "String",
-      "collectionType": "array",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getComments",
-      "setter": "setComments"
-    }, 
-    {
-      "_woodObjectId": 60,
+      "_woodObjectId": 11,
       "name": "editString"
     }, 
     {
-      "_woodObjectId": 67,
-      "fieldName": "featureLogging",
-      "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getFeatureLogging",
-      "setter": "setFeatureLogging"
-    }, 
-    {
-      "_woodObjectId": 59,
+      "_woodObjectId": 14,
       "name": "doc:*"
     }, 
     {
-      "_woodObjectId": 5,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 57,
-      "@doc": [
-      "The features of this profile."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "features",
-      "typeName": "de.jare.jsonconfig.item.ConfigFeature",
-      "collectionType": "list",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getFeatures",
-      "setter": "setFeatures"
-    }, 
-    {
-      "_woodObjectId": 20,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 75,
+      "_woodObjectId": 28,
       "name": "doc"
     }, 
     {
@@ -110,11 +28,7 @@
       "name": "editString"
     }, 
     {
-      "_woodObjectId": 31,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 30,
+      "_woodObjectId": 55,
       "name": "doc"
     }, 
     {
@@ -122,137 +36,77 @@
       "fieldName": "comments",
       "typeName": "String",
       "collectionType": "array",
+      "sameCollection": true,
+      "equalsCollection": false,
       "required": true,
       "constructorParam": false,
       "getter": "getComments",
-      "setter": "setComments"
-    }, 
-    {
-      "_woodObjectId": 29,
-      "@doc": [
-      "File path of the log."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "path",
-      "typeName": "String",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getPath",
-      "setter": "setPath"
-    }, 
-    {
-      "_woodObjectId": 14,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 72,
-      "fieldName": "labels",
-      "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getLabels",
-      "setter": "setLabels"
-    }, 
-    {
-      "_woodObjectId": 7,
-      "@doc": [
-      "The profiles of the seed."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "profiles",
-      "typeName": "de.jare.jsonconfig.item.ConfigProfile",
-      "collectionType": "list",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getProfiles",
-      "setter": "setProfiles"
-    }, 
-    {
-      "_woodObjectId": 10,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 28,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 73,
-      "fieldName": "enablements",
-      "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getEnablements",
-      "setter": "setEnablements"
-    }, 
-    {
-      "_woodObjectId": 58,
-      "name": "doc"
-    }, 
-    {
-      "_woodObjectId": 45,
-      "name": "editString"
-    }, 
-    {
-      "_woodObjectId": 54,
-      "@doc": [
-      "Type of the profile."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "type",
-      "typeName": "de.jare.jsonconfig.item.ConfigProfileType",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getType",
-      "setter": "setType"
-    }, 
-    {
-      "_woodObjectId": 21,
-      "name": "editString"
-    }, 
-    {
-      "_woodObjectId": 71,
-      "fieldName": "settings",
-      "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getSettings",
-      "setter": "setSettings"
-    }, 
-    {
-      "_woodObjectId": 44,
-      "name": "doc:*"
+      "setter": "setComments",
+      "kind": "ATTRIBUTE"
     }, 
     {
       "_woodObjectId": 51,
       "fieldName": "profileLogging",
       "typeName": "de.jare.jsonconfig.item.ConfigLogging",
       "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
       "required": true,
       "constructorParam": false,
       "getter": "getProfileLogging",
-      "setter": "setProfileLogging"
+      "setter": "setProfileLogging",
+      "kind": "CONTAINMENT"
     }, 
     {
-      "_woodObjectId": 11,
+      "_woodObjectId": 27,
+      "@doc": [
+      "Log level of this logger."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "level",
+      "typeName": "String",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getLevel",
+      "setter": "setLevel",
+      "kind": "ATTRIBUTE"
+    }, 
+    {
+      "_woodObjectId": 45,
       "name": "editString"
+    }, 
+    {
+      "_woodObjectId": 31,
+      "name": "doc:*"
     }, 
     {
       "_woodObjectId": 69,
       "name": "doc"
     }, 
     {
-      "_woodObjectId": 55,
+      "_woodObjectId": 70,
+      "fieldName": "comments",
+      "typeName": "String",
+      "collectionType": "array",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getComments",
+      "setter": "setComments",
+      "kind": "ATTRIBUTE"
+    }, 
+    {
+      "_woodObjectId": 8,
+      "name": "doc"
+    }, 
+    {
+      "_woodObjectId": 75,
       "name": "doc"
     }, 
     {
@@ -266,26 +120,21 @@
       "fieldName": "profile",
       "typeName": "String",
       "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
       "required": true,
       "constructorParam": false,
       "getter": "getProfile",
-      "setter": "setProfile"
+      "setter": "setProfile",
+      "kind": "ATTRIBUTE"
     }, 
     {
-      "_woodObjectId": 27,
-      "@doc": [
-      "Log level of this logger."],
-      "annotations": [{
-          "name": "doc"
-        }
-        ],
-      "fieldName": "level",
-      "typeName": "String",
-      "collectionType": "none",
-      "required": true,
-      "constructorParam": false,
-      "getter": "getLevel",
-      "setter": "setLevel"
+      "_woodObjectId": 76,
+      "name": "editString"
+    }, 
+    {
+      "_woodObjectId": 5,
+      "name": "doc"
     }, 
     {
       "_woodObjectId": 68,
@@ -298,18 +147,217 @@
       "fieldName": "feature",
       "typeName": "String",
       "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
       "required": true,
       "constructorParam": false,
       "getter": "getFeature",
-      "setter": "setFeature"
+      "setter": "setFeature",
+      "kind": "ATTRIBUTE"
     }, 
     {
-      "_woodObjectId": 53,
+      "_woodObjectId": 32,
       "name": "doc"
+    }, 
+    {
+      "_woodObjectId": 73,
+      "fieldName": "enablements",
+      "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getEnablements",
+      "setter": "setEnablements",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 57,
+      "@doc": [
+      "The features of this profile."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "features",
+      "typeName": "de.jare.jsonconfig.item.ConfigFeature",
+      "collectionType": "list",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getFeatures",
+      "setter": "setFeatures",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 74,
+      "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 20,
+      "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 56,
+      "fieldName": "comments",
+      "typeName": "String",
+      "collectionType": "array",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getComments",
+      "setter": "setComments",
+      "kind": "ATTRIBUTE"
+    }, 
+    {
+      "_woodObjectId": 72,
+      "fieldName": "labels",
+      "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getLabels",
+      "setter": "setLabels",
+      "kind": "CONTAINMENT"
     }, 
     {
       "_woodObjectId": 9,
       "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 29,
+      "@doc": [
+      "File path of the log."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "path",
+      "typeName": "String",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getPath",
+      "setter": "setPath",
+      "kind": "ATTRIBUTE"
+    }, 
+    {
+      "_woodObjectId": 71,
+      "fieldName": "settings",
+      "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getSettings",
+      "setter": "setSettings",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 44,
+      "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 7,
+      "@doc": [
+      "The profiles of the seed."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "profiles",
+      "typeName": "de.jare.jsonconfig.item.ConfigProfile",
+      "collectionType": "list",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getProfiles",
+      "setter": "setProfiles",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 60,
+      "name": "editString"
+    }, 
+    {
+      "_woodObjectId": 21,
+      "name": "editString"
+    }, 
+    {
+      "_woodObjectId": 54,
+      "@doc": [
+      "Type of the profile."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "type",
+      "typeName": "de.jare.jsonconfig.item.ConfigProfileType",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getType",
+      "setter": "setType",
+      "kind": "ATTRIBUTE"
+    }, 
+    {
+      "_woodObjectId": 67,
+      "fieldName": "featureLogging",
+      "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getFeatureLogging",
+      "setter": "setFeatureLogging",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 58,
+      "name": "doc"
+    }, 
+    {
+      "_woodObjectId": 59,
+      "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 10,
+      "name": "doc"
+    }, 
+    {
+      "_woodObjectId": 4,
+      "@doc": [
+      "The main logging of the seed."],
+      "annotations": [{
+          "name": "doc"
+        }
+        ],
+      "fieldName": "mainLogging",
+      "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "getMainLogging",
+      "setter": "setMainLogging",
+      "kind": "CONTAINMENT"
+    }, 
+    {
+      "_woodObjectId": 30,
+      "name": "doc"
     }],
   "_woodObjectId": 1,
   "modelName": "JsonConfig",
@@ -331,19 +379,25 @@
           "fieldName": "mainLogging",
           "typeName": "de.jare.jsonconfig.item.ConfigLogging",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getMainLogging",
-          "setter": "setMainLogging"
+          "setter": "setMainLogging",
+          "kind": "CONTAINMENT"
         }, 
         {
           "fieldName": "comments",
           "typeName": "String",
           "collectionType": "array",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getComments",
-          "setter": "setComments"
+          "setter": "setComments",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "@doc": [
@@ -355,10 +409,13 @@
           "fieldName": "profiles",
           "typeName": "de.jare.jsonconfig.item.ConfigProfile",
           "collectionType": "list",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getProfiles",
-          "setter": "setProfiles"
+          "setter": "setProfiles",
+          "kind": "CONTAINMENT"
         }
         ],
       "nodeType": "OBJECT",
@@ -388,7 +445,9 @@
       "mappingAllFields": {
         "_woodObjectId": 13,
         "typeName": "String",
-        "collectionType": "none"
+        "collectionType": "none",
+        "sameCollection": true,
+        "equalsCollection": false
       },
       "annotations": [{
           "name": "doc:*"
@@ -422,7 +481,9 @@
       "mappingAllFields": {
         "_woodObjectId": 19,
         "typeName": "String",
-        "collectionType": "array"
+        "collectionType": "array",
+        "sameCollection": true,
+        "equalsCollection": false
       },
       "annotations": [{
           "name": "doc:*"
@@ -473,10 +534,13 @@
           "fieldName": "level",
           "typeName": "String",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getLevel",
-          "setter": "setLevel"
+          "setter": "setLevel",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "@doc": [
@@ -488,10 +552,13 @@
           "fieldName": "path",
           "typeName": "String",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getPath",
-          "setter": "setPath"
+          "setter": "setPath",
+          "kind": "ATTRIBUTE"
         }
         ],
       "nodeType": "OBJECT",
@@ -569,7 +636,9 @@
       "mappingAllFields": {
         "_woodObjectId": 43,
         "typeName": "Boolean",
-        "collectionType": "none"
+        "collectionType": "none",
+        "sameCollection": true,
+        "equalsCollection": false
       },
       "annotations": [{
           "name": "doc:*"
@@ -614,10 +683,13 @@
           "fieldName": "profileLogging",
           "typeName": "de.jare.jsonconfig.item.ConfigLogging",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getProfileLogging",
-          "setter": "setProfileLogging"
+          "setter": "setProfileLogging",
+          "kind": "CONTAINMENT"
         }, 
         {
           "@doc": [
@@ -629,10 +701,13 @@
           "fieldName": "profile",
           "typeName": "String",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getProfile",
-          "setter": "setProfile"
+          "setter": "setProfile",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "@doc": [
@@ -644,19 +719,25 @@
           "fieldName": "type",
           "typeName": "de.jare.jsonconfig.item.ConfigProfileType",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getType",
-          "setter": "setType"
+          "setter": "setType",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "fieldName": "comments",
           "typeName": "String",
           "collectionType": "array",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getComments",
-          "setter": "setComments"
+          "setter": "setComments",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "@doc": [
@@ -668,10 +749,13 @@
           "fieldName": "features",
           "typeName": "de.jare.jsonconfig.item.ConfigFeature",
           "collectionType": "list",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getFeatures",
-          "setter": "setFeatures"
+          "setter": "setFeatures",
+          "kind": "CONTAINMENT"
         }
         ],
       "nodeType": "OBJECT",
@@ -724,10 +808,13 @@
           "fieldName": "featureLogging",
           "typeName": "de.jare.jsonconfig.item.ConfigLogging",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getFeatureLogging",
-          "setter": "setFeatureLogging"
+          "setter": "setFeatureLogging",
+          "kind": "CONTAINMENT"
         }, 
         {
           "@doc": [
@@ -739,46 +826,61 @@
           "fieldName": "feature",
           "typeName": "String",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getFeature",
-          "setter": "setFeature"
+          "setter": "setFeature",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "fieldName": "comments",
           "typeName": "String",
           "collectionType": "array",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getComments",
-          "setter": "setComments"
+          "setter": "setComments",
+          "kind": "ATTRIBUTE"
         }, 
         {
           "fieldName": "settings",
           "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getSettings",
-          "setter": "setSettings"
+          "setter": "setSettings",
+          "kind": "CONTAINMENT"
         }, 
         {
           "fieldName": "labels",
           "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getLabels",
-          "setter": "setLabels"
+          "setter": "setLabels",
+          "kind": "CONTAINMENT"
         }, 
         {
           "fieldName": "enablements",
           "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
           "collectionType": "none",
+          "sameCollection": true,
+          "equalsCollection": false,
           "required": true,
           "constructorParam": false,
           "getter": "getEnablements",
-          "setter": "setEnablements"
+          "setter": "setEnablements",
+          "kind": "CONTAINMENT"
         }
         ],
       "nodeType": "OBJECT",
@@ -819,387 +921,431 @@
   },
   "repoDescriptors": {},
   "rootRepo": {
-    "repoName": "",
+    "repoName": "de.jare",
     "subRepos": [{
         "_woodObjectId": 82,
-        "repoName": "de",
+        "repoName": "jsonconfig",
         "subRepos": [{
             "_woodObjectId": 83,
-            "repoName": "jare",
-            "subRepos": [{
-                "_woodObjectId": 84,
-                "repoName": "jsonconfig",
-                "subRepos": [{
-                    "_woodObjectId": 85,
-                    "repoName": "item",
-                    "contents": [{
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 3,
-                        "@doc": [
-                        "Root of a seed configuration.", "It carries the main logging and the profiles."],
-                        "@editString": [
-                        "config ${mainLogging}"],
-                        "typeName": "de.jare.jsonconfig.item.ConfigRoot",
-                        "fields": [{
-                            "@doc": [
-                            "The main logging of the seed."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "mainLogging",
-                            "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getMainLogging",
-                            "setter": "setMainLogging"
-                          }, 
-                          {
-                            "fieldName": "comments",
-                            "typeName": "String",
-                            "collectionType": "array",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getComments",
-                            "setter": "setComments"
-                          }, 
-                          {
-                            "@doc": [
-                            "The profiles of the seed."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "profiles",
-                            "typeName": "de.jare.jsonconfig.item.ConfigProfile",
-                            "collectionType": "list",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getProfiles",
-                            "setter": "setProfiles"
-                          }
-                          ],
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "doc"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
-                      }, 
-                      {
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 26,
-                        "@doc": [
-                        "Logging configuration: a level and a file path."],
-                        "@editString": [
-                        "${level|upper}: ${path}"],
-                        "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-                        "fields": [{
-                            "@doc": [
-                            "Log level of this logger."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "level",
-                            "typeName": "String",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getLevel",
-                            "setter": "setLevel"
-                          }, 
-                          {
-                            "@doc": [
-                            "File path of the log."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "path",
-                            "typeName": "String",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getPath",
-                            "setter": "setPath"
-                          }
-                          ],
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "doc"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
-                      }, 
-                      {
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 50,
-                        "@editString": [
-                        "${profile}"],
-                        "@doc": [
-                        "This is a profile."],
-                        "typeName": "de.jare.jsonconfig.item.ConfigProfile",
-                        "fields": [{
-                            "fieldName": "profileLogging",
-                            "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getProfileLogging",
-                            "setter": "setProfileLogging"
-                          }, 
-                          {
-                            "@doc": [
-                            "Name of the profile."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "profile",
-                            "typeName": "String",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getProfile",
-                            "setter": "setProfile"
-                          }, 
-                          {
-                            "@doc": [
-                            "Type of the profile."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "type",
-                            "typeName": "de.jare.jsonconfig.item.ConfigProfileType",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getType",
-                            "setter": "setType"
-                          }, 
-                          {
-                            "fieldName": "comments",
-                            "typeName": "String",
-                            "collectionType": "array",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getComments",
-                            "setter": "setComments"
-                          }, 
-                          {
-                            "@doc": [
-                            "The features of this profile."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "features",
-                            "typeName": "de.jare.jsonconfig.item.ConfigFeature",
-                            "collectionType": "list",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getFeatures",
-                            "setter": "setFeatures"
-                          }
-                          ],
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "editString"
-                          }, 
-                          {
-                            "name": "doc"
-                          }
-                          ]
-                      }, 
-                      {
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 66,
-                        "@doc": [
-                        "A feature with its own logging, settings and labels."],
-                        "@editString": [
-                        "${feature}"],
-                        "typeName": "de.jare.jsonconfig.item.ConfigFeature",
-                        "fields": [{
-                            "fieldName": "featureLogging",
-                            "typeName": "de.jare.jsonconfig.item.ConfigLogging",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getFeatureLogging",
-                            "setter": "setFeatureLogging"
-                          }, 
-                          {
-                            "@doc": [
-                            "Name of the feature."],
-                            "annotations": [{
-                                "name": "doc"
-                              }
-                              ],
-                            "fieldName": "feature",
-                            "typeName": "String",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getFeature",
-                            "setter": "setFeature"
-                          }, 
-                          {
-                            "fieldName": "comments",
-                            "typeName": "String",
-                            "collectionType": "array",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getComments",
-                            "setter": "setComments"
-                          }, 
-                          {
-                            "fieldName": "settings",
-                            "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getSettings",
-                            "setter": "setSettings"
-                          }, 
-                          {
-                            "fieldName": "labels",
-                            "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getLabels",
-                            "setter": "setLabels"
-                          }, 
-                          {
-                            "fieldName": "enablements",
-                            "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
-                            "collectionType": "none",
-                            "required": true,
-                            "constructorParam": false,
-                            "getter": "getEnablements",
-                            "setter": "setEnablements"
-                          }
-                          ],
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "doc"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
+            "repoName": "item",
+            "contents": [{
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 3,
+                "@doc": [
+                "Root of a seed configuration.", "It carries the main logging and the profiles."],
+                "@editString": [
+                "config ${mainLogging}"],
+                "typeName": "de.jare.jsonconfig.item.ConfigRoot",
+                "fields": [{
+                    "@doc": [
+                    "The main logging of the seed."],
+                    "annotations": [{
+                        "name": "doc"
                       }
-                      ]
+                      ],
+                    "fieldName": "mainLogging",
+                    "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getMainLogging",
+                    "setter": "setMainLogging",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "comments",
+                    "typeName": "String",
+                    "collectionType": "array",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getComments",
+                    "setter": "setComments",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "@doc": [
+                    "The profiles of the seed."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "profiles",
+                    "typeName": "de.jare.jsonconfig.item.ConfigProfile",
+                    "collectionType": "list",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getProfiles",
+                    "setter": "setProfiles",
+                    "kind": "CONTAINMENT"
+                  }
+                  ],
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "doc"
+                  }, 
+                  {
+                    "name": "editString"
                   }
                   ]
               }, 
               {
-                "_woodObjectId": 86,
-                "repoName": "jsoncasted",
-                "subRepos": [{
-                    "_woodObjectId": 87,
-                    "repoName": "lang",
-                    "contents": [{
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 12,
-                        "@editString": [
-                        "map[${size}]"],
-                        "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "mappingAllFields": {
-                          "_woodObjectId": 13,
-                          "typeName": "String",
-                          "collectionType": "none"
-                        },
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
-                      }, 
-                      {
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 18,
-                        "@editString": [
-                        "map[${size}]"],
-                        "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "mappingAllFields": {
-                          "_woodObjectId": 19,
-                          "typeName": "String",
-                          "collectionType": "array"
-                        },
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
-                      }, 
-                      {
-                        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                        "_woodObjectId": 42,
-                        "@editString": [
-                        "map[${size}]"],
-                        "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
-                        "nodeType": "OBJECT",
-                        "skippingNulls": false,
-                        "primitive": false,
-                        "reflective": false,
-                        "mappingAllFields": {
-                          "_woodObjectId": 43,
-                          "typeName": "Boolean",
-                          "collectionType": "none"
-                        },
-                        "annotations": [{
-                            "name": "doc:*"
-                          }, 
-                          {
-                            "name": "editString"
-                          }
-                          ]
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 26,
+                "@doc": [
+                "Logging configuration: a level and a file path."],
+                "@editString": [
+                "${level|upper}: ${path}"],
+                "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+                "fields": [{
+                    "@doc": [
+                    "Log level of this logger."],
+                    "annotations": [{
+                        "name": "doc"
                       }
-                      ]
+                      ],
+                    "fieldName": "level",
+                    "typeName": "String",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getLevel",
+                    "setter": "setLevel",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "@doc": [
+                    "File path of the log."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "path",
+                    "typeName": "String",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getPath",
+                    "setter": "setPath",
+                    "kind": "ATTRIBUTE"
+                  }
+                  ],
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "doc"
+                  }, 
+                  {
+                    "name": "editString"
+                  }
+                  ]
+              }, 
+              {
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 50,
+                "@editString": [
+                "${profile}"],
+                "@doc": [
+                "This is a profile."],
+                "typeName": "de.jare.jsonconfig.item.ConfigProfile",
+                "fields": [{
+                    "fieldName": "profileLogging",
+                    "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getProfileLogging",
+                    "setter": "setProfileLogging",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "@doc": [
+                    "Name of the profile."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "profile",
+                    "typeName": "String",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getProfile",
+                    "setter": "setProfile",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "@doc": [
+                    "Type of the profile."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "type",
+                    "typeName": "de.jare.jsonconfig.item.ConfigProfileType",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getType",
+                    "setter": "setType",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "fieldName": "comments",
+                    "typeName": "String",
+                    "collectionType": "array",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getComments",
+                    "setter": "setComments",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "@doc": [
+                    "The features of this profile."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "features",
+                    "typeName": "de.jare.jsonconfig.item.ConfigFeature",
+                    "collectionType": "list",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getFeatures",
+                    "setter": "setFeatures",
+                    "kind": "CONTAINMENT"
+                  }
+                  ],
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "editString"
+                  }, 
+                  {
+                    "name": "doc"
+                  }
+                  ]
+              }, 
+              {
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 66,
+                "@doc": [
+                "A feature with its own logging, settings and labels."],
+                "@editString": [
+                "${feature}"],
+                "typeName": "de.jare.jsonconfig.item.ConfigFeature",
+                "fields": [{
+                    "fieldName": "featureLogging",
+                    "typeName": "de.jare.jsonconfig.item.ConfigLogging",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getFeatureLogging",
+                    "setter": "setFeatureLogging",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "@doc": [
+                    "Name of the feature."],
+                    "annotations": [{
+                        "name": "doc"
+                      }
+                      ],
+                    "fieldName": "feature",
+                    "typeName": "String",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getFeature",
+                    "setter": "setFeature",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "fieldName": "comments",
+                    "typeName": "String",
+                    "collectionType": "array",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getComments",
+                    "setter": "setComments",
+                    "kind": "ATTRIBUTE"
+                  }, 
+                  {
+                    "fieldName": "settings",
+                    "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getSettings",
+                    "setter": "setSettings",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "labels",
+                    "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getLabels",
+                    "setter": "setLabels",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "enablements",
+                    "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": true,
+                    "constructorParam": false,
+                    "getter": "getEnablements",
+                    "setter": "setEnablements",
+                    "kind": "CONTAINMENT"
+                  }
+                  ],
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "doc"
+                  }, 
+                  {
+                    "name": "editString"
+                  }
+                  ]
+              }
+              ]
+          }
+          ]
+      }, 
+      {
+        "_woodObjectId": 84,
+        "repoName": "jsoncasted",
+        "subRepos": [{
+            "_woodObjectId": 85,
+            "repoName": "lang",
+            "contents": [{
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 12,
+                "@editString": [
+                "map[${size}]"],
+                "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "mappingAllFields": {
+                  "_woodObjectId": 13,
+                  "typeName": "String",
+                  "collectionType": "none",
+                  "sameCollection": true,
+                  "equalsCollection": false
+                },
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "editString"
+                  }
+                  ]
+              }, 
+              {
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 18,
+                "@editString": [
+                "map[${size}]"],
+                "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>[]",
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "mappingAllFields": {
+                  "_woodObjectId": 19,
+                  "typeName": "String",
+                  "collectionType": "array",
+                  "sameCollection": true,
+                  "equalsCollection": false
+                },
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "editString"
+                  }
+                  ]
+              }, 
+              {
+                "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+                "_woodObjectId": 42,
+                "@editString": [
+                "map[${size}]"],
+                "typeName": "de.jare.jsoncasted.lang.JsonInstance<Boolean>",
+                "nodeType": "OBJECT",
+                "skippingNulls": false,
+                "primitive": false,
+                "reflective": false,
+                "mappingAllFields": {
+                  "_woodObjectId": 43,
+                  "typeName": "Boolean",
+                  "collectionType": "none",
+                  "sameCollection": true,
+                  "equalsCollection": false
+                },
+                "annotations": [{
+                    "name": "doc:*"
+                  }, 
+                  {
+                    "name": "editString"
                   }
                   ]
               }

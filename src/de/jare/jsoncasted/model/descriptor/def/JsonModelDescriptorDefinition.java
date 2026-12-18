@@ -11,6 +11,7 @@ import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.model.FieldKind;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
 import de.jare.jsoncasted.model.JsonRepo;
@@ -63,10 +64,18 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         JsonClass nodeTypeEnum = model.newJsonEnumByName(JsonNodeType.class);
         JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class, JsonTypeVisibility.VALUES);
         JsonClass originEnum = model.newJsonEnumByName(JsonTypeOrigin.class, JsonTypeOrigin.VALUES);
+        // field kind is persisted (was transient before): a bundle running from a file-based model description
+        // must round-trip DEFINITIONAL/REFERENCE/... of its fields, otherwise a rebuilt JsonModel falls back to
+        // constructor defaults and the writer would inline instead of link (duplicate _woodObjectId risk).
+        JsonClass kindEnum = model.newJsonEnumByName(FieldKind.class, FieldKind.VALUES);
 
         JsonClass descriptTypeNote = model.newJsonReflect(JsonFieldTypeNote.class);
         descriptTypeNote.addCParam("typeName", asString).withSortKey(11000);
         descriptTypeNote.addCParam("collectionType", collectionTypeEnum).withSortKey(12000);
+        // collection sharing policies are persisted too (were transient before): on load they fell back to the
+        // Java defaults (sameCollection=true, equalsCollection=false), losing an explicit sameCollection=false.
+        descriptTypeNote.addField("sameCollection", asBoolean, "isSameCollection", "setSameCollection").withSortKey(12500);
+        descriptTypeNote.addField("equalsCollection", asBoolean, "isEqualsCollection", "setEqualsCollection").withSortKey(12600);
 
         descriptField = model.newJsonReflect(JsonFieldDescriptor.class, descriptTypeNote)
                 .withSkippingNulls(true)
@@ -76,6 +85,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptField.addCParam("constructorParam", asBoolean).withSortKey(14000);
         descriptField.addCParam("getter", asString).withSortKey(15000);
         descriptField.addCParam("setter", asString).withSortKey(16000);
+        descriptField.addField("kind", kindEnum, "getKind", "setKind").withSortKey(16500);
         descriptField.addField("sortKey", asInteger, "getSortKey", "setSortKey").withSortKey(17000);
         // editString display templates (annotation concept): every field entry renders as "fieldName: typeName"
         // in the tree instead of a bare Object row.
@@ -142,8 +152,10 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptModel = model.newJsonReflect(JsonModelDescriptor.class)
                 .withSkippingNulls(true);
         descriptModel.addCParam("modelName", asString);
-        descriptModel.addField("describedTypes", typeMap)
-                .makeAsDefinitional();
+        // NOT definitional: with package-tree C4 the own types live in the rootRepo tree (whose contents/subRepos
+        // stay definitional). A second definitional owner here would let the same type instance be claimed by both
+        // the flat map and the tree, producing duplicate _woodObjectId entries in the written file.
+        descriptModel.addField("describedTypes", typeMap);
         descriptModel.addField("repoDescriptors", modeldMap)
                 .makeAsDefinitional();
         // package tree (package-tree.md, variant C4): the persisted rootRepo groups OWN types into nested

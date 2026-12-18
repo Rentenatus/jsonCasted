@@ -22,6 +22,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import de.jare.jsoncasted.validation.core.ValidationResult;
+import de.jare.jsoncasted.validation.descriptor.DescriptorValidationDiagnostic;
 import java.util.HashMap;
 
 import java.util.List;
@@ -91,6 +93,9 @@ public class JsonModelDescriptor {
     private JsonRepo rootRepo;
     private transient volatile Map<String, List<JsonFieldDescriptor>> fieldMap;
     private transient volatile Map<String, List<JsonTypeDescriptor>> typesByField;
+    // Lane C result of the last DescriptorValidationRunner run over this descriptor (validation.md §4);
+    // transient, never serialized - set by the load rail (jce JsonTreeConverter.loadDescriptor)
+    private transient volatile ValidationResult<DescriptorValidationDiagnostic> lastValidation;
 
     /**
      * Constructs a model descriptor with the specified model name.
@@ -140,6 +145,20 @@ public class JsonModelDescriptor {
 
     public void setRootRepo(JsonRepo rootRepo) {
         this.rootRepo = rootRepo;
+    }
+
+    /**
+     * Returns the result of the last Lane-C validation run over this descriptor
+     * (validation.md §4), or {@code null} if it was never validated.
+     *
+     * @return the last descriptor validation result
+     */
+    public ValidationResult<DescriptorValidationDiagnostic> getLastValidation() {
+        return lastValidation;
+    }
+
+    public void setLastValidation(ValidationResult<DescriptorValidationDiagnostic> lastValidation) {
+        this.lastValidation = lastValidation;
     }
 
     /**
@@ -193,6 +212,21 @@ public class JsonModelDescriptor {
      * @return the root repo of the package tree
      */
     public static JsonRepo buildRepoTree(JsonModelDescriptor context) {
+        return buildRepoTree(context, null);
+    }
+
+    /**
+     * Builds the package tree, optionally with a package resolver (package-tree.md, C4): when a type
+     * name has no package of its own (registered under a simple name), the resolver — fed by the
+     * builder, i.e. the real Java class behind the JsonClass — supplies the full package, so the tree
+     * path matches what the builder resolves at runtime. The type name itself stays untouched (flat
+     * map key and link target), only the tree placement uses the resolved package.
+     *
+     * @param context         the descriptor whose types are grouped
+     * @param packageResolver maps a type name to its package ("" = default package); may be null
+     * @return the root repo of the package tree
+     */
+    public static JsonRepo buildRepoTree(JsonModelDescriptor context, java.util.function.Function<String, String> packageResolver) {
         JsonRepo root = new JsonRepo("");
         for (String typeName : context.getTypeNames()) {
             final JsonTypeDescriptor type = context.getType(typeName);
@@ -200,16 +234,49 @@ public class JsonModelDescriptor {
                     || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
                 continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
             }
-            JsonRepo node = root;
             final int dot = typeName.lastIndexOf('.');
-            if (dot > 0) {
-                for (String segment : typeName.substring(0, dot).split("\\.")) {
+            // an explicit FQN in the type name always wins; the builder-resolved package only
+            // applies to types registered under a simple name (no package of their own)
+            String pkg = dot > 0 ? typeName.substring(0, dot)
+                    : packageResolver == null ? "" : packageResolver.apply(typeName);
+            if (pkg == null || pkg.isBlank()) {
+                pkg = "";
+            }
+            JsonRepo node = root;
+            if (!pkg.isEmpty()) {
+                for (String segment : pkg.split("\\.")) {
                     node = childRepo(node, segment);
                 }
             }
             node.getContents().add(type);
         }
+        collapseCommonPrefixIntoRoot(root);
         return root;
+    }
+
+    /**
+     * UX optimization of the package tree: when every own type sits below one common package prefix
+     * (e.g. all under {@code de.jare.jsoncasted}) and no type lives in the default package, the prefix
+     * chain is collapsed into the root repo's name — the root repo is then named
+     * {@code de.jare.jsoncasted} instead of {@code ""}, and wjj shows one meaningful root node.
+     * The collapse walks only single-child chains whose node holds no types, so a type directly in a
+     * package stops the collapse at that package's parent. Done in place on the root object, so a
+     * root wood id stays stable. Package paths derived from the tree must include the root name
+     * (see GeneratorEngine.findPackage).
+     */
+    private static void collapseCommonPrefixIntoRoot(JsonRepo root) {
+        JsonRepo node = root;
+        final List<String> prefix = new ArrayList<>();
+        while (node.getContents().isEmpty() && node.getSubRepos().size() == 1) {
+            final JsonRepo only = node.getSubRepos().get(0);
+            prefix.add(only.getRepoName());
+            node = only;
+        }
+        if (!prefix.isEmpty()) {
+            root.setRepoName(String.join(".", prefix));
+            root.setContents(node.getContents());
+            root.setSubRepos(node.getSubRepos());
+        }
     }
 
     private static JsonRepo childRepo(JsonRepo parent, String segment) {

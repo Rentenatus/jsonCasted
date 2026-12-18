@@ -86,6 +86,27 @@ cache and keeps the non-modeled types persisted.
 - **Write** (`describe()` / generateDescription): group `JsonModel.classes` by the package prefix of
   the FQN (everything before the last dot) into nested repo nodes; leaf `typeName` = simple name.
   Non-modeled types stay in the flat map.
+- **Builder-resolved packages** (implemented): a type registered under a *simple* name (no dot,
+  e.g. `newJsonReflectIndividually(JsonRepo.class, "JsonRepo")`) is placed in the tree under the
+  **package of the builder's real Java class** (`JsonClass.builderSingularClass()`), because that is
+  what the builder resolves at runtime. The type name itself stays the simple name (flat-map key and
+  link target unchanged); only the tree placement uses the resolved package. An explicit FQN in the
+  type name always wins over the builder package.
+- **Common-prefix collapse** (implemented, UX): after building, single-child chains that hold no
+  types are collapsed into the root repo's name — if all own types live below `de.jare.jsoncasted`,
+  the root repo is named `de.jare.jsoncasted` instead of `""` (wjj shows one meaningful root node).
+  The collapse stops at the first node holding types, so a type in the default package (`""`) keeps
+  the root unnamed. Done in place on the root object (root wood id stays stable). Package paths
+  derived from the tree include the root name (`GeneratorEngine.findPackage` seeds the path with it).
+  Consequence: a collapsed root has a package name, so PACKAGE scope emits `package-info.java` there,
+  not `module-info.java`.
+- **Resilience + warning** (implemented): when the builder cannot supply a class
+  (`JsonMapBuilder.getSingularClass()` throws `UnsupportedOperationException`, manual/no builder),
+  `JsonClass.builderSingularClass()` catches it and returns null — `describe()` then works with the
+  name as before (default package), nothing breaks. The Lane-A model validator
+  `SimpleNamePackageWarningValidator` (code `class.name.simple.no.builder.package`) reports exactly
+  that fallback as a **WARNING** — basic/primitive types and the root Object are exempt (they never
+  enter the tree).
 
 ### 3.3 Type classification — what stays in the persisted map
 

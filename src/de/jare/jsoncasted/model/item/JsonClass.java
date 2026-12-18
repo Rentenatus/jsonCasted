@@ -772,6 +772,23 @@ public class JsonClass implements JsonType {
     }
 
     /**
+     * The builder's Java class when the builder is reflective (JsonReflectBuilder), null otherwise
+     * (map builders, manual builders without a class). Never throws.
+     *
+     * @return the singular class or null
+     */
+    public Class<?> builderSingularClass() {
+        if (!(builder instanceof de.jare.jsoncasted.model.builder.JsonReflectBuilder)) {
+            return null;
+        }
+        try {
+            return createOrGetSing();
+        } catch (JsonBuildException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
      * Returns an iterator over field names in order.
      *
      * @return an iterator over field names.

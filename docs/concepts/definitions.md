@@ -96,7 +96,14 @@ this.kind = jType.isDefinitional() ? FieldKind.REFERENCE
 Manual adjustment is possible via:
 - `makeAsContainment()`: forces CONTAINMENT
 - `makeAsReference()`: forces REFERENCE
+- `makeAsDefinitional()`: forces DEFINITIONAL (field is an owner of the reference set)
 - `setKind(FieldKind)`: direct assignment
+
+**Persistence in the model description:** `kind` is a first-class field of `JsonFieldDescriptor` and is
+persisted in `*_model.json` (the meta-model registers the `FieldKind` enum and declares `kind` on the field
+descriptor), together with the collection sharing flags `sameCollection`/`equalsCollection`. A bundle running
+from a file-based model description therefore round-trips field kinds; legacy files without `kind` load
+with `kind == null` and consumers fall back to the type-based constructor defaults.
 
 Once a field is treated as a reference, `definitions` is the natural target location for the outsourced representation of the referenced object. The field itself then only contains the link or the reference information, while the actual object representation lies in the matching definitions scope.
 

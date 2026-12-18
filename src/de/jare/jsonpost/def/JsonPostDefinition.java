@@ -14,6 +14,7 @@ import de.jare.jsoncasted.model.JsonModel;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsonpost.item.PostChatRequest;
 import de.jare.jsonpost.item.PostChatResponse;
+import de.jare.jsonpost.item.PostChatOptions;
 import de.jare.jsonpost.item.PostMessage;
 import de.jare.jsonpost.item.PostToolCall;
 import de.jare.jsonpost.item.PostToolDef;
@@ -44,22 +45,22 @@ public class JsonPostDefinition implements JsonItemDefinition {
         final JsonClass asString = model.getJsonClass("String");
         final JsonClass asBoolean = model.getJsonClass("Boolean");
 
-        JsonClass toolFunctionClass = model.newJsonReflect(PostToolFunction.class);
+        JsonClass toolFunctionClass = model.newJsonReflect(PostToolFunction.class).withSkippingNulls(true);
         toolFunctionClass.addField("name", asString);
         toolFunctionClass.addField("description", asString);
         toolFunctionClass.addField("parameters", asString);
 
-        JsonClass toolDefClass = model.newJsonReflect(PostToolDef.class);
+        JsonClass toolDefClass = model.newJsonReflect(PostToolDef.class).withSkippingNulls(true);
         toolDefClass.addField("type", asString);
         toolDefClass.addField("function", toolFunctionClass);
 
-        JsonClass toolCallClass = model.newJsonReflect(PostToolCall.class);
+        JsonClass toolCallClass = model.newJsonReflect(PostToolCall.class).withSkippingNulls(true);
         toolCallClass.addField("id", asString);
         toolCallClass.addField("type", asString);
         toolCallClass.addField("name", asString);
         toolCallClass.addField("arguments", asString);
 
-        messageClass = model.newJsonReflect(PostMessage.class);
+        messageClass = model.newJsonReflect(PostMessage.class).withSkippingNulls(true);
         messageClass.addField("role", asString);
         messageClass.addField("content", asString);
         // list field with custom getter/setter names: construct the JsonField directly
@@ -68,7 +69,16 @@ public class JsonPostDefinition implements JsonItemDefinition {
         messageClass.addField("tool_call_id", asString, "getToolCallId", "setToolCallId");
         messageClass.addField("name", asString);
 
-        chatRequestRoot = model.newJsonReflect(PostChatRequest.class);
+        final JsonClass asDouble = model.getJsonClass("Double");
+        final JsonClass asInt = model.getJsonClass("Integer");
+        final JsonClass asLong = model.getJsonClass("Long");
+        JsonClass optionsClass = model.newJsonReflect(PostChatOptions.class).withSkippingNulls(true);
+        optionsClass.addField("temperature", asDouble, "getTemperature", "setTemperature");
+        optionsClass.addField("num_predict", asInt, "getNumPredict", "setNumPredict");
+        optionsClass.addField("seed", asLong, "getSeed", "setSeed");
+        optionsClass.addField("top_p", asDouble, "getTopP", "setTopP");
+
+        chatRequestRoot = model.newJsonReflect(PostChatRequest.class).withSkippingNulls(true);
         chatRequestRoot.addField("model", asString);
         chatRequestRoot.addField("messages", messageClass, LIST);
         chatRequestRoot.addField("tools", toolDefClass, LIST);
@@ -76,6 +86,7 @@ public class JsonPostDefinition implements JsonItemDefinition {
         chatRequestRoot.addField("stream", asBoolean);
         chatRequestRoot.addField("format", asString);
         chatRequestRoot.addField("response_format", asString, "getResponseFormat", "setResponseFormat");
+        chatRequestRoot.addField("options", optionsClass);
 
         chatResponseRoot = model.newJsonReflect(PostChatResponse.class);
         chatResponseRoot.addField("message", messageClass);
