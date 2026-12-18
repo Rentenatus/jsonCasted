@@ -195,10 +195,60 @@ public class JsonModelDescriptor {
      * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
      */
     public void normalizeRepoTree() {
+        syncRepoTreeWithMap();
+    }
+
+    /**
+     * Two-way sync between the flat {@code describedTypes} map and the {@link #rootRepo} tree after
+     * loading a description file (package-tree.md §3.2): tree leaves are flattened into the map, and
+     * own modeled types that exist only in the map (hand-edited file, added to the flat map but not
+     * the tree) are inserted into the tree at their package path — and vice versa. So after this call
+     * map and tree are consistent and EditNodes built for the model tree see every type. The prefix
+     * collapse is NOT re-applied here (the persisted shape stays stable); legacy files without a tree
+     * get one built from the map.
+     */
+    public void syncRepoTreeWithMap() {
         flattenRootRepoTypes();
         if (rootRepo == null) {
             rootRepo = buildRepoTree(this);
+            return;
         }
+        for (String typeName : getTypeNames()) {
+            final JsonTypeDescriptor type = getType(typeName);
+            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
+                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+                continue; // same classification as buildRepoTree: basic/primitive/foreign never enter the tree
+            }
+            if (treeContainsType(rootRepo, typeName)) {
+                continue;
+            }
+            JsonRepo node = rootRepo;
+            final int dot = typeName.lastIndexOf('.');
+            if (dot > 0) {
+                for (String segment : typeName.substring(0, dot).split("\\.")) {
+                    node = childRepo(node, segment);
+                }
+            }
+            node.getContents().add(type);
+        }
+    }
+
+    private static boolean treeContainsType(JsonRepo repo, String typeName) {
+        if (repo.getContents() != null) {
+            for (Object c : repo.getContents()) {
+                if (c instanceof JsonTypeDescriptor t && typeName.equals(t.getTypeName())) {
+                    return true;
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                if (treeContainsType(sub, typeName)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

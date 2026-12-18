@@ -163,6 +163,41 @@ public class RepoTreeDescriptorNGTest {
     }
 
     @Test
+    public void syncRepoTreeWithMapMergesBothDirections() {
+        // hand-edited file: tree exists but the flat map has an own type the tree does not know,
+        // and the tree has a leaf the map does not know
+        final JsonModelDescriptor desc = new JsonModelDescriptor("syncTest");
+        final JsonTypeDescriptor inMapOnly = new JsonTypeDescriptor("de.jare.sync.maponly.A");
+        final JsonTypeDescriptor inTreeOnly = new JsonTypeDescriptor("de.jare.sync.treeonly.B");
+        desc.addType(inMapOnly);
+        final JsonRepo root = new JsonRepo("");
+        final JsonRepo sync = childRepoForTest(root, "de");
+        childRepoForTest(sync, "jare");
+        // place treeonly.B under de/jare/sync
+        final JsonRepo syncNode = childRepoForTest(childRepoForTest(root, "de"), "jare");
+        childRepoForTest(syncNode, "sync").getContents().add(inTreeOnly);
+        desc.setRootRepo(root);
+
+        desc.syncRepoTreeWithMap();
+
+        assertNotNull(desc.getType("de.jare.sync.treeonly.B"), "tree leaf flattened into the map");
+        assertTrue(treeContains(desc.getRootRepo(), "de.jare.sync.maponly.A"),
+                "map-only own type inserted into the tree at its package path");
+        assertTrue(treeContains(desc.getRootRepo(), "de.jare.sync.treeonly.B"), "tree leaf stays");
+    }
+
+    private static JsonRepo childRepoForTest(JsonRepo parent, String segment) {
+        for (JsonRepo sub : parent.getSubRepos()) {
+            if (segment.equals(sub.getRepoName())) {
+                return sub;
+            }
+        }
+        final JsonRepo created = new JsonRepo(segment);
+        parent.getSubRepos().add(created);
+        return created;
+    }
+
+    @Test
     public void describePressesOwnTypesIntoRepoTree() {
         final JsonModelDescriptor desc = modelWithImport().describe();
         final JsonRepo root = desc.getRootRepo();

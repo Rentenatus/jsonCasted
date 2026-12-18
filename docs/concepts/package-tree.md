@@ -78,7 +78,12 @@ cache and keeps the non-modeled types persisted.
 
 ### 3.2 Boundary transforms (the only places that change shape)
 
-- **Read** (descriptor file → in-memory): flatten `rootRepo` → `describedTypes` map with **FQN keys**
+- **Read** (descriptor file → in-memory): flatten `rootRepo` → `describedTypes` map with **FQN keys**,
+  then a **two-way sync** (`JsonModelDescriptor.syncRepoTreeWithMap`, also re-run after Lane-C
+  validation in jce `loadDescriptor`): own types that exist only in the flat map are inserted into
+  the tree at their package path, tree leaves unknown to the map are flattened in — so hand-edited
+  files converge and the EditNodes of the model tree see every type. The prefix collapse is not
+  re-applied on load (persisted shape stays stable).
   (`repoPath + "." + simpleName`; root `""` contributes no segment). Tree leaves store the **simple
   name**; the in-memory `typeName` stays the FQN, so all lookups/`_class` values/builder wiring are
   unchanged. Legacy files with a flat `describedTypes` map (FQN keys) are accepted and migrated on
