@@ -1,133 +1,140 @@
-# Definitions-Konzept in jsonCasted / WoodJsonJack
+# Definitions Concept in jsonCasted / WoodJsonJack
 
-**Siehe auch**: [dependent-models.md](dependent-models.md) — wood-ID als Identität (PUBLIC ⇒ ID bei Geburt), während `JsonDefinitions` nur der Ort/Scope ist.
+**See also**: [dependent-models.md](dependent-models.md) — wood ID as identity (PUBLIC ⇒ ID at birth), while `JsonDefinitions` is only the place/scope.
 
-## Überblick
+## Overview
 
-Das `definitions`-Konzept beschreibt einen strukturellen Bereich im Modell, in dem ausgelagerte Objekte gesammelt werden, anstatt sie an jeder Verwendungsstelle vollständig inline zu serialisieren. Ein `JsonDefinitions`-Knoten definiert also keinen Mechanismus für Objektidentität, sondern einen **Ort** beziehungsweise einen hierarchischen Scope für Definitionen.
+The `definitions` concept describes a structural area in the model where outsourced objects are collected instead of being fully inline-serialized at every usage site. A `JsonDefinitions` node therefore defines no mechanism for object identity, but a **place** resp. a hierarchical scope for definitions.
 
-Die Identität eines referenzierten Objekts wird in diesem Ansatz nicht von `JsonDefinitions` verwaltet, sondern vom Provider-System. Im Wood-Kontext geschieht das über einen Provider mit `synonym` und einer Objekt-ID, sodass Referenzen etwa als `_woodLink: "save::123456"` formuliert werden können.
+The identity of a referenced object is not managed by `JsonDefinitions` in this approach, but by the provider system. In the wood context this happens via a provider with a `synonym` and an object ID, so references can be formulated e.g. as `_woodLink: "save::123456"`.
 
-## Grundidee
+## Basic idea
 
-Das Modell trennt drei Dinge bewusst voneinander:
+The model deliberately separates three things:
 
-- `JsonType` beschreibt, **welche Art** von Objekt an einer Stelle erlaubt ist.
-- Das Provider-System beschreibt, **welches konkrete Objekt** gemeint ist, also die Identität und externe Adressierung.
-- `JsonDefinitions` beschreibt, **wo** ein ausgelagertes Objekt innerhalb der Modell- oder JSON-Struktur abgelegt wird.
+- `JsonType` describes **which kind** of object is allowed at a place.
+- The provider system describes **which concrete object** is meant, i.e. identity and external addressing.
+- `JsonDefinitions` describes **where** an outsourced object is stored within the model or JSON structure.
 
-Damit übernimmt `definitions` dieselbe Art von Verantwortung, die in modellgetriebenen Systemen oft als Definition Space, Repository-Bereich oder dedizierter Container für referenzierbare Inhalte auftritt. Der Knoten ist also kein ID-Register und auch kein Link-Resolver, sondern ein struktureller Sammelpunkt für Objekte, die später nur noch referenziert werden sollen.
+Thus `definitions` takes over the same kind of responsibility that in model-driven systems often appears as definition space, repository area or dedicated container for referenceable content. The node is therefore not an ID register and not a link resolver, but a structural collection point for objects that are later only to be referenced.
 
 ## Motivation
 
-Das Konzept ist besonders dann nützlich, wenn dieselbe Objektinstanz fachlich mehrfach vorkommt oder von mehreren Stellen aus erreichbar sein soll. Ohne `definitions` müsste ein Objekt entweder mehrfach dupliziert werden oder es gäbe keine saubere Trennung zwischen Besitzstruktur und Referenzstruktur.
+The concept is particularly useful when the same object instance occurs multiple times domain-wise or should be reachable from several places. Without `definitions`, an object would either have to be duplicated multiple times or there would be no clean separation between ownership structure and reference structure.
 
-Mit einem Definitionsbereich kann ein Objekt einmalig an einem vorgesehenen Ort geschrieben und an allen anderen Stellen nur noch verlinkt werden. Das reduziert Redundanz, stabilisiert die Identität und passt gut zu einem Editor wie WoodJsonJack, in dem dieselben fachlichen Elemente an mehreren Stellen sichtbar oder nutzbar sein können.
+With a definitions area, an object can be written once at the intended place and only linked at all other places. That reduces redundancy, stabilizes identity and fits well with an editor like WoodJsonJack, where the same domain elements can be visible or usable at several places.
 
-## Rolle von `JsonDefinitions`
+## Role of `JsonDefinitions`
 
-Ein `JsonDefinitions`-Objekt (im Package `de.jare.jsoncasted.model.item`, Datei: `JsonDefinitions.java`) bildet einen benannten Scope innerhalb einer hierarchischen Struktur. Es kann lokale Typen enthalten und zusätzlich weitere untergeordnete `JsonDefinitions`-Bereiche besitzen, sodass ein Baum aus Definition Scopes entsteht.
+A `JsonDefinitions` object (in package `de.jare.jsoncasted.model.item`, file: `JsonDefinitions.java`) forms a named scope within a hierarchical structure. It can contain local types and additionally further subordinate `JsonDefinitions` areas, so a tree of definition scopes arises.
 
-Die in `JsonDefinitions` eingetragenen `JsonType`s beschreiben dabei nicht direkt konkrete Instanzen, sondern welche Typen in diesem Bereich grundsätzlich als Definitionen abgelegt werden dürfen oder erwartet werden. Die tatsächlichen Instanzen entstehen erst im Zusammenhang mit Serialisierung, Provider-Auflösung und Objekt-ID-Verwaltung.
+The `JsonType`s registered in `JsonDefinitions` do not directly describe concrete instances, but which types may or are expected to be stored in this area as definitions. The actual instances only arise in connection with serialization, provider resolution and object-ID management.
 
-### Implementierungsdetails der `JsonDefinitions`-Klasse
+### Implementation details of the `JsonDefinitions` class
 
-Die Klasse `JsonDefinitions` bietet folgende zentrale Funktionalitäten:
+The class `JsonDefinitions` offers the following central functionalities:
 
-#### Kernattribute
-- **name**: Der Name des Definitions-Scopes (immutable, final)
-- **parent**: Referenz auf den übergeordneten Scope (kann null sein für Root-Scopes)
-- **types**: Liste von `JsonType`-Instanz, die in diesem Scope erlaubt sind
-- **children**: Liste von untergeordneten `JsonDefinitions`-Scopes
+#### Core attributes
+- **name**: the name of the definitions scope (immutable, final)
+- **parent**: reference to the parent scope (can be null for root scopes)
+- **types**: list of `JsonType` instances allowed in this scope
+- **children**: list of subordinate `JsonDefinitions` scopes
 
-#### Hierarchie-Operationen
-- `getParent()` / `hasParent()`: Navigation zur Eltern-Instanz
-- `getRoot()`: Ermittelt die Wurzel des Definitions-Baums
-- `getDepth()`: Berechnet die Verschachtelungstiefe (0 für Root)
-- `isAncestorOf(JsonDefinitions)`: Prüft Ancestor-Descendant-Beziehung
+#### Hierarchy operations
+- `getParent()` / `hasParent()`: navigation to the parent instance
+- `getRoot()`: determines the root of the definitions tree
+- `getDepth()`: computes the nesting depth (0 for root)
+- `isAncestorOf(JsonDefinitions)`: checks ancestor-descendant relationship
 
-#### Typverwaltung
-- `addType(JsonType)` / `addTypeIfAbsent(JsonType)`: Hinzufügen von Typen
-- `removeType(JsonType)` / `removeType(String cName)`: Entfernen von Typen
-- `getLocalType(String cName)`: Sucht einen Typ nach kanonischem Namen
-- `findType(String cName)`: Rekursive Suche im gesamten Subtree
-- `containsLocalType(JsonType)` / `containsLocalType(String)`: Prüfung auf Existenz
-- `getTypes()` / `getTypesDeep()`: Zugriff auf alle Typen (lokal und rekursiv)
-- `hasTypes()` / `isEmpty()`: Statusprüfungen
+#### Type management
+- `addType(JsonType)` / `addTypeIfAbsent(JsonType)`: adding types
+- `removeType(JsonType)` / `removeType(String cName)`: removing types
+- `getLocalType(String cName)`: looks up a type by canonical name
+- `findType(String cName)`: recursive search in the entire subtree
+- `containsLocalType(JsonType)` / `containsLocalType(String)`: existence check
+- `getTypes()` / `getTypesDeep()`: access to all types (local and recursive)
+- `hasTypes()` / `isEmpty()`: status checks
 
-#### Child-Scope-Verwaltung
-- `addChild(JsonDefinitions)` / `addChildIfAbsent(JsonDefinitions)`: Hinzufügen von Kind-Scopes
-- `removeChild(JsonDefinitions)` / `removeChild(String)`: Entfernen von Kind-Scopes
-- `getChild(String)`: Sucht einen direkten Kind-Scope nach Namen
-- `findDefinitions(String)`: Rekursive Suche nach Scope-Namen
-- `containsChild(JsonDefinitions)` / `containsChild(String)`: Existenzprüfung
-- `getChildren()` / `getChildrenDeep()`: Zugriff auf alle Kind-Scopes
+#### Child-scope management
+- `addChild(JsonDefinitions)` / `addChildIfAbsent(JsonDefinitions)`: adding child scopes
+- `removeChild(JsonDefinitions)` / `removeChild(String)`: removing child scopes
+- `getChild(String)`: looks up a direct child scope by name
+- `findDefinitions(String)`: recursive search for scope names
+- `containsChild(JsonDefinitions)` / `containsChild(String)`: existence check
+- `getChildren()` / `getChildrenDeep()`: access to all child scopes
 
-#### Validierung und Konsistenz
-- Zyklenprüfung: `addChild()` wirft `IllegalArgumentException` bei:
-  - Selbstreferenz (Scope enthält sich selbst)
-  - Zirkuläre Hierarchie (Kind ist Ancestor des Eltern-Scopes)
-  - Bereits bestehende Elternreferenz
-- `clear()` / `clearTypes()` / `clearChildren()`: Aufräumoperationen
+#### Validation and consistency
+- Cycle check: `addChild()` throws `IllegalArgumentException` on:
+  - self-reference (scope contains itself)
+  - circular hierarchy (child is ancestor of the parent scope)
+  - already existing parent reference
+- `clear()` / `clearTypes()` / `clearChildren()`: cleanup operations
 
-#### Deskriptor-Generierung
-- `describe()`: Erzeugt einen `JsonDefinitionsDescriptor` für Tooling-Zwecke
+#### Descriptor generation
+- `describe()`: creates a `JsonDefinitionsDescriptor` for tooling purposes
 
-## Zusammenspiel mit Feldern
+## Interaction with fields
 
-Auf Feldebene wird die Semantik über `FieldKind` (Enum in `FieldKind.java`) beschrieben. Ein Feld kann also etwa Attribut, Containment oder Reference sein; insbesondere Referenzfelder zeigen fachlich auf ein Objekt, das nicht inline eingebettet werden muss.
+At the field level, the semantics are described via `FieldKind` (enum in `FieldKind.java`). A field can thus be attribute, containment or reference; in particular reference fields domain-wise point to an object that does not have to be embedded inline.
 
-### `FieldKind`-Enum
+### `FieldKind` enum
 
-Das Enum definiert drei Feldtypen:
+The enum defines three field types:
 
-- **ATTRIBUTE**: Einfaches Wertfeld, keine Objekt-Referenz (z.B. Primitivtypen)
-- **CONTAINMENT**: Besitz/Composition - das Kind ist Teil des Eltern-Baums (inline serialisiert)
-- **REFERENCE**: Referenzfeld - zeigt auf ein anderes Objekt via ID/Link
+- **ATTRIBUTE**: simple value field, no object reference (e.g. primitive types)
+- **CONTAINMENT**: ownership/composition — the child is part of the parent tree (inline serialized)
+- **REFERENCE**: reference field — points to another object via ID/link
 
-Jedes `JsonField` (Klasse `JsonField.java`) hat ein `FieldKind`, das automatisch bestimmt wird:
+Every `JsonField` (class `JsonField.java`) has a `FieldKind`, automatically determined:
 
 ```java
-// In JsonField-Konstruktor
+// in the JsonField constructor
 this.kind = jType.isDefinitional() ? FieldKind.REFERENCE 
             : (jType.isPrimitive() ? FieldKind.ATTRIBUTE : FieldKind.CONTAINMENT);
 ```
 
-Manuelle Anpassung ist möglich via:
-- `makeAsContainment()`: Erzwingt CONTAINMENT
-- `makeAsReference()`: Erzwingt REFERENCE
-- `setKind(FieldKind)`: Direkte Zuweisung
+Manual adjustment is possible via:
+- `makeAsContainment()`: forces CONTAINMENT
+- `makeAsReference()`: forces REFERENCE
+- `makeAsDefinitional()`: forces DEFINITIONAL (field is an owner of the reference set)
+- `setKind(FieldKind)`: direct assignment
 
-Sobald ein Feld als Referenz behandelt wird, ist `definitions` der natürliche Zielort für die ausgelagerte Darstellung des referenzierten Objekts. Das Feld selbst enthält dann nur noch den Link oder die Referenzinformation, während die eigentliche Objektrepräsentation im passenden Definitions-Scope liegt.
+**Persistence in the model description:** `kind` is a first-class field of `JsonFieldDescriptor` and is
+persisted in `*_model.json` (the meta-model registers the `FieldKind` enum and declares `kind` on the field
+descriptor), together with the collection sharing flags `sameCollection`/`equalsCollection`. A bundle running
+from a file-based model description therefore round-trips field kinds; legacy files without `kind` load
+with `kind == null` and consumers fall back to the type-based constructor defaults.
 
-## Zusammenspiel mit dem Provider-System
+Once a field is treated as a reference, `definitions` is the natural target location for the outsourced representation of the referenced object. The field itself then only contains the link or the reference information, while the actual object representation lies in the matching definitions scope.
 
-Das Provider-System kapselt die externe Herkunft und Adressierung referenzierter Objekte. In der WoodJsonJack-Architektur definiert ein Provider ein Synonym und eine Datei, sodass ein Link einen Namespace-artigen Präfix plus ID verwenden kann (z.B. `save::123456`).
+## Interaction with the provider system
 
-Dadurch ist die Verantwortlichkeit sauber getrennt:
+The provider system encapsulates the external origin and addressing of referenced objects. In the WoodJsonJack architecture a provider defines a synonym and a file, so a link can use a namespace-like prefix plus ID (e.g. `save::123456`).
 
-- **Provider** regeln Datei, Namespace und Identitätsauflösung
-- **`JsonDefinitions`** regelt den strukturellen Ablageort innerhalb des Modells
-- **Validatoren** und Modellregeln prüfen, ob diese Struktur konsistent ist
+This keeps the responsibilities cleanly separated:
 
-Diese Trennung ist wichtig, weil sie die Definitionsstruktur leichtgewichtig hält. `JsonDefinitions` muss keine Objekt-IDs erzeugen, keine Links parsen und keine Fremdquellen auflösen; es beschreibt nur den Platz, an dem definierte Objekte hingehören.
+- **provider** govern file, namespace and identity resolution
+- **`JsonDefinitions`** governs the structural storage location within the model
+- **validators** and model rules check whether this structure is consistent
 
-## Hierarchie und Scopes
+This separation is important because it keeps the definitions structure lightweight. `JsonDefinitions` does not have to create object IDs, parse links or resolve external sources; it only describes the place where defined objects belong.
 
-`JsonDefinitions` ist hierarchisch aufgebaut. Ein Scope hat einen Namen, kann lokale Typen besitzen, kann Kinder enthalten und lässt sich rekursiv durchsuchen, etwa nach Typen oder benannten Definitionsbereichen.
+## Hierarchy and scopes
 
-Dadurch lassen sich verschiedene Definitionsebenen modellieren, zum Beispiel:
-- **Globale Definitionen** am Modellroot für allgemeine, wiederverwendbare Typen
-- **Spezialisierte Teilbereiche** für bestimmte Subsysteme oder Dokumentsegmente
-- **Modul-spezifische Scopes** für fachlich zusammengehörige Definitionen
+`JsonDefinitions` is hierarchically structured. A scope has a name, can have local types, can contain children and can be searched recursively, e.g. for types or named definitions areas.
 
-Die Hierarchie dient also nicht der Identifikation selbst, sondern der **Organisation** und fachlichen Einordnung von Definitionsobjekten.
+This allows modeling different definition levels, for example:
+- **global definitions** at the model root for general, reusable types
+- **specialized sub-areas** for certain subsystems or document segments
+- **module-specific scopes** for domain-coherent definitions
 
-### Beispiel-Hierarchie
+The hierarchy thus serves not identification itself, but the **organization** and domain classification of definition objects.
+
+### Example hierarchy
 
 ```
 Model Root
-└── definitions (Root Scope)
+└── definitions (root scope)
     ├── global
     │   ├── Person
     │   ├── Address
@@ -140,64 +147,64 @@ Model Root
             └── OrderItem
 ```
 
-## Descriptor-Sicht
+## Descriptor view
 
-Für Tooling und Editorunterstützung kann ein `JsonDefinitions`-Baum in einen `JsonDefinitionsDescriptor` (Klasse in `JsonDefinitionsDescriptor.java`) überführt werden. Dieser Descriptor enthält die Scope-Hierarchie und die kanonischen Typnamen, bleibt also bewusst leichtgewichtig und dupliziert keine vollständigen Typmetadaten.
+For tooling and editor support, a `JsonDefinitions` tree can be converted into a `JsonDefinitionsDescriptor` (class in `JsonDefinitionsDescriptor.java`). This descriptor contains the scope hierarchy and the canonical type names, thus deliberately staying lightweight and not duplicating full type metadata.
 
-### `JsonDefinitionsDescriptor`-Klasse
+### `JsonDefinitionsDescriptor` class
 
-Der Descriptor bietet eine strukturelle Repräsentation ohne die vollen `JsonType`-Objekte:
+The descriptor offers a structural representation without the full `JsonType` objects:
 
-#### Kernattribute
-- **name**: Name des Descriptor-Scopes (immutable, final)
-- **parent**: Referenz auf den Eltern-Descriptor
-- **describedTypes**: Map<String, String> mit kanonischen Typnamen (Key = Value)
-- **children**: Liste von Kind-Descriptors
+#### Core attributes
+- **name**: name of the descriptor scope (immutable, final)
+- **parent**: reference to the parent descriptor
+- **describedTypes**: Map<String, String> with canonical type names (key = value)
+- **children**: list of child descriptors
 
-#### Wichtige Methoden
-- `addType(String cName)`: Fügt einen Typnamen hinzu
-- `addChild(JsonDefinitionsDescriptor)`: Fügt einen Kind-Descriptor hinzu
-- `validate()`: Validiert die Konsistenz des gesamten Descriptor-Baums
-- `findType(String)` / `findDefinitions(String)`: Rekursive Suche
-- `getTypesDeep()` / `getChildrenDeep()`: Rekursiver Zugriff
+#### Important methods
+- `addType(String cName)`: adds a type name
+- `addChild(JsonDefinitionsDescriptor)`: adds a child descriptor
+- `validate()`: validates the consistency of the entire descriptor tree
+- `findType(String)` / `findDefinitions(String)`: recursive search
+- `getTypesDeep()` / `getChildrenDeep()`: recursive access
 
-#### Vorteile des Descriptor-Ansatzes
+#### Advantages of the descriptor approach
 
-1. **Leichtgewichtig**: Nur Typnamen, keine vollen Typdefinitionen
-2. **Serialisierbar**: Einfachere Persistenz für Tooling
-3. **Validierbar**: Eigene Validierungslogik (z.B. leere Namen prüfen)
-4. **Baumstruktur**: Erhält die hierarchischen Beziehungen
+1. **Lightweight**: only type names, no full type definitions
+2. **Serializable**: simpler persistence for tooling
+3. **Validatable**: own validation logic (e.g. check empty names)
+4. **Tree structure**: preserves the hierarchical relationships
 
-Das ist nützlich für Inspektion, UI-Darstellung, Modellbeschreibung und Validierung, weil damit die Struktur des Definitionsraums sichtbar bleibt, ohne dass sämtliche Typobjekte erneut eingebettet werden müssen.
+This is useful for inspection, UI display, model description and validation, because the structure of the definitions space remains visible without embedding all type objects again.
 
-## Validierung des Konzepts
+## Validation of the concept
 
-Für das Definitions-Konzept wurde ein eigenes Validierungssystem entworfen, das sich an EMF-artigen Validatorarchitekturen orientiert. Das System basiert auf folgenden Komponenten:
+A dedicated validation system was designed for the definitions concept, oriented on EMF-like validator architectures. The system is based on the following components:
 
-### Validierungs-Architektur
+### Validation architecture
 
 1. **`ValidationContext`** (`ValidationContext.java`):
-   - Hält den Validierungskontext (Model, Result, Information Map)
-   - Bietet Convenience-Methoden: `info()`, `warning()`, `error()`
-   - Jeder Diagnostic hat: Severity, Code, Message, Source
+   - holds the validation context (model, result, information map)
+   - offers convenience methods: `info()`, `warning()`, `error()`
+   - every diagnostic has: severity, code, message, source
 
 2. **`ValidationResult`** (`ValidationResult.java`):
-   - Sammelt `ValidationDiagnostic`-Einträge
-   - Unterstützt: `add()`, `merge()`, `isValid()`, `isClean()`
-   - `isValid()`: true wenn keine Errors (Warnings sind erlaubt)
-   - `isClean()`: true wenn keine Errors und keine Warnings
+   - collects `ValidationDiagnostic` entries
+   - supports: `add()`, `merge()`, `isValid()`, `isClean()`
+   - `isValid()`: true when no errors (warnings are allowed)
+   - `isClean()`: true when no errors and no warnings
 
 3. **`DefinitionsValidator`** (`DefinitionsValidator.java`):
-   - Functional Interface für Definitions-spezifische Validatoren
-   - Methode: `void validate(JsonDefinitions, ValidationContext)`
+   - functional interface for definitions-specific validators
+   - method: `void validate(JsonDefinitions, ValidationContext)`
 
-### Standard-Validatoren für Definitionen
+### Standard validators for definitions
 
-Im Package `de.jare.jsoncasted.model.validation.defdefault`:
+In package `de.jare.jsoncasted.model.validation.defdefault`:
 
 #### `EmptyDefinitionsNameValidator`
 
-Prüft, dass ein Definitions-Scope einen gültigen Namen hat:
+Checks that a definitions scope has a valid name:
 
 ```java
 public class EmptyDefinitionsNameValidator implements DefinitionsValidator {
@@ -216,7 +223,7 @@ public class EmptyDefinitionsNameValidator implements DefinitionsValidator {
 
 #### `DuplicateChildNameValidator`
 
-Prüft auf doppelte Kind-Namen innerhalb eines Scopes:
+Checks for duplicate child names within a scope:
 
 ```java
 public class DuplicateChildNameValidator implements DefinitionsValidator {
@@ -247,43 +254,43 @@ public class DuplicateChildNameValidator implements DefinitionsValidator {
 }
 ```
 
-### Validator-Registrierung
+### Validator registration
 
-Die Validatoren werden über ein modulares System registriert:
+The validators are registered via a modular system:
 
 1. **`ValidatorContributor`** (`ValidatorContributor.java`):
-   - Interface für Contributor-Klassen
-   - Methode: `void contributeValidators(ValidatorRegistry, JsonModel)`
+   - interface for contributor classes
+   - method: `void contributeValidators(ValidatorRegistry, JsonModel)`
 
 2. **`ValidatorRegistry`** (`ValidatorRegistry.java`):
-   - Verwaltet Validatoren nach Kategorie (Model, Type, Field, Definitions)
-   - Methoden: `addModelValidator()`, `addTypeValidator()`, etc.
+   - manages validators by category (model, type, field, definitions)
+   - methods: `addModelValidator()`, `addTypeValidator()`, etc.
 
 3. **`CoreValidatorContributor`** (`CoreValidatorContributor.java`):
-   - Registriert die Standard-Validatoren
-   - Fügt `EmptyDefinitionsNameValidator` und `DuplicateChildNameValidator` hinzu
+   - registers the standard validators
+   - adds `EmptyDefinitionsNameValidator` and `DuplicateChildNameValidator`
 
 4. **`ValidationRunner`** (`ValidationRunner.java`):
-   - Führt die Validierung mit allen registrierten Validatoren aus
-   - Verarbeitet das gesamte Modell (Types, Fields, Definitions)
+   - runs the validation with all registered validators
+   - processes the entire model (types, fields, definitions)
 
-## Integration in das Gesamtmodell
+## Integration into the overall model
 
-### `JsonModel`-Klasse
+### `JsonModel` class
 
-Das zentrale Modell (`JsonModel.java`) enthält:
-- Eine Collection von `JsonType`-Instanz (Typdefinitionen)
-- Eine `JsonDefinitions`-Instanz als Root des Definitions-Baums
-- Methoden zur Verwaltung beider Strukturen
+The central model (`JsonModel.java`) contains:
+- a collection of `JsonType` instances (type definitions)
+- a `JsonDefinitions` instance as the root of the definitions tree
+- methods for managing both structures
 
-### Deskriptor-Generierung
+### Descriptor generation
 
-Der `JsonModelDescriptor` (`JsonModelDescriptor.java`) dient als zentrale Registrierungsstelle:
-- Verwaltet `JsonTypeDescriptor`-Instanz für alle Typen
-- Enthält `definitionsRoot` vom Typ `JsonDefinitionsDescriptor`
-- Bietet `setDefinitionsRoot()` zur Integration
+The `JsonModelDescriptor` (`JsonModelDescriptor.java`) serves as the central registration point:
+- manages `JsonTypeDescriptor` instances for all types
+- contains `definitionsRoot` of type `JsonDefinitionsDescriptor`
+- offers `setDefinitionsRoot()` for integration
 
-Die Generierung erfolgt typischerweise durch:
+The generation typically happens via:
 ```java
 JsonModel model = ...;
 JsonModelDescriptor modelDescriptor = model.describe();
@@ -292,49 +299,49 @@ JsonDefinitionsDescriptor definitionsDescriptor =
 modelDescriptor.setDefinitionsRoot(definitionsDescriptor);
 ```
 
-## Vorteile
+## Advantages
 
-| Aspekt | Nutzen |
+| Aspect | Benefit |
 |---|---|
-| **Redundanzvermeidung** | Objekte müssen nicht an jeder Verwendungsstelle vollständig wiederholt werden. |
-| **Klare Verantwortlichkeiten** | Typ, Identität und Ablageort bleiben getrennt. |
-| **Gute Editor-Unterstützung** | Der Definitionsbaum kann separat beschrieben, validiert und visualisiert werden. |
-| **Referenzierbarkeit** | Mehrfach genutzte Objekte können einmal definiert und vielfach verlinkt werden. |
-| **Erweiterbarkeit** | Zusätzliche Regeln lassen sich über Validatoren und Contributors modular ergänzen. |
-| **Leichtgewichtige Deskriptoren** | Descriptor-Klassen ermöglichen effiziente Tooling-Integration. |
+| **Redundancy avoidance** | Objects do not have to be fully repeated at every usage site. |
+| **Clear responsibilities** | Type, identity and storage location remain separated. |
+| **Good editor support** | The definitions tree can be separately described, validated and visualized. |
+| **Referenceability** | Multiply used objects can be defined once and linked many times. |
+| **Extensibility** | Additional rules can be modularly supplemented via validators and contributors. |
+| **Lightweight descriptors** | Descriptor classes enable efficient tooling integration. |
 
-## Abgrenzung
+## Delimitation
 
-`definitions` ist **kein**:
+`definitions` is **not**:
 
-- **Allgemeines Typregister**: Obwohl dort `JsonType`-Zuordnungen gepflegt werden können, ist es primär ein struktureller Container
-- **Provider-Ersatz**: Identität und Adressierung werden durch Provider geregelt
-- **ID-Management-System**: Objekt-IDs werden extern verwaltet (z.B. durch WoodProvider)
-- **Link-Resolver**: Das Auflösen von Referenzen ist Aufgabe des Provider-Systems
+- **A general type register**: although `JsonType` assignments can be maintained there, it is primarily a structural container
+- **A provider replacement**: identity and addressing are governed by providers
+- **An ID management system**: object IDs are managed externally (e.g. by WoodProvider)
+- **A link resolver**: resolving references is the job of the provider system
 
-Das Konzept ist stattdessen am besten als **modellseitiger Definitionsraum** zu verstehen: ein benannter, hierarchischer Ort für Objekte, deren Identität bereits anderweitig geregelt ist und die deshalb aus der Inline-Struktur herausgezogen und nur noch referenziert werden können.
+The concept is instead best understood as a **model-side definitions space**: a named, hierarchical place for objects whose identity is already governed elsewhere and which can therefore be pulled out of the inline structure and only referenced.
 
-## Implementierungsbeispiel
+## Implementation example
 
-### Erstellung einer Definitions-Hierarchie
+### Creating a definitions hierarchy
 
 ```java
-// Root-Definitions-Scope
+// root definitions scope
 JsonDefinitions rootDefinitions = new JsonDefinitions("root");
 
-// Globale Scope für gemeinsame Typen
+// global scope for shared types
 JsonDefinitions globalScope = new JsonDefinitions("global");
 rootDefinitions.addChild(globalScope);
 
-// Domain-spezifische Scopes
+// domain-specific scopes
 JsonDefinitions domainScope = new JsonDefinitions("domain");
 rootDefinitions.addChild(domainScope);
 
 JsonDefinitions customerScope = new JsonDefinitions("customer");
 domainScope.addChild(customerScope);
 
-// Hinzufügen von Typen
-JsonType personType = ...; // JsonClass-Instanz
+// adding types
+JsonType personType = ...; // JsonClass instance
 JsonType addressType = ...;
 globalScope.addType(personType);
 globalScope.addType(addressType);
@@ -343,29 +350,29 @@ JsonType customerType = ...;
 customerScope.addType(customerType);
 ```
 
-### Validierung ausführen
+### Running validation
 
 ```java
-// Modell mit Definitions erstellen
+// create model with definitions
 JsonModel model = new JsonModel();
 model.setDefinitionsRoot(rootDefinitions);
 
-// Validierung vorbereiten
+// prepare validation
 ValidationResult result = new ValidationResult();
 ValidationContext context = new ValidationContext(model, result);
 
-// Standard-Validatoren registrieren
+// register standard validators
 ValidatorRegistry registry = new ValidatorRegistry();
 CoreValidatorContributor contributor = new CoreValidatorContributor();
 contributor.contributeValidators(registry, model);
 
-// Validierung ausführen
+// run validation
 ValidationRunner runner = new ValidationRunner(registry);
 runner.validate(model, result);
 
-// Ergebnis prüfen
+// check result
 if (result.isValid()) {
-    System.out.println("Modell ist valide");
+    System.out.println("Model is valid");
 } else {
     for (ValidationDiagnostic diagnostic : result.getDiagnostics()) {
         System.out.println(diagnostic.getSeverity() + ": " + 
@@ -374,48 +381,48 @@ if (result.isValid()) {
 }
 ```
 
-### Descriptor für Tooling generieren
+### Generating a descriptor for tooling
 
 ```java
-// Descriptor aus JsonDefinitions generieren
+// generate descriptor from JsonDefinitions
 JsonDefinitionsDescriptor descriptor = 
     rootDefinitions.describe();
 
-// Struktur analysieren
-System.out.println("Definitions Root: " + descriptor.getName());
-System.out.println("Tiefenlevel: " + descriptor.getDepth());
-System.out.println("Lokale Typen: " + descriptor.typeNames());
-System.out.println("Kind-Scopes: " + descriptor.getChildren().size());
+// analyze structure
+System.out.println("Definitions root: " + descriptor.getName());
+System.out.println("Depth level: " + descriptor.getDepth());
+System.out.println("Local types: " + descriptor.typeNames());
+System.out.println("Child scopes: " + descriptor.getChildren().size());
 
-// Rekursive Suche
+// recursive search
 JsonDefinitionsDescriptor customerDesc = 
     descriptor.findDefinitions("customer");
 if (customerDesc != null) {
-    System.out.println("Customer-Scope gefunden mit " + 
-                     customerDesc.size() + " Typen");
+    System.out.println("Customer scope found with " + 
+                     customerDesc.size() + " types");
 }
 
-// Validierung des Descriptors
+// validate the descriptor
 try {
     descriptor.validate();
-    System.out.println("Descriptor ist valide");
+    System.out.println("Descriptor is valid");
 } catch (IllegalStateException e) {
-    System.err.println("Descriptor-Validierung fehlgeschlagen: " + e.getMessage());
+    System.err.println("Descriptor validation failed: " + e.getMessage());
 }
 ```
 
-## Fazit
+## Conclusion
 
-Das Definitions-Konzept in jsonCasted/WoodJsonJack bietet eine saubere Trennung zwischen:
-- **Typdefinition** (was ist erlaubt) → `JsonType`
-- **Objektidentität** (welches konkrete Objekt) → Provider-System
-- **Struktureller Ablageort** (wo wird es gespeichert) → `JsonDefinitions`
+The definitions concept in jsonCasted/WoodJsonJack offers a clean separation between:
+- **type definition** (what is allowed) → `JsonType`
+- **object identity** (which concrete object) → provider system
+- **structural storage location** (where it is stored) → `JsonDefinitions`
 
-Diese Architektur ermöglicht:
-- Klare Verantwortlichkeiten
-- Leichte Erweiterbarkeit
-- Gute Tooling-Unterstützung
-- Konsistente Validierung
-- Flexible Hierarchien für komplexe Modelle
+This architecture enables:
+- clear responsibilities
+- easy extensibility
+- good tooling support
+- consistent validation
+- flexible hierarchies for complex models
 
-Durch die Kombination mit dem Descriptor-System und dem modularen Validierungsframework entsteht ein robustes, wartbares System für die Verwaltung referenzierbarer Objekte in JSON-Strukturen.
+Combined with the descriptor system and the modular validation framework, this creates a robust, maintainable system for managing referenceable objects in JSON structures.

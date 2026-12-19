@@ -47,6 +47,28 @@ public class EditStringDeclarationNGTest {
                 "map[${size}]", "the describedTypes map type masks the map container with its size");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor"), "${modelName}");
+        assertEquals(templateOf(descriptor, "JsonRepo"), "Repository ${repoName}",
+                "the package-tree repo node (rootRepo, package-tree.md) renders as Repository <repoName>");
+    }
+
+    /**
+     * The repoName constructor param of the repo type declares @woodHidden in the meta-model: the node
+     * label already shows the name ("Repository ${repoName}"), so the field row is hidden in wjj.
+     */
+    @Test
+    public void repoNameDeclaresWoodHidden() {
+        final JsonModelDescriptor descriptor = JsonModelDescriptorDefinition.getInstance().getModel().getOrCreateDescriptor();
+        final JsonTypeDescriptor repo = descriptor.getType("JsonRepo");
+        assertNotNull(repo, "JsonRepo in the meta-model");
+        JsonFieldDescriptor repoName = null;
+        for (JsonFieldDescriptor p : repo.getConstructorParams()) {
+            if ("repoName".equals(p.getFieldName())) {
+                repoName = p;
+            }
+        }
+        assertNotNull(repoName, "repoName ctor param");
+        assertNotNull(repoName.getAnnotation("woodHidden"),
+                "repoName declares @woodHidden - the field row is hidden, the label shows the name");
     }
 
     /**

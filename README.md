@@ -38,34 +38,27 @@ If you like my projects, consider [supporting my work](https://github.com/sponso
 
 ### Visibility
 
-Wood Json Jack distinguishes between the visibility of a class inside a model and the question whether that class is meant to be handed to other models.
+Visibility is a property of `JsonType` itself and answers whether a type may be handed to other models.
 
-- `PUBLIC` means the class is part of the model namespace and may be used by content inside that model.
-- `PROTECTED` means the class stays internal to the model or to a controlled sub-context and should not be treated as a public handover type.
+- `PROTECTED` (default) means the type stays internal to its model.
+- `PUBLIC` means the type is exportable/referenceable: it is the **only export rule**, and instances of PUBLIC types get their `_woodObjectId` at birth (editor funnel and writer). See `docs/concepts/dependent-models.md` §3.
 
-Visibility is a property of `JsonClass` itself. It describes how the class behaves inside its defining model, not whether it is currently shared with other models.
+### Model imports (dependent models)
 
-### Export
-
-Export is modeled separately from visibility. A class can be `PUBLIC` without automatically being part of the outward-facing API of a model.
-
-- `PUBLIC` answers: may this class exist and be referenced inside the model?
-- `export` answers: should this class be offered as a reusable part when a model, resource, or submodel is handed to another context?
-
-The export information should therefore live on the model description, for example as an export list of class names. This keeps export declarative, serializable, and independent from Java object identity. In practice, export is mainly a control and packaging mechanism for forwarding selected public parts of a model to other editors or save files.
+The former separate export set (`addExport`/`addExportFrom`/export list on the descriptor) was removed — `PUBLIC` visibility is the single export rule. A dependent model imports the PUBLIC types of a base model via `JsonModel.importPublics(base)` (clone-at-import on model level: EXTERNAL/DEEP_EXTERNAL clones, self-contained description file, `imports` kept as provenance). See `docs/concepts/dependent-models.md` §11.
 
 ### Multi-model
 
-A `JsonModel` can reference additional repository or resource models. In many cases the technical coupling between resources is already achieved by `_woodLink` and a stable link ID; strict export handling is therefore not required for basic reference resolution.
+A `JsonModel` can reference additional repository or resource models. In many cases the technical coupling between resources is already achieved by `_woodLink` and a stable link ID; strict model sharing is therefore not required for basic reference resolution.
 
 The value of the multi-model concept is mainly higher-level control:
 
 - separate namespaces for resource-local definitions,
-- optional modular handover of public submodels,
+- modular handover of PUBLIC submodels via `importPublics` (clone-at-import),
 - cleaner editor behavior for linked resources,
 - and a place to describe imports, aliases, and versioned model hints.
 
-This means linked resources can work even if their models do not fully know each other. Export becomes the explicit mechanism for controlled sharing, not the prerequisite for links.
+This means linked resources can work even if their models do not fully know each other. Controlled sharing happens through PUBLIC + model imports, not as a prerequisite for links.
 
 ### Model description in save files
 

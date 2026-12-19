@@ -11,14 +11,19 @@ import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.model.FieldKind;
 import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonRepo;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonFieldTypeNote;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonClass;
+import de.jare.jsoncasted.model.item.JsonInter;
 import de.jare.jsoncasted.model.item.JsonMap;
 import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 
@@ -57,10 +62,20 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         //JsonMap stringMap = model.newRawJsonMapIndividually((new JsonInstance<String>()).getClass(), (String) null, asString);
         JsonClass collectionTypeEnum = model.newJsonEnumByName(JsonCollectionType.class);
         JsonClass nodeTypeEnum = model.newJsonEnumByName(JsonNodeType.class);
+        JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class, JsonTypeVisibility.VALUES);
+        JsonClass originEnum = model.newJsonEnumByName(JsonTypeOrigin.class, JsonTypeOrigin.VALUES);
+        // field kind is persisted (was transient before): a bundle running from a file-based model description
+        // must round-trip DEFINITIONAL/REFERENCE/... of its fields, otherwise a rebuilt JsonModel falls back to
+        // constructor defaults and the writer would inline instead of link (duplicate _woodObjectId risk).
+        JsonClass kindEnum = model.newJsonEnumByName(FieldKind.class, FieldKind.VALUES);
 
         JsonClass descriptTypeNote = model.newJsonReflect(JsonFieldTypeNote.class);
         descriptTypeNote.addCParam("typeName", asString).withSortKey(11000);
         descriptTypeNote.addCParam("collectionType", collectionTypeEnum).withSortKey(12000);
+        // collection sharing policies are persisted too (were transient before): on load they fell back to the
+        // Java defaults (sameCollection=true, equalsCollection=false), losing an explicit sameCollection=false.
+        descriptTypeNote.addField("sameCollection", asBoolean, "isSameCollection", "setSameCollection").withSortKey(12500);
+        descriptTypeNote.addField("equalsCollection", asBoolean, "isEqualsCollection", "setEqualsCollection").withSortKey(12600);
 
         descriptField = model.newJsonReflect(JsonFieldDescriptor.class, descriptTypeNote)
                 .withSkippingNulls(true)
@@ -70,6 +85,7 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptField.addCParam("constructorParam", asBoolean).withSortKey(14000);
         descriptField.addCParam("getter", asString).withSortKey(15000);
         descriptField.addCParam("setter", asString).withSortKey(16000);
+        descriptField.addField("kind", kindEnum, "getKind", "setKind").withSortKey(16500);
         descriptField.addField("sortKey", asInteger, "getSortKey", "setSortKey").withSortKey(17000);
         // editString display templates (annotation concept): every field entry renders as "fieldName: typeName"
         // in the tree instead of a bare Object row.
@@ -110,6 +126,17 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptType.addField("parent", descriptType)
                 .makeAsReference();
         descriptType.addField("annotations", descriptAnnotation, JsonCollectionType.LIST);
+        // visibility (dependent-models.md §3): PUBLIC types are exportable/referenceable and their instances get a
+        // wood id at birth. Default PROTECTED stays null and is skipped (withSkippingNulls), so existing
+        // description files only carry the field when a type is explicitly PUBLIC.
+        descriptType.addField("visibility", visibilityEnum, "getVisibility", "withVisibility");
+        // origin key (dependent-models.md §11, Clone-at-Import): OWN is the null default and is not written;
+        // EXTERNAL/DEEP_EXTERNAL mark cloned types of an imported model in the description file.
+        descriptType.addField("origin", originEnum, "getOrigin", "withOrigin");
+        // permittedValues (free enums): literal -> name map of an enum type, plain data without a Java enum
+        // class. Empty for non-enum types and skipped (withSkippingEmpty), so only enum entries carry the field.
+        JsonMap permittedValuesMap = model.newRawJsonMapIndividually(JsonInstance.class, (String) null, asString);
+        descriptType.addField("permittedValues", permittedValuesMap, "getPermittedValues", "withPermittedValues");
         // editString (annotation concept): a declared object annotation of every type entry, so description files
         // can carry the display template of the described type as "@editString": ["${name}"]. The model editor
         // shows the annotation row automatically; the runtime adoption runs JsonModelDescriptor.adoptAnnotationValues.
@@ -125,10 +152,30 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptModel = model.newJsonReflect(JsonModelDescriptor.class)
                 .withSkippingNulls(true);
         descriptModel.addCParam("modelName", asString);
-        descriptModel.addField("describedTypes", typeMap)
-                .makeAsDefinitional();
+        // NOT definitional: with package-tree C4 the own types live in the rootRepo tree (whose contents/subRepos
+        // stay definitional). A second definitional owner here would let the same type instance be claimed by both
+        // the flat map and the tree, producing duplicate _woodObjectId entries in the written file.
+        descriptModel.addField("describedTypes", typeMap);
         descriptModel.addField("repoDescriptors", modeldMap)
                 .makeAsDefinitional();
+        // package tree (package-tree.md, variant C4): the persisted rootRepo groups OWN types into nested
+        // JsonRepo nodes by package segment (root repoName "" = default package). contents hosts the
+        // JsonTypeDescriptor leaves (_class-tagged under the root Object interface), subRepos the child
+        // repos. Basic/primitive and EXTERNAL/DEEP_EXTERNAL types stay in the flat describedTypes map.
+        JsonClass repoType = model.newJsonReflectIndividually(JsonRepo.class, "JsonRepo")
+                .withSkippingNulls(true)
+                .withSkippingEmpty(true);
+        // repoName renders in the node label ("Repository ${repoName}") - hide the field row in wjj
+        repoType.addCParam("repoName", asString).addAnnotation(JsonAnnotation.woodHidden());
+        JsonInter asObject = model.getJsonInter("Object");
+        repoType.addField("contents", asObject, JsonCollectionType.LIST).makeAsDefinitional();
+        repoType.addField("subRepos", repoType, JsonCollectionType.LIST).makeAsDefinitional();
+        // display template: a repo node renders as "Repository <repoName>" in tree and panes
+        repoType.addAnnotation(JsonAnnotation.editString("Repository ${repoName}"));
+        descriptModel.addField("rootRepo", repoType, "getRootRepo", "setRootRepo");
+        // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
+        // null/empty default, so description files only carry the field when imports exist.
+        descriptModel.addField("imports", asString, JsonCollectionType.LIST);
         descriptModel.addField("withSelfDescription", asBoolean, "isWithSelfDescription", "withSelfDescription");
         descriptModel.addField("rootNodeCast", asString, "getRootNodeCast", "setRootNodeCast");
         descriptModel.addAnnotation(JsonAnnotation.editString("${modelName}"));

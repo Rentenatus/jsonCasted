@@ -28,6 +28,7 @@
     <class name="de.jare.jsoncasted.io.parserservice.WoodIdNotationNGTest"/>
     <class name="de.jare.jsoncasted.io.parserservice.DiamondTestNG"/>
     <class name="de.jare.jsoncasted.io.writer.JsonWoodIdLevelNGTest"/>
+      <class name="de.jare.jsoncasted.io.writer.PublicTypeWoodIdNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.SharedListWriterNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.cycle.HaraldCycleNGTest"/>
     <class name="de.jare.jsoncasted.io.writer.walker.ObjectCircleScannerWalkerNGTest"/>
@@ -42,6 +43,7 @@
     <class name="de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.NullHardeningNGTest"/>
+    <class name="de.jare.jsoncasted.model.descriptor.RepoTreeDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.model.JsonRepoModelNGTest"/>
     <class name="de.jare.jsoncasted.model.SortableFieldDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.sst.SstNodeNGTest"/>
@@ -55,8 +57,17 @@
     <class name="de.jare.jsoncasted.project.BundleRerollerNGTest"/>
     <class name="de.jare.jsoncasted.project.WoodProjectNGTest"/>
     <class name="de.jare.jsoncasted.validation.model.ReflectionValidatorNGTest"/>
+    <class name="de.jare.jsoncasted.validation.model.FieldKindValidatorNGTest"/>
+    <class name="de.jare.jsoncasted.validation.model.SimpleNamePackageWarningNGTest"/>
+    <class name="de.jare.jsoncasted.validation.descriptor.DescriptorValidationNGTest"/>
+    <class name="de.jare.jsoncasted.gen.GeneratorSetDefinitionNGTest"/>
+    <class name="de.jare.jsoncasted.gen.GeneratorEngineNGTest"/>
+    <class name="de.jare.jsoncasted.gen.CalculatorNGTest"/>
     <class name="de.jare.jsonconfig.def.JsonConfigFactoryNGTest"/>
         <class name="de.jare.jsoncasted.model.ReservedFieldGuardNGTest"/>
+      <class name="de.jare.jsoncasted.model.ModelImportsNGTest"/>
+      <class name="de.jare.jsoncasted.model.ExternalCloneNGTest"/>
+      <class name="de.jare.jsoncasted.model.ModelLevelImportNGTest"/>
   </classes>
   </test>
 </suite>

@@ -1389,6 +1389,12 @@ JsonItem jsonItem = resolution.getAnswer();
 | **JSON-native** | ✅ Direct JSON | ✅ | ✅ | ❌ XML-based |
 | **Learning curve** | Medium | Low | Low | High |
 
+> **Note on codegen:** the table compares the *runtime* libraries — jsonCasted deserializes with pure
+> runtime reflection and never **requires** codegen. Separately, an optional **model-first artifact
+> generation** (edit `model.json` in the wjj model editor → generate POJOs into `src-gen/`, then
+> code-first from there) is specified in wjj `docs/concepts/artifact-generation.md`; it is an optional
+> pre-layer for kernel devs, not a requirement of jc.
+
 ### When to Use jsonCasted
 
 **Use jsonCasted when you need:**

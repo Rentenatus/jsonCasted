@@ -12,6 +12,7 @@ import de.jare.jsoncasted.item.JsonItem;
 import de.jare.jsoncasted.item.JsonObject;
 import de.jare.jsoncasted.model.JsonBuildException;
 import de.jare.jsoncasted.model.JsonModel;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.JsonClass;
 import de.jare.jsoncasted.model.item.JsonInter;
@@ -129,6 +130,13 @@ public class BuilderService {
      */
     public Object buildObject(JsonItem jsonItem, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
             Object constructed = jType.construct(jsonItem, this);
@@ -160,6 +168,13 @@ public class BuilderService {
      */
     public Object buildList(JsonItem jsonValue, boolean asList, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
             return jType.build(this, jsonValue.listIterator(), asList, jsonValue.listSize());
@@ -187,6 +202,13 @@ public class BuilderService {
      */
     public Object buildValue(JsonItem jsonValue, JsonTypeDescriptor contextClass) throws JsonBuildException {
         final String typeName = contextClass.getTypeName();
+        // dependent-models.md §11 (Clone-at-Import): an imported type is a clone in the descriptor with
+        // origin EXTERNAL/DEEP_EXTERNAL - the importing model must link it, never build it inline
+        if (JsonTypeOrigin.isExternal(contextClass.getOrigin())) {
+            externalTypeException("External type '" + typeName + "' is an import in model '"
+                    + model.getmName() + "' and must be linked, not built");
+            return null;
+        }
         JsonClass jType = model.getJsonClass(typeName);
         if (jType != null) {
             return jType.construct(jsonValue, this);
@@ -211,5 +233,18 @@ public class BuilderService {
         if (throwClassEx) {
             throw new JsonBuildException(msg);
         }
+    }
+
+    /**
+     * Building an external type (a PUBLIC import of another model, dependent-models.md §11) is ALWAYS an error -
+     * independent of the lenient throwClassEx flag. A lenient build that silently dropped the object would produce
+     * an invisible hole in the object graph; the type must be linked ({@code _woodLink}), not built.
+     *
+     * @param msg the error message
+     * @throws JsonBuildException always
+     */
+    private void externalTypeException(final String msg) throws JsonBuildException {
+        Logger.getGlobal().log(Level.SEVERE, msg);
+        throw new JsonBuildException(msg);
     }
 }

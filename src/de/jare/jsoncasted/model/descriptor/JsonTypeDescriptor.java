@@ -6,7 +6,11 @@
  */
 package de.jare.jsoncasted.model.descriptor;
 
+import de.jare.jsoncasted.lang.JsonInstance;
 import de.jare.jsoncasted.lang.JsonNodeType;
+import de.jare.jsoncasted.lang.JsonTerms;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
+import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.item.JsonAnnotation;
 import de.jare.jsoncasted.model.item.JsonAnnotationCarrier;
 import java.util.ArrayList;
@@ -42,7 +46,9 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     private final List<JsonTypeDescriptor> implementors = new ArrayList<>();
     private final List<JsonFieldDescriptor> constructorParams = new ArrayList<>();
     private final List<JsonFieldDescriptor> fields = new ArrayList<>();
-    private final Map<String, String> permittedValues = new LinkedHashMap();
+    // JsonInstance (not plain LinkedHashMap) so the meta-model can declare this as a JsonMap field and the
+    // writer's keysForWriteIterator cast succeeds - same as JsonModelDescriptor.describedTypes.
+    private final JsonInstance<String> permittedValues = new JsonInstance<>();
     private final List<JsonAnnotation> annotations = new ArrayList<>();
 
     private JsonNodeType nodeType;
@@ -56,6 +62,20 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      */
     private JsonFieldTypeNote mappingAllFields;
     private JsonTypeDescriptor parent;
+
+    /**
+     * Visibility of this type (dependent-models.md §3). {@code null} means the default PROTECTED - only an
+     * explicit PUBLIC is written into description files, so existing model.json files stay unchanged.
+     */
+    private JsonTypeVisibility visibility;
+
+    /**
+     * Origin of this type (dependent-models.md §11, Clone-at-Import): {@code null} = OWN (the default, not
+     * serialized), EXTERNAL = clone of a PUBLIC type of an imported model, DEEP_EXTERNAL = clone that came along in
+     * the transitive closure but was PROTECTED there. External clones are visible with structure but must never be
+     * built or re-exported by the importing model.
+     */
+    private JsonTypeOrigin origin;
 
     /**
      * Constructs a type descriptor with the specified type name.
@@ -168,6 +188,11 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
      */
     public boolean contains(JsonTypeDescriptor check) {
         if (this == check || this.getTypeName().equals(check.getTypeName())) {
+            return true;
+        }
+        if (JsonTerms.ROOT_OBJECT_TYPE.equals(this.getTypeName())) {
+            // root Object is the quasi-<?> cast: it contains every type, mirroring
+            // JsonUnknown.contains() at model level (model/item/JsonUnknown.java)
             return true;
         }
         for (JsonTypeDescriptor implementor : implementors) {
@@ -414,6 +439,84 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
         this.reflective = reflective;
         return this;
     }
+
+    /**
+     * Returns the raw visibility of this type: {@code null} means the default PROTECTED (dependent-models.md §3).
+     *
+     * @return the visibility, or {@code null} for the PROTECTED default.
+     */
+    public JsonTypeVisibility getVisibility() {
+        return visibility;
+    }
+
+    /**
+     * Sets the visibility and returns this descriptor for chaining. Only an explicit PUBLIC is stored in
+     * description files; {@code null} restores the PROTECTED default.
+     *
+     * @param visibility the visibility, {@code null} for the default.
+     * @return this type descriptor.
+     */
+    public JsonTypeDescriptor withVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility;
+        return this;
+    }
+
+    /**
+     * Sets the visibility.
+     *
+     * @param visibility the visibility, {@code null} for the default.
+     */
+    public void setVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility;
+    }
+
+    /**
+     * Effective visibility check: only an explicit PUBLIC is public, {@code null} (the default) is PROTECTED.
+     *
+     * @return {@code true} when this type is explicitly PUBLIC.
+     */
+    public boolean isPublic() {
+        return JsonTypeVisibility.isPublic(visibility);
+    }
+
+    /**
+     * Returns the raw origin of this type: {@code null} means OWN (the default, not serialized).
+     *
+     * @return the origin, or {@code null} for OWN.
+     */
+    public JsonTypeOrigin getOrigin() {
+        return origin;
+    }
+
+    /**
+     * Sets the origin.
+     *
+     * @param origin the origin, {@code null} for OWN.
+     */
+    public void setOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
+    }
+
+    /**
+     * Sets the origin and returns this descriptor for chaining.
+     *
+     * @param origin the origin, {@code null} for OWN.
+     * @return this type descriptor.
+     */
+    public JsonTypeDescriptor withOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
+        return this;
+    }
+
+    /**
+     * Effective check: is this descriptor an imported clone (EXTERNAL or DEEP_EXTERNAL)?
+     *
+     * @return {@code true} when this type comes from an import and must be linked, not built.
+     */
+    public boolean isExternal() {
+        return JsonTypeOrigin.isExternal(origin);
+    }
+
 
     /**
      * Adds permitted values from a map and returns this descriptor for chaining.

@@ -1,167 +1,168 @@
-# SstNode-Konzept: eine gemeinsame Knotensicht fuer Parse- und Edit-Layer
+# SstNode Concept: a common node view for the parse and edit layers
 
-**Status**: Konzept beschlossen, noch nicht implementiert. Branch `feature/repo-allowed-type-keys`.
+**Status**: concept decided, not yet implemented. Branch `feature/repo-allowed-type-keys`.
 
 ## Motivation
 
-Komparatoren (z. B. fuer das Sortieren von Array-Elementen im Editor) sollen auf **einer**
-abstrakten Knotensicht laufen koennen - unabhaengig davon, ob darunter Parse-Nodes (jc,
-`JsonNode`) oder Edit-Nodes (jce, `EditNode`) liegen. Eine Doppel-Pipeline (jc-Adapter +
-jce-Adapter ueber gemeinsamem Doppel-DOM) widerspricht der Layer-1-Entscheidung (Parse-DOM
-wird nach der Konversion gedroppt, Sidecar statt zweitem DOM). Das Laufzeit-Mapping
-Parse->Edit existiert nur transient im Conversion-Walk (`IdentityHashMap` in
-`JsonTreeConverter`) und ist danach weg.
+Comparators (e.g. for sorting array elements in the editor) should be able to run on **one**
+abstract node view — regardless of whether parse nodes (jc, `JsonNode`) or edit nodes (jce,
+`EditNode`) lie underneath. A dual pipeline (jc adapter + jce adapter over a shared double DOM)
+contradicts the layer-1 decision (the parse DOM is dropped after conversion, sidecar instead of a
+second DOM). The runtime mapping parse→edit exists only transiently in the conversion walk
+(`IdentityHashMap` in `JsonTreeConverter`) and is gone afterwards.
 
-## Entscheidung
+## Decision
 
-Ein kleines Interface **`SstNode` im eigenen Package `de.jare.jsoncasted.sst`** (jc). Es **erweitert die bereits
-bestehende gemeinsame Read-only-Projektion `DifferableNode`** (`de.jare.jsoncasted.diff` - implementiert von
-`JsonNode` (Parse) und `EditNodeAbstract` (Edit)), sodass der Baum-walk-Vertrag (`children()`, `getMemberKey()`,
-`getValue()`, `getLinkTarget()`) geerbt statt dupliziert wird. Darauf setzt `SstNode` die typisierten Skalar-
-Accessoren, `nodeType()` (`JsonNodeType` auf beiden Seiten) und die Resolution-Guards. Beide Hierarchien
-implementieren es **direkt** - kein Adapter, kein Doppel-DOM:
+A small interface **`SstNode` in its own package `de.jare.jsoncasted.sst`** (jc). It **extends the
+already existing common read-only projection `DifferableNode`** (`de.jare.jsoncasted.diff` —
+implemented by `JsonNode` (parse) and `EditNodeAbstract` (edit)), so the tree-walk contract
+(`children()`, `getMemberKey()`, `getValue()`, `getLinkTarget()`) is inherited instead of duplicated.
+On top of that, `SstNode` adds the typed scalar accessors, `nodeType()` (`JsonNodeType` on both
+sides) and the resolution guards. Both hierarchies implement it **directly** — no adapter, no
+double DOM:
 
-- **jc:** `JsonNode implements SstNode` (JsonNode ist eine einzige konkrete Klasse - keine
-  Subklassen, keine Ripple-Effekte).
+- **jc:** `JsonNode implements SstNode` (JsonNode is a single concrete class — no
+  subclasses, no ripple effects).
 - **jce:** `EditNode extends SstNode` (sealed interface `permits EditNodeAbstract,
-  EditNodeObject, EditNodeProperty, EditNodePropertyArr`). Weil `EditNode` sealed ist,
-  **erzwingt der Compiler**, dass jede Knotenklasse den Vertrag beantwortet - keine vergessenen
-  Faelle zur Laufzeit. jce darf jc kennen (Abhaengungsrichtung jc <- jce), jc kennt jce nicht.
+  EditNodeObject, EditNodeProperty, EditNodePropertyArr`). Because `EditNode` is sealed,
+  **the compiler enforces** that every node class answers the contract — no forgotten cases at
+  runtime. jce may know jc (dependency direction jc <- jce), jc does not know jce.
 
-## Der Vertrag
+## The contract
 
 ```java
 public interface SstNode extends DifferableNode {   // de.jare.jsoncasted.sst (jc)
     default String name() { return getMemberKey(); }
-    JsonNodeType nodeType();                          // OBJECT/ARRAY/STRING/NUMBER/LONG/BOOLEAN - beide Seiten haben JsonNodeType
-    SstNode child(String name);                       // direktes Kind (Subbaum-Durchdringung); null auf Arrays
-    // children() kommt von DifferableNode: List<DifferableNode>
+    JsonNodeType nodeType();                          // OBJECT/ARRAY/STRING/NUMBER/LONG/BOOLEAN - both sides have JsonNodeType
+    SstNode child(String name);                       // direct child (subtree traversal); null on arrays
+    // children() comes from DifferableNode: List<DifferableNode>
 
-    // typisierte Skalar-Zugriffe, Durchschliff aus jc: null bei Typ-Mismatch (nicht werfend)
-    String asText();                                  // JsonNode: textValue; jce: getValue() bei STRING
+    // typed scalar accesses, pass-through from jc: null on type mismatch (not throwing)
+    String asText();                                  // JsonNode: textValue; jce: getValue() on STRING
     Double asNumber();                                // JsonNode: numberValue; jce: getType()==NUMBER -> parse getValue()
     Long asLong();                                    // JsonNode: numberLongValue; jce: getType()==LONG -> parse getValue()
     Boolean asBoolean();                              // JsonNode: boolValue; jce: getType()==BOOLEAN -> parse getValue()
 
-    default String scalarValue() { return getValue(); }   // Roh-String-Ansicht (geerbt aus DifferableNode)
+    default String scalarValue() { return getValue(); }   // raw string view (inherited from DifferableNode)
 
-    boolean isModelResolved();                        // nicht werfend: Typ/Feld aufgeloest (auch im Soft-Parse)
-    void requireModelResolved();                      // wirft IllegalStateException wenn nicht aufgeloest
+    boolean isModelResolved();                        // non-throwing: type/field resolved (also in soft parse)
+    void requireModelResolved();                      // throws IllegalStateException when not resolved
 }
 ```
 
-### Abbildung Parse-Seite (JsonNode)
+### Mapping, parse side (JsonNode)
 
 | SstNode | JsonNode |
 |---|---|
 | `name()` | `getMemberKey()` |
 | `nodeType()` | `getType()` (JsonNodeType: STRING/NUMBER/LONG/BOOLEAN/OBJECT/ARRAY) |
-| `asText()/asNumber()/asLong()/asBoolean()` | `asText()/asNumber()/asLong()/asBoolean()` — existieren bereits, Felder schon typisiert, null bei Mismatch |
+| `asText()/asNumber()/asLong()/asBoolean()` | `asText()/asNumber()/asLong()/asBoolean()` — already exist, fields already typed, null on mismatch |
 | `child(name)` | `asObjectValues().get(name)` |
-| `children()` | `asObjectValues().values()` bzw. `asArray()` |
+| `children()` | `asObjectValues().values()` resp. `asArray()` |
 
-JsonNode hat keine Links/Annotationen im Edit-Sinne; `isModelResolved()` = true (Parse ist immer "gruen"). `scalarValue()` ist die default-Methode des Interface.
+JsonNode has no links/annotations in the edit sense; `isModelResolved()` = true (parse is always
+"green"). `scalarValue()` is the default method of the interface.
 
-### Abbildung Edit-Seite (EditNode), Semantik pro Klasse
+### Mapping, edit side (EditNode), semantics per class
 
-| Knotentyp | Semantik |
+| Node type | Semantics |
 |---|---|
-| `EditNodeObject` | `child(name)` ueberspringt Annotations-Kinder (Komparatoren wollen Datenfelder); `scalarValue()`/as* aus `getValue()` + `getType()` |
-| `EditNodeProperty` | as* aus `getValue()` + `getType()` (NUMBER/LONG/BOOLEAN -> parse, sonst null); Link-Stub: `asText()` = Linkziel-String bzw. aufgelockerter Wert des Ziels wenn resolved |
-| `EditNodePropertyArr` | `children()` = Array-Rows; `child(name)` = null (Elemente haben synthetische Namen) |
-| `EditNodeAnnotation` | `children()` = String-Zeilen; wird von Objekt-`child()` sowieso nicht geliefert |
+| `EditNodeObject` | `child(name)` skips annotation children (comparators want data fields); `scalarValue()`/as* from `getValue()` + `getType()` |
+| `EditNodeProperty` | as* from `getValue()` + `getType()` (NUMBER/LONG/BOOLEAN -> parse, else null); link stub: `asText()` = link target string resp. loosened value of the target when resolved |
+| `EditNodePropertyArr` | `children()` = array rows; `child(name)` = null (elements have synthetic names) |
+| `EditNodeAnnotation` | `children()` = string lines; not delivered by object `child()` anyway |
 
-Typisierte as*-Zugriffe auf der Edit-Seite leiten aus `getValue()` (String) + `getType()`
-(`JsonNodeType`, vom On-the-Fly-Parser gepflegt) ab — kein eigenes Parsen des Knotens noetig,
-gleiche null-bei-Mismatch-Semantik wie jc. Damit vergleichen Komparatoren echte Zahlen
-(`asNumber()`/`asLong()`), `nodeType()` sagt welcher Accessor greift.
+Typed as* accesses on the edit side derive from `getValue()` (String) + `getType()`
+(`JsonNodeType`, maintained by the on-the-fly parser) — no own parsing of the node needed,
+same null-on-mismatch semantics as jc. Thus comparators compare real numbers
+(`asNumber()`/`asLong()`), `nodeType()` says which accessor applies.
 
-## Green/Throw-Regel (beschlossen)
+## Green/throw rule (decided)
 
-- Ist ein (Teil-)Baum **geparst** - auch im Soft-Parse, also `isModelResolved() == true` -,
-  antwortet der Knoten **throw-frei** wie ein Parse-Node.
-- Ist er **nicht** geparst, wird er vom Aufrufer (z. B. Sortierung) einfach **nicht** einbezogen
-  ("nicht geparst = nicht sortiert"). Soft-Parse ist damit kein Problem.
-- `requireModelResolved()` wirft `IllegalStateException` nur bei hartem Vertragsverstoss
-  (Hard-Parse-Modus: Modellanfrage an unaufgeloesten Knoten). `isModelResolved()` ist der
-  nicht-werfende Guard fuer Soft-Parse.
+- If a (sub-)tree is **parsed** — also in soft parse, i.e. `isModelResolved() == true` —,
+  the node answers **throw-free** like a parse node.
+- If it is **not** parsed, the caller (e.g. sorting) simply **excludes** it
+  ("not parsed = not sorted"). Soft parse is thus no problem.
+- `requireModelResolved()` throws `IllegalStateException` only on a hard contract violation
+  (hard parse mode: model query on an unresolved node). `isModelResolved()` is the
+  non-throwing guard for soft parse.
 
-## Nutzung
+## Usage
 
-- **Komparatoren liegen in jc gegen `SstNode`** und laufen auf beiden Seiten (Parse wie Edit):
-  - `de.jare.jsoncasted.sst.ComparatorSstNode` — Interface extends `Comparator<SstNode>` mit `key()`
-    (Sort-Key-Beschreibung) und `then(fallback)` als Fallback-Kette (2., 3., ... Ebene bei Gleichheit).
-  - `de.jare.jsoncasted.sst.impl` — die klassischen Sortierungen: `ByString`, `ByNumber`, `ByScalar`
-    (typ-aware auto) über `AbstractFieldComparator` (Feldpfad **dot-rekursiv** `a.b.c`, Coalesce `a|b`,
-    explizites JSON-`null` gilt als fehlend, nulls-last, `desc`-Flag), sowie `ByName` (Member-Key) und `ByType`
-    (nodeType). Statisch sortiert (TimSort), daher deterministisch.
-  - `SstNodeComparators` bleibt als Factory (`byFieldPath`/`byFieldPaths`, `-` = desc, Liste = Fallback-Kette).
-- **Editor (wjj):** `SortNodesCommand` (jce) auf einem Array-Property sortiert die Kinder per Komparator
-  (ein Undo-Schritt, ein Journal-Eintrag - Array-Reihenfolge ist in JSON semantisch). Aufruf nur
-  ueber gruene Teilbaeume (`isModelResolved()`), siehe Kapitel "Sortier-Annotation `@sortableList`" oben.
+- **Comparators live in jc against `SstNode`** and run on both sides (parse like edit):
+  - `de.jare.jsoncasted.sst.ComparatorSstNode` — interface extends `Comparator<SstNode>` with `key()`
+    (sort-key description) and `then(fallback)` as a fallback chain (2nd, 3rd, ... level on equality).
+  - `de.jare.jsoncasted.sst.impl` — the classic sorts: `ByString`, `ByNumber`, `ByScalar`
+    (type-aware auto) via `AbstractFieldComparator` (field path **dot-recursive** `a.b.c`, coalesce `a|b`,
+    explicit JSON `null` counts as missing, nulls-last, `desc` flag), as well as `ByName` (member key) and `ByType`
+    (nodeType). Statically sorted (TimSort), hence deterministic.
+  - `SstNodeComparators` remains as a factory (`byFieldPath`/`byFieldPaths`, `-` = desc, list = fallback chain).
+- **Editor (wjj):** `SortNodesCommand` (jce) on an array property sorts the children by comparator
+  (one undo step, one journal entry — array order is semantically relevant in JSON). Called only
+  on green subtrees (`isModelResolved()`), see chapter "Sort annotation `@sortableList`" above.
 
-## Sortier-Annotation `@sortableList` und Komparator-Deklarationen im Descriptor
+## Sort annotation `@sortableList` and comparator declarations in the descriptor
 
-**Beschlossen** (war vorher "keine Komparatoren im Modell" - revidiert): die *Deklaration* eines
-Komparators ist Modell-Wissen und wandert als Daten in den Descriptor, die *Ausfuehrung* bleibt
-Editor-Sache. Konkret:
+**Decided** (was previously "no comparators in the model" — revised): the *declaration* of a
+comparator is model knowledge and migrates as data into the descriptor, the *execution* remains
+an editor matter. Concretely:
 
-- **`de.jare.jsoncasted.sst.dsl.DslComparatorDef`** — serialisierbare Deklaration: `name` (String,
-  Referenz-Name fuer die Whitelist), `spec` (String, die DSL aus `sst.impl.DslComparator`, wird
-  **ungeparst** gespeichert), `params` (LIST String, Platzhalter `${0}`, `${1}`, ... im Spec).
-  `toComparator()` substituiert die Params und ruft `DslComparator.parse(spec)` - erst dort wird
-  die Grammatik geprueft. Kein Classloading: jc laedt nie Comparator-Implementierungen.
-- **`de.jare.jsoncasted.sst.dsl.DslComparatorList`** — Root-Objekt fuer globale Registry-Dateien
-  (eine Datei, viele Defs).
+- **`de.jare.jsoncasted.sst.dsl.DslComparatorDef`** — serializable declaration: `name` (String,
+  reference name for the whitelist), `spec` (String, the DSL from `sst.impl.DslComparator`, stored
+  **unparsed**), `params` (LIST String, placeholders `${0}`, `${1}`, ... in the spec).
+  `toComparator()` substitutes the params and calls `DslComparator.parse(spec)` — only there is
+  the grammar checked. No classloading: jc never loads comparator implementations.
+- **`de.jare.jsoncasted.sst.dsl.DslComparatorList`** — root object for global registry files
+  (one file, many defs).
 - **`de.jare.jsoncasted.sst.dsl.def.DslDescriptorDefinition implements JsonItemDefinition`** —
-  eigenes Modell fuer solche Registry-Dateien (`model.newJsonReflect(DslComparatorDef.class)`,
-  Root-Cast auf `DslComparatorList`), analog `JsonModelDescriptorDefinition`.
-- **Feld-Deklaration:** `JsonField.addComparator("byAge", "age")` haengt eine `DslComparatorDef`
-  an die neue LIST `comparators` des Feldes. `JsonClass.describeDependencies` kopiert sie in den
-  `JsonFieldDescriptor`; `JsonModelDescriptorDefinition` registriert `DslComparatorDef` und das
-  Feld `comparators` am `descriptField` - damit ist die Deklaration roundtrip-faehig in der
-  description.json. Reihenfolge der `addComparator`-Aufrufe = Angebots-Reihenfolge im UI.
-- **Whitelist-Annotation:** `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST = "sortableList"`, nur
-  Feld-Level-Form `"@sortableList:contents": ["byAge", "byNameDesc"]` (Namen, nie Specs),
-  hart-parse only. Deklaration im Modell per `field.addAnnotation(TERM_ANNOTATION_SORTABLE_LIST)`.
-  jce liest sie als `EditNodeProperty.getSortableList()` (gleiches Muster wie
+  own model for such registry files (`model.newJsonReflect(DslComparatorDef.class)`,
+  root cast to `DslComparatorList`), analogous to `JsonModelDescriptorDefinition`.
+- **Field declaration:** `JsonField.addComparator("byAge", "age")` attaches a `DslComparatorDef`
+  to the new LIST `comparators` of the field. `JsonClass.describeDependencies` copies it into the
+  `JsonFieldDescriptor`; `JsonModelDescriptorDefinition` registers `DslComparatorDef` and the
+  field `comparators` on `descriptField` — thus the declaration is roundtrip-capable in the
+  description.json. Order of the `addComparator` calls = offer order in the UI.
+- **Whitelist annotation:** `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST = "sortableList"`, only
+  field-level form `"@sortableList:contents": ["byAge", "byNameDesc"]` (names, never specs),
+  hard-parse only. Declaration in the model via `field.addAnnotation(TERM_ANNOTATION_SORTABLE_LIST)`.
+  jce reads it as `EditNodeProperty.getSortableList()` (same pattern as
   `getAllowedTypeKeys()`).
 
-**Reihenfolge (wann passiert was):**
-`Java-Modellbau (name+spec als Daten an die Feld-Liste haengen)` -> `Description generieren
-(comparators landen im JsonFieldDescriptor)` -> `Description parsen (Daten, kein parse)` ->
-`Edit: Whitelist-Namen lesen + gegen Feld-Comparatoren/Registry aufloesen` -> `Sort: erst hier
-`DslComparator.parse(spec)` + Anwenden auf die EditNodes` (nur gruene Teilbaeume,
-`isModelResolved()`; ungeparst = nicht sortiert).
+**Order (when what happens):**
+`Java model construction (attach name+spec as data to the field list)` -> `generate description
+(comparators land in the JsonFieldDescriptor)` -> `parse description (data, no parse)` ->
+`edit: read whitelist names + resolve against field comparators/registry` -> `sort: only here
+`DslComparator.parse(spec)` + apply to the edit nodes` (only green subtrees,
+`isModelResolved()`; unparsed = not sorted).
 
-**Bewusst NICHT included**
+**Deliberately NOT included**
 
-- Kein permanentes Parse<->Edit-Mapping (Layer-1-Drop bleibt).
-- Kein Doppel-DOM, kein Adapter-Wrapper.
-- Kein `newComparatorSstNode(Class, params)`: keine Comparator-Klassen als JsonClass im Modell -
-  das waere Classloading durch die Hintertuer. Specs bleiben Strings in `DslComparatorDef`.
-- Die DSL-Grammatik wird **nicht** strukturell modelliert (Level/Pfad/Funktion als Objekte):
-  doppelte Repraesentation, Divergenzrisiko. `DslComparator.parse` validiert beim Sortieren.
+- No permanent parse<->edit mapping (layer-1 drop remains).
+- No double DOM, no adapter wrapper.
+- No `newComparatorSstNode(Class, params)`: no comparator classes as JsonClass in the model —
+  that would be classloading through the back door. Specs remain strings in `DslComparatorDef`.
+- The DSL grammar is **not** structurally modeled (level/path/function as objects):
+  double representation, divergence risk. `DslComparator.parse` validates when sorting.
 
-## Umsetzungsstand (Branch `feature/sstnode`)
+## Implementation status (branch `feature/sstnode`)
 
 1. jc DONE (1197002 + ab957d6 + 80f7919): `de.jare.jsoncasted.sst.SstNode` (extends `DifferableNode`), `JsonNode implements SstNode`,
    `SstNodeComparators` + `ComparatorSstNode` + `sst.impl` (ByString/ByNumber/ByScalar/ByName/ByType,
-   AbstractFieldComparator: dot-rekursiv, Coalesce `a|b`, nulls-last, desc; `DslComparator.parse`: Levels per Komma
-   mit then()-Fallback, `-` desc, fn lower/upper/len/abs, `@meta`); Meta-Durchreichung
+   AbstractFieldComparator: dot-recursive, coalesce `a|b`, nulls-last, desc; `DslComparator.parse`: levels per comma
+   with then() fallback, `-` desc, fn lower/upper/len/abs, `@meta`); meta pass-through
    (metaNumber size/length/type, metaString literal/value/key, jce +id/+name). Tests: SstNodeNGTest 4,
    SstNodeComparatorsNGTest 5, ComparatorSstNodeNGTest 5, DslComparatorNGTest 5.
-2. jce DONE (b37dffe + 43f1a74): `EditNode extends SstNode` (sealed), Implementierung in `EditNodeAbstract`;
+2. jce DONE (b37dffe + 43f1a74): `EditNode extends SstNode` (sealed), implementation in `EditNodeAbstract`;
    SstNodeEditNGTest 4/4.
-3. jc DONE (dcdcdad + 1a83112): Sortier-Konzept umgesetzt - `sst.dsl.DslComparatorDef`/`DslComparatorList`/
-   `sst.dsl.def.DslDescriptorDefinition` (Registry-Dateien als JsonItemDefinition), `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST`,
-   `JsonField.addComparator(name, spec)` + `comparators`-Liste, Transport ueber `JsonFieldDescriptor.comparators`
-   in die Description (`JsonModelDescriptorDefinition` registriert DslComparatorDef + das Feld), Roundtrip-getestet.
-   Tests: DslDescriptorDefinitionNGTest 6, SortableFieldDescriptorNGTest 4; jc-Suite 247/247.
+3. jc DONE (dcdcdad + 1a83112): sorting concept implemented — `sst.dsl.DslComparatorDef`/`DslComparatorList`/
+   `sst.dsl.def.DslDescriptorDefinition` (registry files as JsonItemDefinition), `JsonTerms.TERM_ANNOTATION_SORTABLE_LIST`,
+   `JsonField.addComparator(name, spec)` + `comparators` list, transport via `JsonFieldDescriptor.comparators`
+   into the description (`JsonModelDescriptorDefinition` registers DslComparatorDef + the field), roundtrip-tested.
+   Tests: DslDescriptorDefinitionNGTest 6, SortableFieldDescriptorNGTest 4; jc suite 247/247.
 4. jce DONE (15742cf + 333f347): `AnnotationKeys.SORTABLE_LIST`, `EditNodeProperty.getSortableList()` +
-   `getComparatorDefs()` (feld-level composite, hard parse only), `SortableListValidator` (model.sortableList),
-   `SortNodesCommand` (nur gruene Kinder werden sortiert, unresolved bleiben an ihrer Position; undo restores).
-   Tests: SortableListNGTest 6, SortNodesCommandNGTest 4; jce-Suite 254/254.
-5. wjj DONE: Popup-Untermenue "Sort" an sortierbaren Array-Properties (ein Eintrag pro whitelisted Name mit
-   Spec-Label), `EDIT_SORT_PREFIX`-Command in `JackEditTree.sortBy(...)` -> `SortNodesCommand` ueber UndoManager
-   (ein Undo-Schritt). wjj-Suite 270/270.
+   `getComparatorDefs()` (field-level composite, hard parse only), `SortableListValidator` (model.sortableList),
+   `SortNodesCommand` (only green children are sorted, unresolved stay at their position; undo restores).
+   Tests: SortableListNGTest 6, SortNodesCommandNGTest 4; jce suite 254/254.
+5. wjj DONE: popup submenu "Sort" on sortable array properties (one entry per whitelisted name with
+   spec label), `EDIT_SORT_PREFIX` command in `JackEditTree.sortBy(...)` -> `SortNodesCommand` via UndoManager
+   (one undo step). wjj suite 270/270.

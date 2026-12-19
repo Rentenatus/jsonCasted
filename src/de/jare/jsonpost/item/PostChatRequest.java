@@ -25,6 +25,7 @@ public class PostChatRequest {
     private boolean stream;
     private String format;
     private String responseFormat;   // raw JSON for hosted providers: {"type":"json_object"}
+    private PostChatOptions options; // sampling options (temperature, num_predict, seed, top_p)
 
     public PostChatRequest() {
     }
@@ -102,5 +103,13 @@ public class PostChatRequest {
 
     public void setResponseFormat(String responseFormat) {
         this.responseFormat = responseFormat;
+    }
+
+    public PostChatOptions getOptions() {
+        return options;
+    }
+
+    public void setOptions(PostChatOptions options) {
+        this.options = options;
     }
 }

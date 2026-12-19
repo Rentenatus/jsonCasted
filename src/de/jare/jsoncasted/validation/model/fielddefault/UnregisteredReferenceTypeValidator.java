@@ -34,8 +34,8 @@ public class UnregisteredReferenceTypeValidator implements FieldValidator {
             String targetTypeName = field.getjType().getcName();
 
             if (targetTypeName != null
-                    && model.getJsonClass(targetTypeName) == null
-                    && model.getJsonInter(targetTypeName) == null
+                    && model.getDeepClass(targetTypeName) == null // deep: imported clones count as registered
+                    && model.getDeepInter(targetTypeName) == null
                     && model.getJsonEnum(targetTypeName) == null) {
                 context.warning(UNREGISTERED_REFERENCE_TYPE_CODE,
                         "Reference field targets unregistered type: " + targetTypeName,
