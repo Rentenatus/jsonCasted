@@ -1,5 +1,33 @@
 {
   "_woodDefinitions": [{
+      "_woodObjectId": 87,
+      "fieldName": "sameCollection",
+      "typeName": "Boolean",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "isSameCollection",
+      "setter": "setSameCollection",
+      "kind": "ATTRIBUTE",
+      "sortKey": 12500
+    }, 
+    {
+      "_woodObjectId": 85,
+      "fieldName": "typeName",
+      "typeName": "String",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": true,
+      "getter": "getTypeName",
+      "setter": "setTypeName",
+      "kind": "ATTRIBUTE",
+      "sortKey": 11000
+    }, 
+    {
       "_woodObjectId": 89,
       "name": "doc:*"
     }, 
@@ -18,20 +46,6 @@
       "sortKey": 12000
     }, 
     {
-      "_woodObjectId": 85,
-      "fieldName": "typeName",
-      "typeName": "String",
-      "collectionType": "none",
-      "sameCollection": true,
-      "equalsCollection": false,
-      "required": true,
-      "constructorParam": true,
-      "getter": "getTypeName",
-      "setter": "setTypeName",
-      "kind": "ATTRIBUTE",
-      "sortKey": 11000
-    }, 
-    {
       "_woodObjectId": 88,
       "fieldName": "equalsCollection",
       "typeName": "Boolean",
@@ -44,20 +58,6 @@
       "setter": "setEqualsCollection",
       "kind": "ATTRIBUTE",
       "sortKey": 12600
-    }, 
-    {
-      "_woodObjectId": 87,
-      "fieldName": "sameCollection",
-      "typeName": "Boolean",
-      "collectionType": "none",
-      "sameCollection": true,
-      "equalsCollection": false,
-      "required": true,
-      "constructorParam": false,
-      "getter": "isSameCollection",
-      "setter": "setSameCollection",
-      "kind": "ATTRIBUTE",
-      "sortKey": 12500
     }],
   "_woodObjectId": 1,
   "modelName": "Full Model",
