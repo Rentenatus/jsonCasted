@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Serializable declaration of a named comparator (sstnode-konzept.md): the model declares it as plain data, the
+ * Serializable declaration of a named comparator (sstnode.md): the model declares it as plain data, the
  * editor resolves it by name and only on use parses the spec.
  *
  * <p>

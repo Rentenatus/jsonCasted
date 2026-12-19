@@ -26,6 +26,16 @@ import de.jare.jsoncasted.model.JsonType;
 public class JsonCParam extends JsonField {
 
     /**
+     * Copy constructor for the import cloner (dependent-models.md §11): copies the ctor param, remaps the type.
+     *
+     * @param src the ctor param to copy.
+     * @param newJType the remapped field type.
+     */
+    JsonCParam(JsonCParam src, JsonType newJType) {
+        super(src, newJType);
+    }
+
+    /**
      * Constructs a constructor parameter with full configuration.
      *
      * @param fName the field name.

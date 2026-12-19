@@ -27,7 +27,7 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Tests of the comparator registry file format (sstnode-konzept.md): {@link DslDescriptorDefinition} parses a
+ * Tests of the comparator registry file format (sstnode.md): {@link DslDescriptorDefinition} parses a
  * {@link DslComparatorList} JSON, the entries stay plain data (name + unparsed spec), and {@link DslComparatorDef#toComparator()}
  * substitutes params and parses the spec only on use.
  *

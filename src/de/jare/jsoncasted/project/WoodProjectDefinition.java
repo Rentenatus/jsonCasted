@@ -14,7 +14,7 @@ import de.jare.jsoncasted.model.item.JsonClass;
 import static de.jare.jsoncasted.model.JsonCollectionType.LIST;
 
 /**
- * Model definition of the project layer (concept: CONCEPT_ProjectView.md, sections 1, 2 and 4):
+ * Model definition of the project layer (concept: project-view.md, sections 1, 2 and 4):
  * the project document ({@code .wood/project.json}) and the bundle descriptor
  * ({@code .woodbundle.json}) in one model with two roots, parseable and writable like every
  * other JSON definition of this library.

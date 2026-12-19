@@ -9,7 +9,7 @@ import de.jare.jsoncasted.diff.DifferableNode;
 import de.jare.jsoncasted.lang.JsonNodeType;
 
 /**
- * Common query view ("SST") over both node layers (sstnode-konzept.md): it extends the existing shared read-only
+ * Common query view ("SST") over both node layers (sstnode.md): it extends the existing shared read-only
  * projection {@link DifferableNode} (already implemented by {@code JsonNode} on the parse layer in jc and by
  * {@code EditNodeAbstract} on the edit layer in jce), so the tree-walk contract - {@code children()},
  * {@code getMemberKey()}, {@code getLinkTarget()}, {@code getValue()} - is inherited, not duplicated. On top of it

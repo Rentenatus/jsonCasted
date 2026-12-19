@@ -235,7 +235,7 @@ public class JsonFieldDescriptor extends JsonFieldTypeNote implements de.jare.js
     }
 
     /**
-     * Returns the declared comparators of this collection field (sstnode-konzept.md, sortableList concept), in
+     * Returns the declared comparators of this collection field (sstnode.md, sortableList concept), in
      * declaration order. Pure data: the DSL spec of each entry is unparsed until the editor builds it.
      *
      * @return an unmodifiable list of declarations, empty if none are declared.

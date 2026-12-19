@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * One delta operation of a tree diff, per the concept in {@code doc/TREE_DIFF.md}. Immutable value object; the diff
+ * One delta operation of a tree diff, per the concept in {@code docs/concepts/tree-diff.md}. Immutable value object; the diff
  * engine only emits ops — applying them (commands on the edit layer, keep/switch policy on the parse layer) stays
  * layer-specific.
  *
@@ -179,7 +179,7 @@ public final class DeltaOp {
 
     /**
      * A copy with a different new value text - the pick boundary translation of a cross-world pair
-     * rewrites the value of a theirs reference (concept WoodJsonJack CONCEPT_ProjectView.md,
+     * rewrites the value of a theirs reference (concept WoodJsonJack project-view.md,
      * question 10); everything else, especially the match key, stays as it is.
      *
      * @param rewiredValue the translated new value

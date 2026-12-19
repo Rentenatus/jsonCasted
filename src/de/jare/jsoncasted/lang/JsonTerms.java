@@ -96,6 +96,19 @@ public class JsonTerms {
                 || TERM_WOOD_DEFINITIONS.equals(key);
     }
 
+    /**
+     * Checks whether a name is forbidden as a MODEL FIELD name: the wood identity/wiring terms
+     * ({@code _woodObjectId}, {@code _woodLink}, {@code _class}, {@code _woodModel}, {@code _woodScript},
+     * {@code _woodDefinitions}, resolver ids). {@code _woodProviders} is deliberately NOT forbidden -
+     * it is a declared field of the project/bundle descriptor ({@code WoodProviderBox}).
+     *
+     * @param key the field name to check, may be null
+     * @return true when the name is reserved and must not be declared as a model field
+     */
+    public static boolean isReservedFieldName(String key) {
+        return isWoodMetaTerm(key) && !TERM_WOOD_PROVIDERS.equals(key);
+    }
+
     public static String DEFINITIONS_SUFFIX = "_def";
 
     public static final String SELF_SYNONYM = "self";
@@ -113,7 +126,7 @@ public class JsonTerms {
     public static final String TERM_FILE_NAME = "fileName";
 
     /**
-     * Annotation name (without the {@code @} prefix) of the repository restriction (repositories-konzept.md):
+     * Annotation name (without the {@code @} prefix) of the repository restriction (repositories.md):
      * the allowed concrete type keys of an object's root-Object collection fields, e.g. on a JsonRepo instance.
      * <p>
      * Used in JSON: {@code "@allowedTypeKeys": ["Calculator22", "Calculator42"]}</p>
@@ -127,11 +140,18 @@ public class JsonTerms {
     public static final String ROOT_OBJECT_TYPE = "Object";
 
     /**
-     * Annotation name (without the {@code @} prefix) of the sortable list whitelist (sstnode-konzept.md): the names
+     * Annotation name (without the {@code @} prefix) of the sortable list whitelist (sstnode.md): the names
      * of the comparator declarations (DslComparatorDef) that may be offered for sorting this collection field, e.g.
      * on a model instance.
      * <p>
      * Field level composite form only, used in JSON: {@code "@sortableList:contents": ["byAge", "byNameDesc"]}</p>
      */
     public static final String TERM_ANNOTATION_SORTABLE_LIST = "sortableList";
+
+    /**
+     * Annotation name (without the {@code @} prefix) of the WoodJsonJack field hiding (annotations concept):
+     * a field whose descriptor declares {@code @woodHidden} is not rendered as its own row in the wjj
+     * tree/panes - it is still parsed and serialized like any normal field (the EditTree keeps it).
+     */
+    public static final String TERM_ANNOTATION_WOOD_HIDDEN = "woodHidden";
 }

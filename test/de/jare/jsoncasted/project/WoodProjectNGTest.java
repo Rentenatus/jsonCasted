@@ -21,7 +21,7 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * Phase 1 of the project view concept (CONCEPT_ProjectView.md): the project document
+ * Phase 1 of the project view concept (project-view.md): the project document
  * ({@code .wood/project.json}), the bundle descriptor ({@code .woodbundle.json}), their round
  * trip through the existing JSON machinery and the binding validation rules of sections 2 and 4.
  *

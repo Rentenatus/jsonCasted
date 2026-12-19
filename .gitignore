@@ -1,1 +1,5 @@
 target/
+
+# TestNG report output
+test_assets/test-output/
+test_assets/test-output-baseline/

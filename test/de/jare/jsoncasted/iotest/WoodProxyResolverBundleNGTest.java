@@ -31,7 +31,7 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * The bundle-aware io layer of doc/JSON_BUNDLE.md (doc/PLAN_JsonBundle.md phase 2): the provider
+ * The bundle-aware io layer of docs/concepts/json-bundle.md (docs/working/plan-json-bundle.md phase 2): the provider
  * resolution asks the registry first, the convert overload builds the system from the bundle - the shared
  * instance B flows into the resolution instead of a fresh parse. The legacy signatures keep their per-session
  * behavior untouched (bundle == null) and still demo the old divergence.

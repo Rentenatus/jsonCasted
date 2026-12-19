@@ -10,6 +10,7 @@ import com.sun.net.httpserver.HttpServer;
 import de.jare.jsonpost.def.JsonPostDefinition;
 import de.jare.jsonpost.item.PostChatRequest;
 import de.jare.jsonpost.item.PostChatResponse;
+import de.jare.jsonpost.item.PostChatOptions;
 import de.jare.jsonpost.item.PostMessage;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -161,6 +162,41 @@ public class PostJsonChatNGTest {
         Assert.assertEquals(resp.getMessage().getToolCalls().get(0).getId(), "call_9");
         Assert.assertEquals(resp.getMessage().getToolCalls().get(0).getName(), "fs.read");
         Assert.assertFalse(resp.isDone());
+    }
+
+    @Test
+    public void testChatTextServiceMethodSerializesOptionsAndParsesContent() throws Exception {
+        server.createContext("/api/tags", exchange -> {
+            byte[] out = "{\"models\":[]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, out.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(out);
+            }
+        });
+        final PostJsonClient client = new PostJsonClient();
+        final PostChatOptions options = new PostChatOptions(0.0, 512);
+        options.setSeed(42L);
+        final String content = client.chatText(baseUrl + "/api/chat", "qwen2.5:3b",
+                "You are a doc writer.", "Write about X.", options, null, 5000);
+        Assert.assertTrue(content.contains("worked"), "message.content returned: " + content);
+        Assert.assertTrue(lastRequestBody.contains("\"role\": \"system\""), "system message posted");
+        Assert.assertTrue(lastRequestBody.contains("\"stream\": false"), "stream off");
+        Assert.assertTrue(lastRequestBody.contains("\"options\""), "options block posted: " + lastRequestBody);
+        Assert.assertTrue(lastRequestBody.contains("\"temperature\": 0.0"), "temperature posted");
+        Assert.assertTrue(lastRequestBody.contains("\"num_predict\": 512"), "max tokens posted as num_predict");
+        Assert.assertTrue(lastRequestBody.contains("\"seed\": 42"), "seed posted");
+        Assert.assertFalse(lastRequestBody.contains("\"format\""), "no format pin when null: " + lastRequestBody);
+        // probe: stub answers 2xx on /api/tags
+        Assert.assertTrue(client.probe(baseUrl + "/api/tags", 2000), "probe true on 2xx");
+        Assert.assertFalse(client.probe(baseUrl + "/api/nope", 2000), "probe false on 404");
+    }
+
+    @Test
+    public void testAuthHeaderFromEnvOnlyReadsEnv() {
+        Assert.assertNull(PostJsonClient.authHeaderFromEnv("JC_DEFINITELY_UNSET_ENV_VAR"),
+                "unset env var -> no header, and no key anywhere");
+        Assert.assertNull(PostJsonClient.authHeaderFromEnv(null));
+        Assert.assertNull(PostJsonClient.authHeaderFromEnv("  "));
     }
 
     @Test

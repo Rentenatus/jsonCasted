@@ -170,6 +170,33 @@ public class JsonField {
     }
 
     /**
+     * Copy constructor for the import cloner (dependent-models.md §11, Clone-at-Import): copies all state of
+     * {@code src}, only the field type is remapped (package-private).
+     *
+     * @param src the field to copy.
+     * @param newJType the remapped field type (clone or own type of the importing model).
+     */
+    JsonField(JsonField src, JsonType newJType) {
+        this.fName = src.fName;
+        this.jType = newJType;
+        this.asList = src.asList;
+        this.asArray = src.asArray;
+        this.getter = src.getter;
+        this.setter = src.setter;
+        this.kind = src.kind;
+        this.validationMethod = src.validationMethod;
+        this.sortKey = src.sortKey;
+        this.sameCollection = src.sameCollection;
+        this.equalsCollection = src.equalsCollection;
+        this.comparators.addAll(src.comparators);
+        for (JsonAnnotation annotation : src.annotationSupport.getAnnotations()) {
+            final JsonAnnotation copy = new JsonAnnotation(annotation.getName());
+            copy.setValue(annotation.getValue());
+            this.annotationSupport.addAnnotation(copy);
+        }
+    }
+
+    /**
      * Returns the field name.
      *
      * @return The field name.
@@ -388,7 +415,7 @@ public class JsonField {
     }
 
     /**
-     * Declares a named comparator for this collection field (sstnode-konzept.md, sortableList concept): the
+     * Declares a named comparator for this collection field (sstnode.md, sortableList concept): the
      * declaration is plain data (name + DSL spec) and flows into the field descriptor, so the editor can offer it
      * for sorting. The spec is NOT parsed here - that happens on use via {@link DslComparatorDef#toComparator()}.
      * The call order is the offer order in the editor.
@@ -403,7 +430,7 @@ public class JsonField {
     }
 
     /**
-     * Declares a comparator for this collection field (sstnode-konzept.md, sortableList concept).
+     * Declares a comparator for this collection field (sstnode.md, sortableList concept).
      *
      * @param def the comparator declaration.
      * @return this field, for a fluent declaration.

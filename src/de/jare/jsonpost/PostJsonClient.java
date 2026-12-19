@@ -30,6 +30,83 @@ import java.util.logging.Logger;
  */
 public class PostJsonClient {
 
+    // ------------------------------------------------------------------
+    // chat service methods — shared by the harness providers and the
+    // generator's LLM backend, so both post the same wire format
+    // ------------------------------------------------------------------
+
+    /**
+     * One-call stateless chat completion: builds a {@link de.jare.jsonpost.item.PostChatRequest}
+     * (system message when non-blank, then user message, {@code stream:false}), posts it via
+     * {@link #postChat} and returns the assistant's {@code message.content}.
+     *
+     * @param url        full chat URL, e.g. {@code http://localhost:11434/api/chat}
+     * @param model      model name
+     * @param system     system prompt, may be null/blank
+     * @param user       user prompt
+     * @param options    sampling options, may be null (posted as {@code options})
+     * @param format     ollama format pin (e.g. {@code "json"}), may be null — the generator
+     *                   wants free prose and passes null, the harness pins "json"
+     * @param headers    extra HTTP headers, may be null — see {@link #authHeaderFromEnv(String)}
+     * @param timeoutMs  read/connect timeout in ms
+     * @return the generated text (never null; empty when the response has no message)
+     */
+    public String chatText(String url, String model, String system, String user,
+            de.jare.jsonpost.item.PostChatOptions options, String format,
+            java.util.Map<String, String> headers, int timeoutMs) throws JsonBuildException, IOException {
+        final de.jare.jsonpost.item.PostChatRequest request =
+                new de.jare.jsonpost.item.PostChatRequest(model);
+        if (system != null && !system.isBlank()) {
+            request.addMessage("system", system);
+        }
+        request.addMessage("user", user == null ? "" : user);
+        request.setStream(false);
+        request.setFormat(format);
+        request.setOptions(options);
+        final de.jare.jsonpost.item.PostChatResponse response =
+                headers == null ? postChat(request, url, timeoutMs) : postChat(request, url, timeoutMs, headers);
+        return response.getMessage() == null || response.getMessage().getContent() == null
+                ? "" : response.getMessage().getContent();
+    }
+
+    /** Like {@link #chatText(String, String, String, String, de.jare.jsonpost.item.PostChatOptions, String, java.util.Map, int)} without extra headers. */
+    public String chatText(String url, String model, String system, String user,
+            de.jare.jsonpost.item.PostChatOptions options, String format, int timeoutMs)
+            throws JsonBuildException, IOException {
+        return chatText(url, model, system, user, options, format, null, timeoutMs);
+    }
+
+    /**
+     * Cheap health probe: GETs the url and reports whether it answered 2xx — e.g. ollama's
+     * {@code /api/tags} (pass {@code baseUrl + "/api/tags"}). Never throws.
+     */
+    public boolean probe(String url, int timeoutMs) {
+        try {
+            getRaw(url, timeoutMs);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Builds the {@code Authorization: Bearer} header from an environment variable — the API key
+     * itself never appears in any JSON document, only the variable's name is stored in config.
+     *
+     * @param envVarName name of the environment variable holding the key
+     * @return a singleton header map, or null when the variable is unset/blank
+     */
+    public static java.util.Map<String, String> authHeaderFromEnv(String envVarName) {
+        if (envVarName == null || envVarName.isBlank()) {
+            return null;
+        }
+        final String key = System.getenv(envVarName);
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        return java.util.Map.of("Authorization", "Bearer " + key);
+    }
+
     /**
      * Posts a JSON request to the specified URL and returns the deserialized response object.
      *

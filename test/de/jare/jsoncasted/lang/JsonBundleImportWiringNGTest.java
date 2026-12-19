@@ -21,7 +21,7 @@ import org.testng.annotations.Test;
 
 /**
  * Regression tests of the import wiring at bundle open (concept WoodJsonJack
- * CONCEPT_ProjectImports.md, PLAN_ProjectImports.md phase 1): {@link JsonBundle#open(File,
+ * project-imports.md, plan-project-imports.md phase 1): {@link JsonBundle#open(File,
  * BundleResolver, JsonDebugLevel)} reads the enclosing descriptor's imports, resolves them
  * through the {@link BundleResolver}, registers the imported bundle's item under its namespace
  * and wires both namespaces - so {@code bundleName::id} links resolve in the combined scope.

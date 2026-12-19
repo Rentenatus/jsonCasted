@@ -11,7 +11,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 /**
- * Regression tests of the import resolution (concept WoodJsonJack CONCEPT_ProjectView.md section
+ * Regression tests of the import resolution (concept WoodJsonJack project-view.md section
  * 6 - phase 7): the binding resolution order (path reactor, project-local convenience,
  * repository dependency with the materialize-once cache), the strict name check of a wired
  * path import, the guidance of unresolved imports and the conflict rule (two versions of one

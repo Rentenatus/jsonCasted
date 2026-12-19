@@ -8,7 +8,7 @@ import static org.testng.Assert.assertTrue;
 import org.testng.annotations.Test;
 
 /**
- * Tests for the pure 3-way analysis (U1 of doc/TREE_DIFF.md): overlap detection on (matchKey, property) pairs over
+ * Tests for the pure 3-way analysis (U1 of docs/concepts/tree-diff.md): overlap detection on (matchKey, property) pairs over
  * the TreeDiffer reports — apply, no-op or conflict, never a mutation.
  *
  * @author Janusch Rentenatus

@@ -19,7 +19,7 @@ import java.util.Set;
 
 /**
  * The import resolution of the descriptor input structure (concept WoodJsonJack
- * CONCEPT_ProjectView.md section 6 - the Maven analogy): the resolution order is binding -
+ * project-view.md section 6 - the Maven analogy): the resolution order is binding -
  * path imports resolve direct and project-relative (reactor, live reference); a bundle of the
  * wanted name found in one of the project's own live partitions is the project-local convenience
  * hit; an ISOLATED source serves the same convenience only as the LAST resort and as a FIND
@@ -146,7 +146,7 @@ public class BundleImportResolver {
     /**
      * Resolves ONE import entry of a bundle against the given project root - the public single
      * rail behind {@link #resolveImports(File, File)} and behind the {@link BundleResolver}
-     * adapter of {@link #forProject(File)} (concept CONCEPT_ProjectImports.md section 3/5).
+     * adapter of {@link #forProject(File)} (concept project-imports.md section 3/5).
      *
      * @param projectRoot the folder that contains .wood/project.json, not null.
      * @param entry the import entry, not null.
@@ -530,7 +530,7 @@ public class BundleImportResolver {
     }
 
     //
-    // the BundleResolver adapter (concept CONCEPT_ProjectImports.md section 3): the bundle sees
+    // the BundleResolver adapter (concept project-imports.md section 3): the bundle sees
     // only the interface, never this class or the project document
     //
 

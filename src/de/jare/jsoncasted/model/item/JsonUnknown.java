@@ -193,6 +193,7 @@ public class JsonUnknown implements JsonInter {
 
     @Override
     public JsonTypeDescriptor describeHeadInterface(JsonModelDescriptor context) {
+        // JsonUnknown is always PROTECTED, so visibility stays null (the default) and is not written
         return new JsonTypeDescriptor(cName).withNodeType(JsonNodeType.OBJECT);
     }
 

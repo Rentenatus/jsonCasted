@@ -13,7 +13,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 /**
- * Regression tests of the bundle-scoped IDs (concept WoodJsonJack CONCEPT_ProjectView.md section 7,
+ * Regression tests of the bundle-scoped IDs (concept WoodJsonJack project-view.md section 7,
  * strategy B - phase 5 engine prerequisite): the same synonym may be owned by different files as long
  * as they belong to different bundles; within one namespace the identity matrix holds unchanged; the
  * supervised merge refuses colliding Wood ID keys at the join of two namespaces - never a silent

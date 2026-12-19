@@ -12,7 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Parser for the declarative comparator DSL (sstnode-konzept.md) - a project registers its own comparators as
+ * Parser for the declarative comparator DSL (sstnode.md) - a project registers its own comparators as
  * plain spec strings, jc interprets them, no classes or jars are loaded:
  *
  * <pre>

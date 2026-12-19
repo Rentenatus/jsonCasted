@@ -15,7 +15,7 @@ import de.jare.jsoncasted.sst.dsl.DslComparatorDef;
 import de.jare.jsoncasted.sst.dsl.DslComparatorList;
 
 /**
- * Definition of the comparator registry file format (sstnode-konzept.md): a {@link DslComparatorList} root holding
+ * Definition of the comparator registry file format (sstnode.md): a {@link DslComparatorList} root holding
  * {@link DslComparatorDef} entries. Lets a project keep reusable comparator declarations in one JSON file that is
  * parsed like any other modeled file - pure data, no class loading.
  *

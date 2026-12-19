@@ -25,7 +25,7 @@ import static org.testng.Assert.*;
 import org.testng.annotations.Test;
 
 /**
- * Tests of the sortableList field declaration transport (sstnode-konzept.md): {@code JsonField.addComparator(...)}
+ * Tests of the sortableList field declaration transport (sstnode.md): {@code JsonField.addComparator(...)}
  * attaches plain data declarations (name + unparsed spec + params) to the field, they flow into the
  * {@link JsonFieldDescriptor} on {@code describe()}, and the {@code comparators} list roundtrips through a
  * description file (generate + parse via {@link JsonModelDescriptorDefinition}).

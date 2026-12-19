@@ -19,6 +19,7 @@ import de.jare.jsoncasted.model.JsonCollectionType;
 import de.jare.jsoncasted.model.JsonEnumTemplate;
 import de.jare.jsoncasted.model.JsonModellClassBuilder;
 import de.jare.jsoncasted.model.JsonType;
+import de.jare.jsoncasted.model.JsonTypeOrigin;
 import de.jare.jsoncasted.model.JsonTypeVisibility;
 import de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
@@ -62,6 +63,7 @@ public class JsonClass implements JsonType {
     private boolean skippingEmpty;
     private final JsonNodeType nodeType;
     private JsonTypeVisibility visibility;
+    private JsonTypeOrigin origin; // null = OWN (default); EXTERNAL/DEEP_EXTERNAL = clone of an imported model's type (dependent-models.md §11)
     private JsonClass parent;
     private JsonEnumTemplate[] valuesArray;
     private boolean reflective;
@@ -94,7 +96,7 @@ public class JsonClass implements JsonType {
         this.skippingEmpty = false;
         this.parent = null;
         this.reflective = false;
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     /**
@@ -126,7 +128,7 @@ public class JsonClass implements JsonType {
         this.keys = new ArrayList<>();
         this.parent = null;
         this.reflective = false;
-        this.visibility = JsonTypeVisibility.PUBLIC; // Default visibility
+        this.visibility = JsonTypeVisibility.PROTECTED; // Default visibility (dependent-models.md §3: nur explizit asPublic() ist exportierbar/referenzierbar)
     }
 
     @Override
@@ -235,6 +237,41 @@ public class JsonClass implements JsonType {
         return this;
     }
 
+    @Override
+    public JsonTypeOrigin getOrigin() {
+        return origin;
+    }
+
+    /**
+     * Sets the origin of this type (dependent-models.md §11): {@code null} = OWN, EXTERNAL/DEEP_EXTERNAL mark an
+     * imported clone.
+     *
+     * @param origin the origin, {@code null} for OWN.
+     */
+    public void setOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
+    }
+
+    /**
+     * Sets the origin and returns this class for chaining.
+     *
+     * @param origin the origin, {@code null} for OWN.
+     * @return this JsonClass.
+     */
+    public JsonClass withOrigin(JsonTypeOrigin origin) {
+        this.origin = origin;
+        return this;
+    }
+
+    /**
+     * Sets the visibility directly (used by the import cloner; prefer {@link #asPublic()}/{@link #asProtected()}).
+     *
+     * @param visibility the visibility, {@code null} restores the PROTECTED default.
+     */
+    public void setVisibility(JsonTypeVisibility visibility) {
+        this.visibility = visibility == null ? JsonTypeVisibility.PROTECTED : visibility;
+    }
+
     /**
      * Returns this JsonClass as the direct class representation.
      *
@@ -307,6 +344,10 @@ public class JsonClass implements JsonType {
      * @throws JsonBuildException If object construction fails.
      */
     public Object construct(JsonItem jsonItem, BuilderService builderService) throws JsonBuildException {
+        if (JsonTypeOrigin.isExternal(origin)) {
+            throw new JsonBuildException("External type '" + cName
+                    + "' is an import (Clone-at-Import, dependent-models.md §11) and must be linked, not built");
+        }
         return builder == null ? null : builder.construct(this, jsonItem, builderService);
     }
 
@@ -425,6 +466,11 @@ public class JsonClass implements JsonType {
      */
     public void add(JsonField jField) {
         String key = jField.getfName();
+        if (de.jare.jsoncasted.lang.JsonTerms.isReservedFieldName(key)) {
+            throw new IllegalArgumentException(
+                    "Reserved wood meta term cannot be a model field: '" + key
+                            + "' (system member: identity, link, providers, model, class, script, definitions)");
+        }
         if (fields.containsKey(key)) {
             keys.remove(key);
         }
@@ -688,6 +734,61 @@ public class JsonClass implements JsonType {
     }
 
     /**
+     * Returns all fields in declaration key order (package-private, for the import cloner).
+     *
+     * @return the fields in key order.
+     */
+    List<JsonField> fieldsInKeyOrder() {
+        final ArrayList<JsonField> ret = new ArrayList<>(keys.size());
+        for (String key : keys) {
+            final JsonField jf = fields.get(key);
+            if (jf != null) {
+                ret.add(jf);
+            }
+        }
+        return ret;
+    }
+
+    /**
+     * Puts a (cloned) field into this class, preserving declaration order (package-private, for the import cloner).
+     *
+     * @param jField the field to add.
+     */
+    void putFieldCopy(JsonField jField) {
+        if (!fields.containsKey(jField.getfName())) {
+            keys.add(jField.getfName());
+        }
+        fields.put(jField.getfName(), jField);
+    }
+
+    /**
+     * Returns the builder reference (package-private, for the import cloner: the clone keeps the builder for
+     * permittedValues, but {@link #construct} refuses external types).
+     *
+     * @return the builder.
+     */
+    JsonModellClassBuilder builderRef() {
+        return builder;
+    }
+
+    /**
+     * The builder's Java class when the builder is reflective (JsonReflectBuilder), null otherwise
+     * (map builders, manual builders without a class). Never throws.
+     *
+     * @return the singular class or null
+     */
+    public Class<?> builderSingularClass() {
+        if (!(builder instanceof de.jare.jsoncasted.model.builder.JsonReflectBuilder)) {
+            return null;
+        }
+        try {
+            return createOrGetSing();
+        } catch (JsonBuildException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
      * Returns an iterator over field names in order.
      *
      * @return an iterator over field names.
@@ -822,6 +923,8 @@ public class JsonClass implements JsonType {
                 .withSkippingNulls(isSkippingNulls())
                 .withPrimitive(isBoxOrPrimitive())
                 .withReflective(isReflective())
+                .withVisibility(getVisibility() == JsonTypeVisibility.PUBLIC ? JsonTypeVisibility.PUBLIC : null)
+                .withOrigin(getOrigin())
                 .withAnnotations(getAnnotations());
     }
 
@@ -847,7 +950,9 @@ public class JsonClass implements JsonType {
             JsonType jType = jf.getjType();
             String targetTypeName = jType.getcName();
 
-            // Ensure dependency if this field references a JsonClass
+            // Ensure dependency if this field references a JsonClass. Imported types are already in the
+            // descriptor as clones (Clone-at-Import, dependent-models.md §11), so isDescribed() is true for them
+            // and they are described like any own entry.
             JsonClass depClass = jType.getDirectClass();
             if (depClass != null && !context.isDescribed(depClass.getcName())) {
                 JsonTypeDescriptor depHead = depClass.describeHead(context);
@@ -882,6 +987,10 @@ public class JsonClass implements JsonType {
                 target.addField(fd);
             }
         }
+    }
+
+    public void setParent(JsonClass parent) {
+        this.parent = parent;
     }
 
 }

@@ -1,0 +1,10 @@
+# Documentation Overview — jsonCasted (jc)
+
+All project documentation lives under `docs/` (the README stays in the root):
+
+- `docs/concepts/` — concepts and specifications (wood-id-notation, sstnode, annotations, definitions, repositories, dependent-models, package-tree, json-bundle, tree-diff, wood-structure; artifact generation model-first/code-first see wjj `docs/concepts/artifact-generation.md`)
+- `docs/working/` — plans, analyses, working notes (e.g. plan-json-bundle.md)
+- `docs/handbooks/` — handbook (handbook.md)
+- `docs/` root — project overview (json-casted.md), CHANGELOG.md
+
+Concepts no longer live in `src/` — see `docs/concepts/`.

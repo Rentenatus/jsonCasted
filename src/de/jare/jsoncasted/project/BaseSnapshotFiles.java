@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Sidecar storage for the merge base of editor trees (CONCEPT_ModelEditor.md §1.1 / P0 "drop the
+ * Sidecar storage for the merge base of editor trees (model-editor.md §1.1 / P0 "drop the
  * second DOM"): instead of retaining the parsed {@code JsonResource} DOM of the origin file in every
  * open {@code EditTree}, only a plain file copy is kept on disk and re-parsed lazily, exactly when a
  * 3-way merge/diff against the external state actually runs (rare - most edits save without conflict).

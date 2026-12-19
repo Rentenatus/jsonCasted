@@ -12,6 +12,7 @@ import de.jare.jsoncasted.lang.JsonNodeType;
 import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.model.builder.*;
 import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
+import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.model.item.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -49,8 +51,8 @@ public class JsonModel {
     final HashMap<String, JsonInter> interfaces;
     final HashMap<String, JsonClass> enums;
     final JsonDefinitions definitionsRoot;
-    private final Set<String> exports;
     private final HashMap<String, JsonRepoModel> repoModels;
+
     private final String mName;
     private JsonModelDescriptor descriptor;
     private boolean withSelfDescription;
@@ -67,7 +69,6 @@ public class JsonModel {
         this.classes = new HashMap<>();
         this.interfaces = new HashMap<>();
         this.enums = new HashMap<>();
-        this.exports = new HashSet<>();
         this.repoModels = new HashMap<>();
         this.withSelfDescription = false;
         this.definitionsRoot = new JsonDefinitions(mName + JsonTerms.DEFINITIONS_SUFFIX);
@@ -316,7 +317,52 @@ public class JsonModel {
      * @return The corresponding JsonClass, or null if not found.
      */
     public JsonClass getJsonClass(String key) {
-        return classes.get(key.trim());
+        final JsonClass jc = classes.get(key.trim());
+        return jc == null || JsonTypeOrigin.isExternal(jc.getOrigin()) ? null : jc;
+    }
+
+    /**
+     * Package of the builder's Java class for a registered type name (classes and enums), resolved
+     * the same way the builder resolves it at runtime. Used by {@code describe()} to place types that
+     * were registered under a simple name into the correct package of the repo tree.
+     *
+     * @param cName the registered type name (may be a simple name)
+     * @return the package name, "" for the default package, or null when unknown
+     */
+    public String builderPackageOf(String cName) {
+        JsonClass jc = classes.get(cName);
+        if (jc == null) {
+            jc = enums.get(cName);
+        }
+        // only reflective builders carry a real Java class (map builders have none)
+        final Class<?> sing = jc == null ? null : jc.builderSingularClass();
+        if (sing == null) {
+            return null;
+        }
+        final Package p = sing.getPackage();
+        return p == null ? "" : p.getName();
+    }
+
+    /**
+     * Retrieves a JSON class by its corresponding Java class.
+     *
+     * @param clazz The Java class.
+     * @return The matching JsonClass, or null if not found.
+     */
+    public JsonClass getJsonClass(Class<?> clazz) {
+        final JsonClass jc = classes.get(clazz.getTypeName());
+        return jc == null || JsonTypeOrigin.isExternal(jc.getOrigin()) ? null : jc;
+    }
+
+    /**
+     * Retrieves a JSON interface by its name.
+     *
+     * @param key The name of the JSON interface.
+     * @return The corresponding JsonInter, or null if not found.
+     */
+    public JsonInter getJsonInter(String key) {
+        final JsonInter ji = interfaces.get(key.trim());
+        return ji == null || JsonTypeOrigin.isExternal(ji.getOrigin()) ? null : ji;
     }
 
     /**
@@ -328,31 +374,11 @@ public class JsonModel {
      */
     public JsonClass getEndsWith(String cNameEnding) {
         for (JsonClass jc : classes.values()) {
-            if (jc.getcName().endsWith(cNameEnding)) {
+            if (jc.getcName().endsWith(cNameEnding) && !JsonTypeOrigin.isExternal(jc.getOrigin())) {
                 return jc;
             }
         }
         return null;
-    }
-
-    /**
-     * Retrieves a JSON class by its corresponding Java class.
-     *
-     * @param clazz The Java class.
-     * @return The matching JsonClass, or null if not found.
-     */
-    public JsonClass getJsonClass(Class<?> clazz) {
-        return classes.get(clazz.getTypeName());
-    }
-
-    /**
-     * Retrieves a JSON interface by its name.
-     *
-     * @param key The name of the JSON interface.
-     * @return The corresponding JsonInter, or null if not found.
-     */
-    public JsonInter getJsonInter(String key) {
-        return interfaces.get(key.trim());
     }
 
     /**
@@ -457,7 +483,7 @@ public class JsonModel {
     /**
      * Creates a basic class and declares the doc wildcard annotation (doc:*) on it as a default: every type of the
      * basic model - and via the adoption every registered type - documents its fields with an {@code @doc}
-     * annotation without a per-field declaration (see annotationen-konzept.md, decision 11).
+     * annotation without a per-field declaration (see annotations.md, decision 11).
      *
      * @param cName the canonical name of the class
      * @param nodeType the JSON node type of the class
@@ -469,67 +495,19 @@ public class JsonModel {
         addClass(jClass);
     }
 
-    public List<String> getExports() {
-        return new ArrayList<>(exports);
+    /**
+     * Imports the PUBLIC types of another model as model-level deep clones (Clone-at-Import, dependent-models.md
+     * §11 Variante B): the dependency is recorded in the {@code imports} list and the other model's own PUBLIC
+     * types plus their transitive closure are deep-cloned into this model's {@code classes} with origin
+     * EXTERNAL/DEEP_EXTERNAL. No descriptor is generated here - describe()/generateDescription picks the clones up. getJsonClass/getJsonInter stay own-only; getDeepClass/getDeepInter also serve clones.
+     *
+     * @param other the model whose PUBLIC types are imported
+     * @return this model.
+     */
+    public JsonModel importPublics(JsonModel other) {
+        return importPublics(other, ImportMode.SURFACE_ONLY);
     }
 
-    public Set<String> getExportSet() {
-        return Collections.unmodifiableSet(exports);
-    }
-
-    public JsonModel addExport(String export) {
-        JsonClass jc = getJsonClass(export); // Ensure the class exists in the model before exporting
-        if (jc == null) {
-            JsonInter ji = getJsonInter(export);
-            if (ji == null) {
-                throw new IllegalArgumentException("Cannot export unknown type: " + export);
-            } else {
-                ji.asPublic();
-            }
-        } else {
-            jc.asPublic();
-        }
-        exports.add(export);
-        return this;
-    }
-
-    public JsonModel addAllPublic() {
-        return addAllPublicClasses().addAllPublicInterfaces();
-    }
-
-    public JsonModel addAllPublicClasses() {
-        for (JsonClass jc : classes.values()) {
-            if (JsonTypeVisibility.isPublic(jc.getVisibility())) {
-                exports.add(jc.getcName());
-            }
-        }
-        return this;
-    }
-
-    public JsonModel addAllPublicInterfaces() {
-        for (JsonInter ji : interfaces.values()) {
-            if (JsonTypeVisibility.isPublic(ji.getVisibility())) {
-                exports.add(ji.getcName());
-            }
-
-        }
-        return this;
-    }
-
-    public JsonModel addExportFrom(JsonModel otherModel) {
-        Set<String> export = otherModel.getExportSet();
-        for (JsonClass jc : otherModel.getClassesList()) {
-            if (JsonTypeVisibility.isPublic(jc.getVisibility()) && export.contains(jc.getcName())) {
-                exports.add(jc.getcName());
-            }
-        }
-        for (JsonInter ji : otherModel.getInterfacesList()) {
-            if (JsonTypeVisibility.isPublic(ji.getVisibility()) && export.contains(ji.getcName())) {
-                exports.add(ji.getcName());
-            }
-        }
-        return this;
-    }
 
     // Methods for dynamically creating JSON class definitions
     /**
@@ -1021,12 +999,20 @@ public class JsonModel {
      * Creates a complete descriptor of this model for introspection purposes. The descriptor includes all types, their
      * fields, dependencies, and relationships. This is useful for editor tools and debugging.
      *
+     * <p>
+     * This is the code-first direction of the model pivot: Java classes → JsonModel (via
+     * {@code newJsonReflect}) → describe() → model.json (derived artifact). The inverse, model-first direction
+     * (model.json edited in the wjj model editor → generated POJOs in src-gen), is the optional artifact-generation
+     * pre-layer described in wjj docs/concepts/artifact-generation.md.
+     * </p>
+     *
      * @return A JsonModelDescriptor containing the complete model structure.
      */
     public JsonModelDescriptor describe() {
         JsonModelDescriptor context = new JsonModelDescriptor(mName);
         context.withSelfDescription(this.withSelfDescription);
         context.setRootNodeCast(this.rootNodeCast);
+        if (imports != null) { context.setImports(new ArrayList<>(imports)); } // provenance of model imports (dependent-models.md §4)
         List<JsonClass> orderedClasses = getClassesList();
         List<JsonInter> orderedInterfaces = getOrderedInterfacesList();
 
@@ -1050,6 +1036,13 @@ public class JsonModel {
         for (JsonClass jsonClass : orderedClasses) {
             jsonClass.describeDependencies(context);
         }
+
+        // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
+        // structure by package segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the
+        // flat describedTypes map. The in-memory map stays complete - the tree is the persisted view.
+        // Types registered under a simple name are placed by the builder-resolved package of their
+        // real Java class (the type name itself stays the simple name).
+        context.setRootRepo(JsonModelDescriptor.buildRepoTree(context, this::builderPackageOf));
 
         repoModels.forEach((synonym, repoModel) -> {
             JsonModelDescriptor repoDescriptor = repoModel.getOrCreateDescriptor();
@@ -1075,6 +1068,60 @@ public class JsonModel {
             return descriptor;
         }
         return describe();
+    }
+    private List<String> imports;
+
+    public JsonClass getDeepClass(String key) {
+        return classes.get(key.trim());
+    }
+
+    public JsonClass getDeepClass(Class<?> clazz) {
+        return classes.get(clazz.getTypeName());
+    }
+
+    public JsonInter getDeepInter(String key) {
+        return interfaces.get(key.trim());
+    }
+
+    public List<String> getImports() {
+        return imports;
+    }
+
+    public JsonModel addImport(String modelRef) {
+        if (imports == null) {
+            imports = new ArrayList<>();
+        }
+        if (!imports.contains(modelRef)) {
+            imports.add(modelRef);
+        }
+        return this;
+    }
+
+    JsonModelDescriptor peekDescriptor() {
+        return descriptor;
+    }
+
+    public JsonModel importPublics(JsonModel other, ImportMode mode) {
+        Objects.requireNonNull(other, "other");
+        Objects.requireNonNull(mode, "mode");
+        if (other == this) {
+            throw new IllegalArgumentException("A model cannot import its own publics");
+        }
+        addImport(other.getmName());
+        de.jare.jsoncasted.model.item.JsonModelCloner.importPublicTypes(other, this, mode);
+        return this;
+    }
+
+    public void removeClass(String cName) {
+        classes.remove(cName);
+    }
+
+    public void removeInter(String key) {
+        interfaces.remove(key);
+    }
+
+    public int cleanUpExternals() {
+        return de.jare.jsoncasted.model.item.JsonModelCloner.cleanUpExternals(this); // nach FULL-Import, vor describe(): DEEP_EXTERNAL-Hülle + Felder darauf entfernen
     }
 
 }

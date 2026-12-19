@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bundle Import Resolver** (project view phase 7): the binding channel order (reactor path, project-local convenience, repository dependency), strict name check on path imports, the per-project materialize-once cache (`.wood/cache/<name>/<version>/`), the version conflict rule (two versions of one imported bundle refused) and no transitive resolution by design. (Commit: 9f638f4, 2026-11)
 - **RerollID Engine** (project view phase 8): `BundleReroller` - scans a tree into its identity inventory and plans the identity refresh (fresh `r`-prefixed ids, suffix-chained synonyms, consistent internal reference rewrites, disjoint from `disjunct_to_bundles`, dangling references refuse the plan); synonym reroll is a switch, ids always reroll. (Commits: 2bdee45, 33ce201, 2026-11)
 - **Isolated Sources** (project view phase 9): the `isolated` partition type - a view-only old world, readonly by definition; a project-local import finds an isolated bundle only as the last resort and materializes a frozen copy into the import cache (own `ISOLATED` channel), the version conflict scan sees the live project only. (Commits: 24a17da, cf66ac3, 2026-11)
-- **Technical Documentation**: Comprehensive `JSON_CASTED.md` documentation file with detailed architecture, API reference, usage guides, and advanced features. (Commit: 7709ccf, 2026-05-02)
+- **Technical Documentation**: Comprehensive `json-casted.md` documentation file with detailed architecture, API reference, usage guides, and advanced features. (Commit: 7709ccf, 2026-05-02)
 - **Repository Descriptors in JsonModelDescriptor**: Added `repoDescriptors` map to `JsonModelDescriptor` for storing repository descriptors by synonym, enabling descriptor-level lookup without requiring JsonModel instances. Includes methods: `addRepoDescriptor()`, `getRepoDescriptor()`, `requireRepoDescriptor()`, `containsRepoDescriptor()`, `getRepoDescriptorMap()`. (Commit: 0a3c74d, 2026-05-02)
 
 ### Changed
@@ -209,7 +209,7 @@ As this is pre-1.0, minor version bumps may include breaking changes.
 ## Links
 
 - [README.md](../README.md) - Project overview and examples
-- [JSON_CASTED.md](JSON_CASTED.md) - Comprehensive technical documentation
+- [json-casted.md](json-casted.md) - Comprehensive technical documentation
 - [License](LICENSE) - Eclipse Public License 2.0
 
 ---

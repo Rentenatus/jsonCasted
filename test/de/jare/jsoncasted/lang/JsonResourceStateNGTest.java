@@ -22,7 +22,7 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * State model of doc/JSON_BUNDLE.md step 1 on the resource itself: fingerprint capture, consumption flag and
+ * State model of docs/concepts/json-bundle.md step 1 on the resource itself: fingerprint capture, consumption flag and
  * the FRESH/STALE detection - all computable for a standalone resource without any bundle around it.
  *
  * @author Janusch Rentenatus
