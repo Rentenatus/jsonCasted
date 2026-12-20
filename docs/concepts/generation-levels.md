@@ -60,8 +60,8 @@ no `genKind` leaf attribute and no file-level `level` — what a leaf is, is rea
 sits in. Classification on write (`describe()`): OWN + strategy marker → strategiesRepo; OWN +
 non-empty `permittedValues` → enumsRepo; OWN + `implementors` (interface) → interfacesRepo; else →
 classesRepo. Basic/primitive, root Object and EXTERNAL/DEEP_EXTERNAL entries stay in the flat
-`describedTypes` map as today and are never generated. Legacy files with a single `rootRepo` are
-split on load (permittedValues → enumsRepo, implementors → interfacesRepo, else classesRepo).
+`describedTypes` map as today and are never generated. (The old C4 single-`rootRepo` shape no
+longer exists — develop-phase cleanup removed it without migration.)
 
 ### 2.1 Mini example — what is read where (repo vs. file)
 

@@ -59,7 +59,7 @@ import java.util.regex.Pattern;
  * node, TYPE per own modeled type — filtered by the scope selector), per element all matching
  * rules, per (element, rule) one document ({@code openDocument}); inside, the template tree runs
  * with Emit (line list, {@code ${path}} interpolation), ForEach (inner loops, loop variable
- * bound), If and Ref. Packages come from the {@code rootRepo} tree (package-tree.md C4), never
+ * bound), If and Ref. Packages come from the four repo trees (package-tree.md C5), never
  * parsed from the typeName string. Imports are a side channel: every resolved value that is the
  * FQN of another own type in a different package lands in the document's import block.</p>
  *
@@ -104,7 +104,7 @@ public class GeneratorEngine {
     /**
      * Runs the generator set over the descriptor and returns the artifacts in deterministic order.
      *
-     * @param descriptor the model descriptor (in-memory; rootRepo tree used for packages)
+     * @param descriptor the model descriptor (in-memory; the four repo trees are used for packages)
      * @param set the generator set document
      * @return the artifacts, never null
      */
@@ -218,7 +218,7 @@ public class GeneratorEngine {
     /**
      * Types of the scope loop: when a repo frame is active (scope path {@code [REPO, TYPE]}), only
      * the types hosted directly in that repo; otherwise all own modeled types (primitives and
-     * externals are always excluded — they are not in the rootRepo tree and fail the origin check).
+     * externals are always excluded — they are not in any repo tree and fail the origin check).
      */
     private List<JsonTypeDescriptor> typesOf(JsonModelDescriptor descriptor, JsonRepo repo, ScopeSelector selector) {
         if (repo != null && repo.getContents() != null) {
@@ -260,7 +260,7 @@ public class GeneratorEngine {
         }
     }
 
-    /** Own modeled types: hosted in the rootRepo tree (C4); a legacy flat map falls back to origin/primitive filters. */
+    /** Own modeled types: hosted in the four repo trees (C5); a legacy flat map falls back to origin/primitive filters. */
     private List<JsonTypeDescriptor> ownTypes(JsonModelDescriptor descriptor, ScopeSelector selector) {
         final List<JsonTypeDescriptor> result = new ArrayList<>();
         final Set<String> inTree = new LinkedHashSet<>();

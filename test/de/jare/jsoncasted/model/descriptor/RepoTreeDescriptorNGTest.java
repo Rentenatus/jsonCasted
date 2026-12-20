@@ -81,7 +81,6 @@ public class RepoTreeDescriptorNGTest {
         assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "permittedValues → enumsRepo");
         assertTrue(treeContains(d.getInterfacesRepo(), "de.jare.x.I"), "implementors → interfacesRepo");
         assertTrue(treeContains(d.getStrategiesRepo(), "de.jare.x.S"), "strategy marker → strategiesRepo");
-        assertNull(d.getRootRepo(), "C5 writes no legacy rootRepo");
 
         // model-first enums are primitive-flagged (nodeType STRING) but modeled types:
         // they must land in enumsRepo, not stay in the flat map (regression: sandbox musterrk)
@@ -95,64 +94,6 @@ public class RepoTreeDescriptorNGTest {
         final JsonTypeDescriptor basic = new JsonTypeDescriptor("String");
         basic.withPrimitive(true);
         assertTrue(JsonModelDescriptor.staysInFlatMap(basic, "String"), "basic primitive stays in flat map");
-    }
-
-    /**
-     * C5 legacy migration: a file with the old single rootRepo is split on normalizeRepoTree —
-     * permittedValues → enumsRepo, implementors → interfacesRepo, else classesRepo; rootRepo cleared.
-     */
-    @Test
-    public void legacyRootRepoSplitsIntoFourReposOnNormalize() {
-        final JsonModelDescriptor d = new JsonModelDescriptor("legacySplit");
-        final JsonTypeDescriptor cls = new JsonTypeDescriptor("de.jare.x.A");
-        final JsonTypeDescriptor en = new JsonTypeDescriptor("de.jare.x.E");
-        en.getPermittedValues().put("BASIS", "BASIS");
-        d.addType(cls);
-        d.addType(en);
-        final JsonRepo legacy = new JsonRepo("");
-        final JsonRepo x = childRepoForTest(legacy, "de");
-        childRepoForTest(x, "jare");
-        childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x").getContents().add(cls);
-        childRepoForTest(childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x"), "x").getContents().add(en);
-        d.setRootRepo(legacy);
-
-        d.normalizeRepoTree();
-
-        assertNull(d.getRootRepo(), "legacy rootRepo cleared after migration");
-        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"), "class leaf → classesRepo");
-        assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "enum leaf → enumsRepo");
-        assertNotNull(d.getType("de.jare.x.A"), "map stays complete");
-        assertNotNull(d.getType("de.jare.x.E"), "map stays complete");
-    }
-
-    /**
-     * C5 regression (review F1): a MIXED file — legacy {@code rootRepo} present AND one of the four
-     * repos already set — must not lose the legacy leaves: migration merges them into the four
-     * repos, {@code rootRepo} is cleared and never persisted again.
-     */
-    @Test
-    public void mixedLegacyFileMergesIntoFourReposWithoutLoss() throws Exception {
-        final JsonModelDescriptor d = new JsonModelDescriptor("mixed");
-        final JsonTypeDescriptor legacyLeaf = new JsonTypeDescriptor("de.jare.x.Legacy");
-        final JsonTypeDescriptor mapOnly = new JsonTypeDescriptor("de.jare.x.MapOnly");
-        d.addType(mapOnly);
-        final JsonRepo legacy = new JsonRepo("");
-        childRepoForTest(legacy, "de");
-        childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x").getContents().add(legacyLeaf);
-        d.setRootRepo(legacy);
-        d.setClassesRepo(new JsonRepo("")); // mixed: one of the four already present
-
-        d.normalizeRepoTree();
-
-        assertNull(d.getRootRepo(), "rootRepo cleared even for mixed files");
-        assertNotNull(d.getType("de.jare.x.Legacy"), "legacy leaf flattened into the map");
-        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.Legacy"), "legacy leaf merged into classesRepo");
-        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.MapOnly"), "map-only type synced into classesRepo");
-
-        final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
-        final String json = JsonObjectWriter.writeToString(d.persistedView(), def, def.getRootClass());
-        assertFalse(json.contains("\"rootRepo\""), "rootRepo is never persisted anymore");
-        assertTrue(json.contains("de.jare.x.Legacy"), "legacy leaf persisted inside classesRepo");
     }
 
     /**
@@ -170,7 +111,7 @@ public class RepoTreeDescriptorNGTest {
         assertFalse(json.contains("\"enumsRepo\""), "empty enumsRepo not persisted");
         assertFalse(json.contains("\"interfacesRepo\""), "empty interfacesRepo not persisted");
         assertFalse(json.contains("\"strategiesRepo\""), "empty strategiesRepo not persisted");
-        assertFalse(json.contains("\"rootRepo\""), "legacy rootRepo not persisted");
+        assertFalse(json.contains("\"rootRepo\""), "no rootRepo key persisted");
     }
 
     private static boolean treeContains(JsonRepo repo, String typeName) {
@@ -222,7 +163,7 @@ public class RepoTreeDescriptorNGTest {
     }
 
     @Test
-    public void commonPackagePrefixCollapsesIntoRootRepoName() {
+    public void commonPackagePrefixCollapsesIntoRootRepoName() // C5: collapse is per level repo {
         final JsonModel m = new JsonModel("prefixTest");
         m.addBasicModel();
         m.newJsonReflectIndividually(PrefixA.class, "de.jare.jsoncasted.demo.A");
@@ -258,7 +199,8 @@ public class RepoTreeDescriptorNGTest {
         final JsonModelDescriptor desc = new JsonModelDescriptor("noCollapseTest");
         desc.addType(new JsonTypeDescriptor("DefaultPkg"));
         desc.addType(new JsonTypeDescriptor("de.jare.jsoncasted.demo.A"));
-        final JsonRepo root = JsonModelDescriptor.buildRepoTree(desc);
+        JsonModelDescriptor.buildRepoTrees(desc, null);
+        final JsonRepo root = desc.getClassesRepo();
         assertEquals(root.getRepoName(), "", "root stays unnamed when a type lives in the default package");
         assertTrue(treeContains(root, "DefaultPkg"));
         assertNotNull(child(root, "de"), "full chain stays below the unnamed root");
@@ -406,7 +348,7 @@ public class RepoTreeDescriptorNGTest {
         final JsonModelDescriptor desc = modelWithImport().describe();
         desc.setClassesRepo(null); desc.setInterfacesRepo(null); desc.setEnumsRepo(null); desc.setStrategiesRepo(null); // simulate a legacy file: complete flat map, no tree
         final String legacyJson = JsonObjectWriter.writeToString(desc, def, def.getRootClass());
-        assertFalse(legacyJson.contains("\"rootRepo\""), "legacy file has no rootRepo");
+        assertFalse(legacyJson.contains("\"rootRepo\""), "legacy flat file has no repo keys");
 
         final JsonResource raw = JsonParserService.parse(legacyJson, JsonDebugLevel.SIMPLE);
         final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);

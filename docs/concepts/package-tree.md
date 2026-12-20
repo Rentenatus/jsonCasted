@@ -49,7 +49,7 @@ map), C2 (map stays, tree is a computed view), C3 (map + tree as dual data), **C
 persisted descriptor carries a single root repo tree; the flat map remains in-memory as a complete
 cache and keeps the non-modeled types persisted.
 
-### 3.1 Persisted structure (C4 — superseded by C5 §3.6: four repos; rootRepo is load-only legacy)
+### 3.1 Persisted structure (C4 — superseded by C5 §3.6: four repos, no rootRepo)
 
 ```json
 {
@@ -175,11 +175,10 @@ mixing risk of the single-tree C4 shape.
   (interface) → `interfacesRepo`; else → `classesRepo`. Package grouping + common-prefix collapse
   run **per repo** (each repo root may be `""`).
 - **Read**: each repo flattens into its map; the in-memory `describedTypes` stays the complete
-  cache (all four maps + non-modeled entries). **Legacy migration**: a file with the old single
-  `rootRepo` is split on load — leaf with `permittedValues` → `enumsRepo`, leaf with
-  `implementors` → `interfacesRepo`, else → `classesRepo`; `strategiesRepo` stays empty
-  (strategies did not exist under C4). The old `rootRepo` field stays in the meta-model as a
-  deprecated read-only legacy field; new writes never emit it.
+  cache (all four maps + non-modeled entries). There is **no legacy `rootRepo`** — the C4
+  single-root shape was removed in the develop phase without migration (one-time conversion of
+  the sandbox assets); files without repo keys are treated as flat-map legacy and get the four
+  repos built in-memory on load.
 - **`generators`** on the descriptor is a map `classes|interfaces|enums|strategies → genSetKey`.
 - **Package dedup**: the same package path may occur in several repos (class + enum in one
   package). `scope = PACKAGE` emits `package-info.java` **once per package** (dedup over the union
@@ -206,7 +205,7 @@ re-flattened after each command. This is the main refactoring effort — jc core
       in `JsonModelDescriptorDefinition`, `contents`/`subRepos` definitional lists);
       `JsonModel.describe()` presses OWN non-primitive types into the nested tree by package prefix
       (basic/primitive/root-Object/EXTERNAL clones stay in the flat map; in-memory map stays complete);
-      `JsonModelDescriptor.flattenRootRepoTypes()` is the read helper; roundtrip covered by
+      `JsonModelDescriptor.flattenRepoTrees()` is the read helper; roundtrip covered by
       `RepoTreeDescriptorNGTest` (jc suite 288/288). Field name chosen: `rootRepo`.
 - [x] Field name: **`rootRepo`** (avoids the `repoDescriptors` collision).
 - [ ] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
@@ -222,10 +221,10 @@ re-flattened after each command. This is the main refactoring effort — jc core
 - [ ] Migration of existing `*_model.json` (incl. `sandbox/musterrk`): regenerated on next
       `describe()`/`saveAs`; legacy files read fine via normalize.
 - [ ] wjj model editor retargeted from flat map to `rootRepo` tree; map re-flattened per command.
-- [ ] **C5 four-repo persisted shape** (`feature/repo-split-four-levels`): `classesRepo`/
+- [x] **C5 four-repo persisted shape** (`feature/repo-split-four-levels`, done): `classesRepo`/
       `interfacesRepo`/`enumsRepo`/`strategiesRepo` fields on `JsonModelDescriptor` + meta-model,
-      `describe()` classification per §3.6, legacy `rootRepo` split on load, `generators` as
-      repo→key map, PACKAGE-scope dedup in the engine, `strategies` map on `JsonModel`
-      (`generation-levels.md` §2) — concept decided, implementation in progress.
+      `describe()` classification per §3.6, `rootRepo` removed entirely (no legacy field),
+      `generators` as repo→key map, PACKAGE-scope dedup in the engine, `strategies` map on
+      `JsonModel` (`generation-levels.md` §2).
 - [x] Roundtrip test: `describe()` → tree file → read → flatten → same FQN map
       (`RepoTreeDescriptorNGTest`, step 1).

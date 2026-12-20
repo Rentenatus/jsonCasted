@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Model-level rule of the package tree (package-tree.md, variant C4): the persisted
- * {@code rootRepo} tree hosts only OWN modeled types; basic/primitive, the root Object and
+ * the four repo trees host only OWN modeled types; basic/primitive, the root Object and
  * EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes map. A missing tree means a
  * legacy file — legal, reported as INFO (normalizeRepoTree builds it in-memory on load).
  *
@@ -34,7 +34,7 @@ public class RepoTreeConsistencyValidator implements ModelDescriptorValidator {
     @Override
     public void validate(JsonModelDescriptor descriptor, DescriptorValidationContext context) {
         // C5 (package-tree.md §3.6): the persisted shape is the four level repos; a legacy
-        // single rootRepo is valid input and migrated on load (migrateLegacyRootRepo)
+        // only the four C5 repos exist; no legacy rootRepo
         final List<JsonRepo> roots = descriptor.getAllRepos();
         if (roots.isEmpty()) {
             context.info(TREE_MISSING_CODE,

@@ -90,7 +90,7 @@ public class GeneratorEngineNGTest {
 
         final GenArtifact a = artifact(artifacts, "de/jare/demo/A.java");
         assertTrue(a.getContent().startsWith(GeneratorEngine.GENERATED_HEADER), "generated header");
-        assertTrue(a.getContent().contains("package de.jare.demo;"), "package line from rootRepo tree");
+        assertTrue(a.getContent().contains("package de.jare.demo;"), "package line from the repo trees");
         assertTrue(a.getContent().contains("import de.jare.other.B;"), "import side channel for cross-package field type");
         assertTrue(a.getContent().contains("public class A {"), "class declaration via ${simpleName}");
         assertTrue(a.getContent().contains("// optional String title"), "optional field branch (skippingNulls)");

@@ -84,19 +84,11 @@ public class JsonModelDescriptor {
     private boolean withSelfDescription;
     private String rootNodeCast;
     /**
-     * Persisted package tree (package-tree.md, variant C4): own modeled types grouped into nested
-     * {@link JsonRepo} nodes by package segment; the root repo may have {@code repoName = ""} (default
-     * package). Basic/primitive and EXTERNAL/DEEP_EXTERNAL types are never placed in the tree - they stay
-     * in the flat {@link #describedTypes} map. {@code null} until {@code describe()} builds it; skipped on
-     * write when null (withSkippingNulls).
-     */
-    private JsonRepo rootRepo;
-    /**
      * Persisted package trees (package-tree.md C5): four repos, 1:1 with the level maps —
      * {@code classesRepo}/{@code interfacesRepo} (M2, generated OVERWRITE) and
      * {@code enumsRepo}/{@code strategiesRepo} (M1a, generated MERGE, generation-levels.md §2).
      * The level is structural: a leaf's repo decides its level — no leaf annotation. Legacy files
-     * with a single {@link #rootRepo} are split on load by {@link #normalizeRepoTree()}.
+    
      * {@code null} until {@code describe()} builds them; skipped on write when null.
      */
     private JsonRepo classesRepo;
@@ -146,19 +138,6 @@ public class JsonModelDescriptor {
         this.rootNodeCast = rootNodeCast;
     }
 
-    /**
-     * Returns the persisted package tree (package-tree.md, C4), or {@code null} if none was built/loaded.
-     *
-     * @return the root repo of the package tree.
-     */
-    public JsonRepo getRootRepo() {
-        return rootRepo;
-    }
-
-    public void setRootRepo(JsonRepo rootRepo) {
-        this.rootRepo = rootRepo;
-    }
-
     public JsonRepo getClassesRepo() {
         return classesRepo;
     }
@@ -192,8 +171,8 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Returns all persisted repo roots (C5: the four level repos; a legacy {@link #rootRepo} counts
-     * as classes when the four are not set), never null entries.
+     * Returns all persisted repo roots (C5: the four level repos)
+     *, never null entries.
      */
     public List<JsonRepo> getAllRepos() {
         final List<JsonRepo> repos = new ArrayList<>();
@@ -208,9 +187,6 @@ public class JsonModelDescriptor {
         }
         if (strategiesRepo != null) {
             repos.add(strategiesRepo);
-        }
-        if (repos.isEmpty() && rootRepo != null) {
-            repos.add(rootRepo);
         }
         return repos;
     }
@@ -284,17 +260,14 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Flattens the {@link #rootRepo} tree back into the flat {@link #describedTypes} map (read transform,
+     * Flattens the repo trees back into the flat {@link #describedTypes} map (read transform,
      * package-tree.md §3.2): every {@link JsonTypeDescriptor} leaf is registered by its type name.
      * Existing map entries win (putIfAbsent), so a complete flat map stays authoritative and the tree is
      * an additional structure.
      */
-    public void flattenRootRepoTypes() {
+    public void flattenRepoTrees() {
         for (JsonRepo repo : getAllRepos()) {
             flattenRepo(repo);
-        }
-        if (rootRepo != null) {
-            flattenRepo(rootRepo); // legacy single rootRepo, not yet migrated
         }
     }
 
@@ -317,80 +290,14 @@ public class JsonModelDescriptor {
      * Normalizes the descriptor after loading a description file (package-tree.md §3.2, step 2): the tree
      * leaves are flattened into the flat map, and if the file had no tree (legacy flat-map format), the tree
      * is built from the own types of the map. After this call the in-memory invariant holds: the map is
-     * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
+     * complete (persisted non-modeled entries + own types from the tree).
      */
     public void normalizeRepoTree() {
         syncRepoTreeWithMap();
     }
 
     /**
-     * Legacy migration (package-tree.md §3.6): a file written with the old single {@link #rootRepo}
-     * shape is split into the four C5 repos by leaf classification ({@link #repoKindOf}):
-     * {@code permittedValues} → enumsRepo, {@code implementors} → interfacesRepo, else classesRepo
-     * (strategies did not exist under C4). Runs whenever {@code rootRepo} is set — also for mixed
-     * files that already carry some of the four repos (leaves are merged in, never lost) — and
-     * clears {@link #rootRepo} afterwards, so the field is load-only and never persisted again.
-     */
-    public void migrateLegacyRootRepo() {
-        if (rootRepo == null) {
-            return;
-        }
-        for (int kind = 0; kind < 4; kind++) {
-            if (repoForKind(kind) == null) {
-                setRepoForKind(kind, new JsonRepo(""));
-            }
-        }
-        splitRepoIntoKinds(rootRepo);
-        rootRepo = null;
-    }
-
-    private void splitRepoIntoKinds(JsonRepo legacyRoot) {
-        // collect (type, packagePath) with the full path incl. the (possibly collapsed) root name
-        final List<JsonTypeDescriptor> leaves = new ArrayList<>();
-        final List<String> paths = new ArrayList<>();
-        final String rootName = legacyRoot.getRepoName() == null ? "" : legacyRoot.getRepoName();
-        collectLegacyLeaves(legacyRoot, rootName, leaves, paths);
-        for (int i = 0; i < leaves.size(); i++) {
-            final JsonTypeDescriptor type = leaves.get(i);
-            final JsonRepo target = repoForKind(repoKindOf(type));
-            JsonRepo node = target;
-            final String pkg = paths.get(i);
-            if (pkg != null && !pkg.isEmpty()) {
-                for (String segment : pkg.split("\\.")) {
-                    node = childRepo(node, segment);
-                }
-            }
-            node.getContents().add(type);
-        }
-        for (int kind = 0; kind < 4; kind++) {
-            final JsonRepo root = repoForKind(kind);
-            if (root != null) {
-                collapseCommonPrefixIntoRoot(root);
-            }
-        }
-    }
-
-    private static void collectLegacyLeaves(JsonRepo repo, String path, List<JsonTypeDescriptor> leaves,
-            List<String> paths) {
-        if (repo.getContents() != null) {
-            for (Object content : repo.getContents()) {
-                if (content instanceof JsonTypeDescriptor type) {
-                    leaves.add(type);
-                    paths.add(path);
-                }
-            }
-        }
-        if (repo.getSubRepos() != null) {
-            for (JsonRepo sub : repo.getSubRepos()) {
-                final String childPath = path == null || path.isEmpty() ? sub.getRepoName()
-                        : path + "." + sub.getRepoName();
-                collectLegacyLeaves(sub, childPath, leaves, paths);
-            }
-        }
-    }
-
-    /**
-     * Two-way sync between the flat {@code describedTypes} map and the {@link #rootRepo} tree after
+     * Two-way sync between the flat {@code describedTypes} map and the repo trees after
      * loading a description file (package-tree.md §3.2): tree leaves are flattened into the map, and
      * own modeled types that exist only in the map (hand-edited file, added to the flat map but not
      * the tree) are inserted into the tree at their package path — and vice versa. So after this call
@@ -399,8 +306,7 @@ public class JsonModelDescriptor {
      * get one built from the map.
      */
     public void syncRepoTreeWithMap() {
-        migrateLegacyRootRepo(); // mixed/legacy files: rootRepo leaves merge into the four repos first
-        flattenRootRepoTypes();
+        flattenRepoTrees();
         for (int kind = 0; kind < 4; kind++) {
             if (repoForKind(kind) == null) {
                 setRepoForKind(kind, new JsonRepo(""));
@@ -453,64 +359,12 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Builds the package tree (package-tree.md, C4) from the types of this descriptor: every type that is
-     * neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is placed into the nested {@link JsonRepo}
-     * structure by the package prefix of its (fully qualified) type name; types without a package land in
-     * the root repo ({@code repoName = ""}). The tree leaves reference the same {@link JsonTypeDescriptor}
-     * objects as the flat map.
-     *
-     * @param context the descriptor whose types are grouped
-     * @return the root repo of the package tree
-     */
-    public static JsonRepo buildRepoTree(JsonModelDescriptor context) {
-        return buildRepoTree(context, null);
-    }
-
-    /**
-     * Builds the package tree, optionally with a package resolver (package-tree.md, C4): when a type
-     * name has no package of its own (registered under a simple name), the resolver — fed by the
-     * builder, i.e. the real Java class behind the JsonClass — supplies the full package, so the tree
-     * path matches what the builder resolves at runtime. The type name itself stays untouched (flat
-     * map key and link target), only the tree placement uses the resolved package.
-     *
-     * @param context         the descriptor whose types are grouped
-     * @param packageResolver maps a type name to its package ("" = default package); may be null
-     * @return the root repo of the package tree
-     */
-    public static JsonRepo buildRepoTree(JsonModelDescriptor context, java.util.function.Function<String, String> packageResolver) {
-        JsonRepo root = new JsonRepo("");
-        for (String typeName : context.getTypeNames()) {
-            final JsonTypeDescriptor type = context.getType(typeName);
-            if (type == null || staysInFlatMap(type, typeName)) {
-                continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
-            }
-            final int dot = typeName.lastIndexOf('.');
-            // an explicit FQN in the type name always wins; the builder-resolved package only
-            // applies to types registered under a simple name (no package of their own)
-            String pkg = dot > 0 ? typeName.substring(0, dot)
-                    : packageResolver == null ? "" : packageResolver.apply(typeName);
-            if (pkg == null || pkg.isBlank()) {
-                pkg = "";
-            }
-            JsonRepo node = root;
-            if (!pkg.isEmpty()) {
-                for (String segment : pkg.split("\\.")) {
-                    node = childRepo(node, segment);
-                }
-            }
-            node.getContents().add(type);
-        }
-        collapseCommonPrefixIntoRoot(root);
-        return root;
-    }
-
-    /**
      * Builds the four C5 package trees (package-tree.md §3.6) from the types of this descriptor:
      * every type that is neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is classified
      * by {@link #repoKindOf} into its level repo (classes/interfaces/enums/strategies) and placed
      * into that repo's nested {@link JsonRepo} structure by package prefix, with the same
      * builder-resolved-package rule and per-repo common-prefix collapse as {@link #buildRepoTree}.
-     * Sets the four repos on the context; the legacy {@link #rootRepo} is not touched.
+     * Sets the four repos on the context.
      *
      * @param context         the descriptor whose types are grouped
      * @param packageResolver maps a type name to its package ("" = default package); may be null
@@ -586,7 +440,7 @@ public class JsonModelDescriptor {
     /**
      * Returns the persisted view of this descriptor (package-tree.md §3.2, step 2): same model data, but
      * the flat {@code describedTypes} map holds only the non-modeled types (basic/primitive, root Object,
-     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the {@link #rootRepo}
+     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the four repo trees
      * tree. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
      * in the file; readers merge the tree back via {@link #normalizeRepoTree()}.
      *
@@ -611,10 +465,9 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             repoDescriptors.forEach(view::addRepoDescriptor);
         }
-        // C5: the four level repos are the ONLY persisted shape — rootRepo is load-only (legacy
+        // C5: the four level repos are the ONLY persisted shape; no legacy rootRepo
         // migration in normalizeRepoTree/syncRepoTreeWithMap clears it) and never written again.
         // Empty level repos are skipped, so class-only models don't carry enumsRepo:{} noise.
-        migrateLegacyRootRepo();
         if (repoHasTypes(classesRepo)) {
             view.setClassesRepo(classesRepo);
         }
@@ -1078,7 +931,7 @@ public class JsonModelDescriptor {
             }
         }
         // package-tree.md step 2 / C5: own types live in the repo trees - their @ keys ride on the tree leaves
-        for (String repoField : new String[]{"classesRepo", "interfacesRepo", "enumsRepo", "strategiesRepo", "rootRepo"}) {
+        for (String repoField : new String[]{"classesRepo", "interfacesRepo", "enumsRepo", "strategiesRepo"}) {
             final JsonNode repo = rawDescription.asObjectValues().get(repoField);
             if (repo != null && repo.isObject()) {
                 adopted += adoptRepoValues(repo);
@@ -1377,7 +1230,7 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        // package-tree.md C5: persist the view with the reduced flat map - own types live only in the four repo trees
         JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel());
     }
 
@@ -1392,7 +1245,7 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename, JsonDebugLevel debugLevel) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        // package-tree.md C5: persist the view with the reduced flat map - own types live only in the four repo trees
         JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel(), debugLevel);
     }
 

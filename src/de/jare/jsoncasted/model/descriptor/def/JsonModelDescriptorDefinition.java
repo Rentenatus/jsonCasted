@@ -152,16 +152,18 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptModel = model.newJsonReflect(JsonModelDescriptor.class)
                 .withSkippingNulls(true);
         descriptModel.addCParam("modelName", asString);
-        // NOT definitional: with package-tree C4 the own types live in the rootRepo tree (whose contents/subRepos
-        // stay definitional). A second definitional owner here would let the same type instance be claimed by both
-        // the flat map and the tree, producing duplicate _woodObjectId entries in the written file.
+        // NOT definitional: with package-tree C5 the own types live in the four repo trees (whose
+        // contents/subRepos stay definitional). A second definitional owner here would let the same
+        // type instance be claimed by both the flat map and a tree, producing duplicate
+        // _woodObjectId entries in the written file.
         descriptModel.addField("describedTypes", typeMap);
         descriptModel.addField("repoDescriptors", modeldMap)
                 .makeAsDefinitional();
-        // package tree (package-tree.md, variant C4): the persisted rootRepo groups OWN types into nested
-        // JsonRepo nodes by package segment (root repoName "" = default package). contents hosts the
-        // JsonTypeDescriptor leaves (_class-tagged under the root Object interface), subRepos the child
-        // repos. Basic/primitive and EXTERNAL/DEEP_EXTERNAL types stay in the flat describedTypes map.
+        // package trees (package-tree.md, variant C5): the persisted four repos group OWN types into
+        // nested JsonRepo nodes by package segment (root repoName "" = default package). contents
+        // hosts the JsonTypeDescriptor leaves (_class-tagged under the root Object interface),
+        // subRepos the child repos. Basic/primitive and EXTERNAL/DEEP_EXTERNAL types stay in the
+        // flat describedTypes map.
         JsonClass repoType = model.newJsonReflectIndividually(JsonRepo.class, "JsonRepo")
                 .withSkippingNulls(true)
                 .withSkippingEmpty(true);
@@ -178,9 +180,6 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         descriptModel.addField("interfacesRepo", repoType, "getInterfacesRepo", "setInterfacesRepo");
         descriptModel.addField("enumsRepo", repoType, "getEnumsRepo", "setEnumsRepo");
         descriptModel.addField("strategiesRepo", repoType, "getStrategiesRepo", "setStrategiesRepo");
-        // legacy: old files carry a single rootRepo; split into the four repos on load
-        // (JsonModelDescriptor.migrateLegacyRootRepo), never written anymore
-        descriptModel.addField("rootRepo", repoType, "getRootRepo", "setRootRepo");
         // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
         // null/empty default, so description files only carry the field when imports exist.
         descriptModel.addField("imports", asString, JsonCollectionType.LIST);
