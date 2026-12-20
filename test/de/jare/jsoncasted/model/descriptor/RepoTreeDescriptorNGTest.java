@@ -125,6 +125,54 @@ public class RepoTreeDescriptorNGTest {
         assertNotNull(d.getType("de.jare.x.E"), "map stays complete");
     }
 
+    /**
+     * C5 regression (review F1): a MIXED file — legacy {@code rootRepo} present AND one of the four
+     * repos already set — must not lose the legacy leaves: migration merges them into the four
+     * repos, {@code rootRepo} is cleared and never persisted again.
+     */
+    @Test
+    public void mixedLegacyFileMergesIntoFourReposWithoutLoss() throws Exception {
+        final JsonModelDescriptor d = new JsonModelDescriptor("mixed");
+        final JsonTypeDescriptor legacyLeaf = new JsonTypeDescriptor("de.jare.x.Legacy");
+        final JsonTypeDescriptor mapOnly = new JsonTypeDescriptor("de.jare.x.MapOnly");
+        d.addType(mapOnly);
+        final JsonRepo legacy = new JsonRepo("");
+        childRepoForTest(legacy, "de");
+        childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x").getContents().add(legacyLeaf);
+        d.setRootRepo(legacy);
+        d.setClassesRepo(new JsonRepo("")); // mixed: one of the four already present
+
+        d.normalizeRepoTree();
+
+        assertNull(d.getRootRepo(), "rootRepo cleared even for mixed files");
+        assertNotNull(d.getType("de.jare.x.Legacy"), "legacy leaf flattened into the map");
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.Legacy"), "legacy leaf merged into classesRepo");
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.MapOnly"), "map-only type synced into classesRepo");
+
+        final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
+        final String json = JsonObjectWriter.writeToString(d.persistedView(), def, def.getRootClass());
+        assertFalse(json.contains("\"rootRepo\""), "rootRepo is never persisted anymore");
+        assertTrue(json.contains("de.jare.x.Legacy"), "legacy leaf persisted inside classesRepo");
+    }
+
+    /**
+     * C5 (review F2): empty level repos are not persisted — a class-only model carries no
+     * {@code enumsRepo:{}} noise in the file.
+     */
+    @Test
+    public void emptyLevelReposAreNotPersisted() throws Exception {
+        final JsonModel m = new JsonModel("emptyRepos");
+        m.addBasicModel();
+        m.newJsonReflect(SharedBox.class);
+        final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
+        final String json = JsonObjectWriter.writeToString(m.describe().persistedView(), def, def.getRootClass());
+        assertTrue(json.contains("\"classesRepo\""), "classesRepo persisted");
+        assertFalse(json.contains("\"enumsRepo\""), "empty enumsRepo not persisted");
+        assertFalse(json.contains("\"interfacesRepo\""), "empty interfacesRepo not persisted");
+        assertFalse(json.contains("\"strategiesRepo\""), "empty strategiesRepo not persisted");
+        assertFalse(json.contains("\"rootRepo\""), "legacy rootRepo not persisted");
+    }
+
     private static boolean treeContains(JsonRepo repo, String typeName) {
         if (repo.getContents() != null) {
             for (Object c : repo.getContents()) {

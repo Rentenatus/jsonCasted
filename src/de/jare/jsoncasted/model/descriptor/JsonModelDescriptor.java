@@ -293,8 +293,7 @@ public class JsonModelDescriptor {
         for (JsonRepo repo : getAllRepos()) {
             flattenRepo(repo);
         }
-        if (rootRepo != null && classesRepo == null && interfacesRepo == null
-                && enumsRepo == null && strategiesRepo == null) {
+        if (rootRepo != null) {
             flattenRepo(rootRepo); // legacy single rootRepo, not yet migrated
         }
     }
@@ -321,7 +320,6 @@ public class JsonModelDescriptor {
      * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
      */
     public void normalizeRepoTree() {
-        migrateLegacyRootRepo();
         syncRepoTreeWithMap();
     }
 
@@ -329,16 +327,18 @@ public class JsonModelDescriptor {
      * Legacy migration (package-tree.md §3.6): a file written with the old single {@link #rootRepo}
      * shape is split into the four C5 repos by leaf classification ({@link #repoKindOf}):
      * {@code permittedValues} → enumsRepo, {@code implementors} → interfacesRepo, else classesRepo
-     * (strategies did not exist under C4). After migration the four repos are set and
-     * {@link #rootRepo} is cleared, so the file is rewritten in the new shape on next save.
+     * (strategies did not exist under C4). Runs whenever {@code rootRepo} is set — also for mixed
+     * files that already carry some of the four repos (leaves are merged in, never lost) — and
+     * clears {@link #rootRepo} afterwards, so the field is load-only and never persisted again.
      */
     public void migrateLegacyRootRepo() {
-        if (rootRepo == null || classesRepo != null || interfacesRepo != null
-                || enumsRepo != null || strategiesRepo != null) {
+        if (rootRepo == null) {
             return;
         }
         for (int kind = 0; kind < 4; kind++) {
-            setRepoForKind(kind, new JsonRepo(""));
+            if (repoForKind(kind) == null) {
+                setRepoForKind(kind, new JsonRepo(""));
+            }
         }
         splitRepoIntoKinds(rootRepo);
         rootRepo = null;
@@ -399,6 +399,7 @@ public class JsonModelDescriptor {
      * get one built from the map.
      */
     public void syncRepoTreeWithMap() {
+        migrateLegacyRootRepo(); // mixed/legacy files: rootRepo leaves merge into the four repos first
         flattenRootRepoTypes();
         for (int kind = 0; kind < 4; kind++) {
             if (repoForKind(kind) == null) {
@@ -610,16 +611,45 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             repoDescriptors.forEach(view::addRepoDescriptor);
         }
-        // C5: the four level repos are the persisted shape; the legacy single rootRepo is only
-        // written when it was loaded from an old file and never migrated (normalizeRepoTree clears it)
-        view.setClassesRepo(classesRepo);
-        view.setInterfacesRepo(interfacesRepo);
-        view.setEnumsRepo(enumsRepo);
-        view.setStrategiesRepo(strategiesRepo);
-        if (classesRepo == null && interfacesRepo == null && enumsRepo == null && strategiesRepo == null) {
-            view.setRootRepo(rootRepo);
+        // C5: the four level repos are the ONLY persisted shape — rootRepo is load-only (legacy
+        // migration in normalizeRepoTree/syncRepoTreeWithMap clears it) and never written again.
+        // Empty level repos are skipped, so class-only models don't carry enumsRepo:{} noise.
+        migrateLegacyRootRepo();
+        if (repoHasTypes(classesRepo)) {
+            view.setClassesRepo(classesRepo);
+        }
+        if (repoHasTypes(interfacesRepo)) {
+            view.setInterfacesRepo(interfacesRepo);
+        }
+        if (repoHasTypes(enumsRepo)) {
+            view.setEnumsRepo(enumsRepo);
+        }
+        if (repoHasTypes(strategiesRepo)) {
+            view.setStrategiesRepo(strategiesRepo);
         }
         return view;
+    }
+
+    /** True when the repo tree hosts at least one type leaf anywhere below. */
+    public static boolean repoHasTypes(JsonRepo repo) {
+        if (repo == null) {
+            return false;
+        }
+        if (repo.getContents() != null) {
+            for (Object c : repo.getContents()) {
+                if (c instanceof JsonTypeDescriptor) {
+                    return true;
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                if (repoHasTypes(sub)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public JsonDefinitionsDescriptor getDefinitionsRoot() {

@@ -103,6 +103,34 @@ public class GeneratorEngineNGTest {
         assertFalse(b.getContent().contains("import de.jare.demo.A;"), "no import of unused package");
     }
 
+    /**
+     * C5 regression (review F3): an own enum is primitive-flagged (nodeType STRING) but modeled
+     * (enumsRepo) — a cross-package field referencing it MUST appear in the import side channel,
+     * otherwise the generated class does not compile.
+     */
+    public enum Kind { X }
+
+    @Test
+    public void crossPackageEnumIsImportedNotSkipped() {
+        final JsonModel m = new JsonModel("enumImport");
+        m.addBasicModel();
+        final JsonClass a = m.newJsonReflectIndividually(A.class, "de.jare.demo.A");
+        // own enum in another package (primitive-flagged via nodeType STRING, permittedValues set)
+        final JsonClass kind = m.newJsonEnumByName(Kind.class);
+        a.addField("kind", kind);
+        final JsonModelDescriptor d = m.describe();
+        // model-first enums carry permittedValues in the description (primitive-flagged STRING);
+        // set them here, then normalize classifies the enum into enumsRepo
+        d.getType(Kind.class.getTypeName()).getPermittedValues().put("X", "X");
+        d.normalizeRepoTree();
+        assertTrue(JsonModelDescriptor.repoHasTypes(d.getEnumsRepo()), "enum classified into enumsRepo");
+
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, classRuleSet());
+        final GenArtifact art = artifact(artifacts, "de/jare/demo/A.java");
+        assertTrue(art.getContent().contains("import " + Kind.class.getTypeName() + ";"),
+                "primitive-flagged own enum still imported cross-package: " + art.getContent());
+    }
+
     @Test
     public void repoTypeScopeChainIteratesTypesPerRepo() {
         // scope path [REPO, TYPE]: the repo loop groups, the type loop brings only that repo's types

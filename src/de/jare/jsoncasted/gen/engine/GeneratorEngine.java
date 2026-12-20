@@ -191,7 +191,7 @@ public class GeneratorEngine {
                     // because the same package may occur in several repos (class + enum in one package)
                     final Set<String> seenPaths = new LinkedHashSet<>();
                     for (JsonRepo root : descriptor.getAllRepos()) {
-                        if (!hasAnyType(root)) {
+                        if (!JsonModelDescriptor.repoHasTypes(root)) {
                             continue; // C5: an empty level repo (e.g. no strategies modeled) emits no package-info/module-info
                         }
                         collectReposDedup(root, nodes, seenPaths, rootPathPrefix(root), new ArrayList<>());
@@ -240,25 +240,6 @@ public class GeneratorEngine {
                 collectRepos(sub, out);
             }
         }
-    }
-
-    /** True when the repo tree hosts at least one type leaf anywhere below. */
-    private static boolean hasAnyType(JsonRepo repo) {
-        if (repo.getContents() != null) {
-            for (Object c : repo.getContents()) {
-                if (c instanceof JsonTypeDescriptor) {
-                    return true;
-                }
-            }
-        }
-        if (repo.getSubRepos() != null) {
-            for (JsonRepo sub : repo.getSubRepos()) {
-                if (hasAnyType(sub)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /** C5: like {@link #collectRepos}, but PACKAGE-scope dedups repo nodes by their package path. */
@@ -825,7 +806,9 @@ public class GeneratorEngine {
             return;
         }
         final JsonTypeDescriptor target = descriptor.getType(s);
-        if (target == null || JsonTypeOrigin.isExternal(target.getOrigin()) || target.isPrimitive()) {
+        // own enums are primitive-flagged but modeled (enumsRepo) — they DO need an import;
+        // only basic primitives / root Object / EXTERNAL clones are skipped (staysInFlatMap)
+        if (target == null || JsonModelDescriptor.staysInFlatMap(target, s)) {
             return;
         }
         final String ownPackage = String.valueOf(ctx.resolve("packageDecl"));
