@@ -15,10 +15,10 @@ import de.jare.jsoncasted.validation.descriptor.ModelDescriptorValidator;
 import java.util.List;
 
 /**
- * Model-level rule of the package tree (package-tree.md, variant C4): the persisted
- * the four repo trees host only OWN modeled types; basic/primitive, the root Object and
- * EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes map. A missing tree means a
- * legacy file — legal, reported as INFO (normalizeRepoTree builds it in-memory on load).
+ * Model-level rule of the package trees (package-tree.md, variant C5): the four level repos
+ * host only OWN modeled types; basic/primitive, the root Object and
+ * EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes map. Missing trees mean a
+ * legacy flat file — legal, reported as INFO (normalizeRepoTree builds them in-memory on load).
  *
  * @author Janusch Rentenatus
  */

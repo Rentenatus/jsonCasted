@@ -1078,11 +1078,6 @@ public class JsonModel {
             strategy.describeDependencies(context);
         }
 
-        // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
-        // structure by package segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the
-        // flat describedTypes map. The in-memory map stays complete - the tree is the persisted view.
-        // Types registered under a simple name are placed by the builder-resolved package of their
-        // real Java class (the type name itself stays the simple name).
         // package tree (package-tree.md C5): own modeled types are pressed into the four level repos
         // (classesRepo/interfacesRepo/enumsRepo/strategiesRepo, classified by repoKindOf) by package
         // segment; basic/primitive and EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes

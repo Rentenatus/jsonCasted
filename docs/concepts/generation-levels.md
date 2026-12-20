@@ -157,7 +157,7 @@ merge driver for generated files — the deterministic core stays our own JavaPa
 ## 7. Cross-references
 
 - `package-tree.md` — C5: four repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
-  replace the single `rootRepo`; classification table extended (§3.3)
+  replace the single C4 `rootRepo`; classification table extended (§3.3)
 - `definitions.md` — `JsonModel` maps incl. `strategies`, `generators`
 - `validation.md` — new hard rules (§3 above)
 - wjj `generator-as-model.md` — scope kinds `STRATEGY`/`ENUM`, `mode` OVERWRITE/MERGE, sidecar base
