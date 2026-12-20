@@ -51,8 +51,9 @@ public class RepoTreeConsistencyValidator implements ModelDescriptorValidator {
             for (Object content : repo.getContents()) {
                 if (content instanceof JsonTypeDescriptor leaf) {
                     final String name = leaf.getTypeName();
-                    if (JsonTypeOrigin.isExternal(leaf.getOrigin())
-                            || leaf.isPrimitive()
+                    // C5: own enums are primitive-flagged (nodeType STRING) but belong into
+                    // enumsRepo — only basic/external truly-primitive leaves are foreign here
+                    if (JsonModelDescriptor.staysInFlatMap(leaf, name)
                             || DescriptorSupport.BASIC_NAMES.contains(name)) {
                         context.error(TREE_FOREIGN_LEAF_CODE,
                                 "basic/primitive/external type must not be a repo tree leaf: " + name, leaf);

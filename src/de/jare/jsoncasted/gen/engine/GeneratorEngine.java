@@ -294,8 +294,7 @@ public class GeneratorEngine {
             }
             final boolean own = inTree.contains(name)
                     || (repos.isEmpty()
-                        && !JsonTypeOrigin.isExternal(t.getOrigin())
-                        && !t.isPrimitive()
+                        && !JsonModelDescriptor.staysInFlatMap(t, name)
                         && !BASIC_NAMES.contains(name));
             if (own && matches(selector, descriptor, t)) {
                 result.add(t);

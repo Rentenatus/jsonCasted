@@ -235,6 +235,22 @@ public class JsonModelDescriptor {
         return 0;
     }
 
+    /**
+     * True for types that stay in the flat {@code describedTypes} map and never enter a repo tree
+     * (package-tree.md §3.3/§3.6): EXTERNAL/DEEP_EXTERNAL clones, the root Object, and basic/primitive
+     * types. An own enum (non-empty {@code permittedValues}) is primitive-flagged (nodeType STRING)
+     * but still a modeled type — under C5 it belongs into the {@code enumsRepo}, so it does NOT stay
+     * in the flat map.
+     */
+    public static boolean staysInFlatMap(JsonTypeDescriptor type, String typeName) {
+        if (JsonTypeOrigin.isExternal(type.getOrigin()) || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+            return true;
+        }
+        return type.isPrimitive()
+                && (type.getPermittedValues() == null || type.getPermittedValues().isEmpty())
+                && !type.isStrategy();
+    }
+
     private JsonRepo repoForKind(int kind) {
         return switch (kind) {
             case 1 -> interfacesRepo;
@@ -391,8 +407,7 @@ public class JsonModelDescriptor {
         }
         for (String typeName : getTypeNames()) {
             final JsonTypeDescriptor type = getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+            if (type == null || staysInFlatMap(type, typeName)) {
                 continue; // same classification as buildRepoTrees: basic/primitive/foreign never enter the trees
             }
             if (treeContainsAnyType(typeName)) {
@@ -465,8 +480,7 @@ public class JsonModelDescriptor {
         JsonRepo root = new JsonRepo("");
         for (String typeName : context.getTypeNames()) {
             final JsonTypeDescriptor type = context.getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+            if (type == null || staysInFlatMap(type, typeName)) {
                 continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
             }
             final int dot = typeName.lastIndexOf('.');
@@ -504,8 +518,7 @@ public class JsonModelDescriptor {
         final JsonRepo[] roots = new JsonRepo[]{new JsonRepo(""), new JsonRepo(""), new JsonRepo(""), new JsonRepo("")};
         for (String typeName : context.getTypeNames()) {
             final JsonTypeDescriptor type = context.getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+            if (type == null || staysInFlatMap(type, typeName)) {
                 continue; // basic/primitive, root Object and foreign clones stay in the flat map
             }
             final int dot = typeName.lastIndexOf('.');
@@ -589,8 +602,7 @@ public class JsonModelDescriptor {
         final JsonInstance<JsonTypeDescriptor> persisted = new JsonInstance<>();
         for (Map.Entry<String, JsonTypeDescriptor> e : describedTypes.entrySet()) {
             final JsonTypeDescriptor t = e.getValue();
-            if (t == null || t.isPrimitive() || JsonTypeOrigin.isExternal(t.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(e.getKey())) {
+            if (t == null || staysInFlatMap(t, e.getKey())) {
                 persisted.put(e.getKey(), t);
             }
         }

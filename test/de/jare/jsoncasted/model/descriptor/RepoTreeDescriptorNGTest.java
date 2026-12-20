@@ -82,6 +82,19 @@ public class RepoTreeDescriptorNGTest {
         assertTrue(treeContains(d.getInterfacesRepo(), "de.jare.x.I"), "implementors → interfacesRepo");
         assertTrue(treeContains(d.getStrategiesRepo(), "de.jare.x.S"), "strategy marker → strategiesRepo");
         assertNull(d.getRootRepo(), "C5 writes no legacy rootRepo");
+
+        // model-first enums are primitive-flagged (nodeType STRING) but modeled types:
+        // they must land in enumsRepo, not stay in the flat map (regression: sandbox musterrk)
+        final JsonTypeDescriptor primEnum = new JsonTypeDescriptor("de.jare.x.PrimEnum");
+        primEnum.withPrimitive(true);
+        primEnum.getPermittedValues().put("A", "A");
+        d.addType(primEnum);
+        JsonModelDescriptor.buildRepoTrees(d, null);
+        assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.PrimEnum"), "primitive-flagged own enum → enumsRepo");
+        assertFalse(JsonModelDescriptor.staysInFlatMap(primEnum, "de.jare.x.PrimEnum"), "own enum does not stay in flat map");
+        final JsonTypeDescriptor basic = new JsonTypeDescriptor("String");
+        basic.withPrimitive(true);
+        assertTrue(JsonModelDescriptor.staysInFlatMap(basic, "String"), "basic primitive stays in flat map");
     }
 
     /**
