@@ -59,6 +59,40 @@ classes/interfaces → built-in M2 overwrite generator; strategies/enums → bui
 generator. One GeneratorSet language for both levels; the difference is the `mode` on the
 generator, not the template language.
 
+### 2.1 Mini example — what is read where (leaf vs. file)
+
+```json
+// M2 model file rk-seed_model.json — leaves carry genKind CLASS/INTERFACE → OVERWRITE
+{ "modelName": "RkSeed", "level": "M2",
+  "rootRepo": { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
+    { "_class": "JsonTypeDescriptor", "typeName": "Calculator", "genKind": "INTERFACE" },
+    { "_class": "JsonTypeDescriptor", "typeName": "Tarif",      "genKind": "CLASS" } ] },
+  "generators": [ { "target": "CLASSES", "key": "m2-pojo" }, { "target": "INTERFACES", "key": "m2-pojo" } ] }
+
+// M1a strategy file rk-strategies_model.json (same bundle, imports the M2 file) —
+// leaves genKind STRATEGY/ENUM → MERGE; strategies may declare implements of M2 interfaces
+{ "modelName": "RkStrategies", "level": "M1a", "imports": ["rk-seed_model.json"],
+  "rootRepo": { "repoName": "de.jare.musterrk.strategy", "subRepos": [], "contents": [
+    { "_class": "JsonTypeDescriptor", "typeName": "Beitragskalkulator", "genKind": "STRATEGY",
+      "implements": ["de.jare.musterrk.model.Calculator"] },
+    { "_class": "JsonTypeDescriptor", "typeName": "Tarifart", "genKind": "ENUM",
+      "permittedValues": ["BASIS", "KOMFORT"] } ] },
+  "generators": [ { "target": "STRATEGIES", "key": "m1a-strategy" }, { "target": "ENUMS", "key": "m1a-enum" } ] }
+
+// M1b instance file produkt-42.json — no rootRepo/describedTypes/level, only _woodModel → deserialize only
+{ "_woodModel": "rk-seed_model.json", "_woodObjectId": "42", "produktArt": "KOMFORT",
+  "kalkulator": { "_woodLink": "rk-strategies_model.json::3" } }
+```
+
+Reading rules:
+
+- **Leaf** → `genKind`: CLASS/INTERFACE = M2 artifact (OVERWRITE), ENUM/STRATEGY = M1a artifact
+  (MERGE), `origin` EXTERNAL/DEEP_EXTERNAL = referenced only, never generated.
+- **File** → has `rootRepo`/`describedTypes` = model file; `level` = M1a as soon as any OWN leaf is
+  ENUM/STRATEGY, else M2 ("one file, one level" — own leaves of the other kind are a validator
+  ERROR); the persisted `level` must match the leaves. Only `_woodModel` and no descriptor keys →
+  **M1b** instance. Both descriptor keys and `_woodModel` in one file → ERROR (no silent mixing).
+
 **Descriptor / repo tree** (`package-tree.md` C4): strategies and enums are leaves of the same
 `rootRepo` tree as classes, distinguished by a leaf attribute **`genKind: CLASS | INTERFACE | ENUM |
 STRATEGY`**. Flattening routes leaves by `genKind` into the four in-memory maps; `describe()`
