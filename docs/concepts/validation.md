@@ -168,6 +168,13 @@ can only run code-first because they need the `Class` object.
       marker-only; the model is still used in that case.
 - [ ] RuleSet loading per bundle (Validator-RK, §9): `.woodbundle.json` `"validation"` entries as data
       references — not yet wired.
+- [ ] **Generation-level rules** (`generation-levels.md` §3, concept decided, implementation open) —
+      hard ERRORs, checked bundle-wide on the descriptor + `generators` assignments:
+      `generators[].key` resolves inside the bundle; a key assigned to CLASSES/INTERFACES must map to
+      a `mode=OVERWRITE` generator with scope ending in TYPE/CLASS; a key assigned to
+      STRATEGIES/ENUMS must map to `mode=MERGE` with scope ending in STRATEGY/ENUM; one generator key
+      must not serve both an M2 and an M1a target (one file, one owner); strategy `implements` must
+      reference OWN M2 types only (no EXTERNAL clones).
 
 ## 9. Decision: Validator-RK — domain validation rules as a JSON rule tree
 
