@@ -50,6 +50,12 @@ public class JsonModel {
     final HashMap<String, JsonClass> classes;
     final HashMap<String, JsonInter> interfaces;
     final HashMap<String, JsonClass> enums;
+    /**
+     * M1a strategy entries (generation-levels.md §2): class-like types that may declare
+     * {@code implements} of M2 interfaces; generated with mode MERGE (strategiesRepo).
+     * Additive, functionally neutral until the C5 four-repo tree routing lands.
+     */
+    final HashMap<String, JsonClass> strategies;
     final JsonDefinitions definitionsRoot;
     private final HashMap<String, JsonRepoModel> repoModels;
 
@@ -69,6 +75,7 @@ public class JsonModel {
         this.classes = new HashMap<>();
         this.interfaces = new HashMap<>();
         this.enums = new HashMap<>();
+        this.strategies = new HashMap<>();
         this.repoModels = new HashMap<>();
         this.withSelfDescription = false;
         this.definitionsRoot = new JsonDefinitions(mName + JsonTerms.DEFINITIONS_SUFFIX);
@@ -334,6 +341,9 @@ public class JsonModel {
         if (jc == null) {
             jc = enums.get(cName);
         }
+        if (jc == null) {
+            jc = strategies.get(cName);
+        }
         // only reflective builders carry a real Java class (map builders have none)
         final Class<?> sing = jc == null ? null : jc.builderSingularClass();
         if (sing == null) {
@@ -389,6 +399,27 @@ public class JsonModel {
      */
     public JsonClass getJsonEnum(String key) {
         return enums.get(key.trim());
+    }
+
+    /**
+     * Registers an M1a strategy entry (generation-levels.md §2). Strategies are class-like and may
+     * declare {@code implements} of M2 interfaces; they are persisted in the {@code strategiesRepo}
+     * tree and generated with mode MERGE.
+     *
+     * @param strategy the strategy type to register
+     */
+    public void addStrategy(JsonClass strategy) {
+        strategies.put(strategy.getcName(), strategy);
+    }
+
+    /**
+     * Retrieves an M1a strategy entry by its name (own strategies only).
+     *
+     * @param key the registered strategy name
+     * @return the strategy, or null if not found
+     */
+    public JsonClass getJsonStrategy(String key) {
+        return strategies.get(key.trim());
     }
 
     /**
@@ -1022,6 +1053,13 @@ public class JsonModel {
         for (JsonClass jsonClass : enums.values()) {
             context.addType(jsonClass.describeHead(context));
         }
+        for (JsonClass strategy : strategies.values()) {
+            // strategy marker (transient, never serialized): routes the leaf into strategiesRepo
+            // on the C5 four-repo persisted view (package-tree.md §3.6)
+            final JsonTypeDescriptor head = strategy.describeHead(context);
+            head.setStrategy(true);
+            context.addType(head);
+        }
 
         for (JsonInter jsonInter : orderedInterfaces) {
             for (JsonClass next : jsonInter.iterable()) {
@@ -1035,6 +1073,9 @@ public class JsonModel {
 
         for (JsonClass jsonClass : orderedClasses) {
             jsonClass.describeDependencies(context);
+        }
+        for (JsonClass strategy : strategies.values()) {
+            strategy.describeDependencies(context);
         }
 
         // package tree (package-tree.md, C4): own modeled types are pressed into the nested repo
