@@ -131,6 +131,40 @@ public class GeneratorEngineNGTest {
                 "primitive-flagged own enum still imported cross-package: " + art.getContent());
     }
 
+    /**
+     * R3-1 regression: scope [REPO, TYPE] must NOT dedup repo nodes by package path across the four
+     * level repos — a class and an enum in the SAME package live in classesRepo and enumsRepo as
+     * distinct nodes, and both types must be generated.
+     */
+    @Test
+    public void repoScopeDoesNotDedupAcrossLevelRepos() {
+        final JsonModel m = new JsonModel("repoDedup");
+        m.addBasicModel();
+        m.newJsonReflectIndividually(A.class, "de.jare.demo.A");
+        m.newJsonEnumByNameIndividually(Kind.class, "de.jare.demo.Kind"); // same package, enumsRepo
+        final JsonModelDescriptor d = m.describe();
+        d.getType("de.jare.demo.Kind").getPermittedValues().put("X", "X");
+        d.normalizeRepoTree();
+
+        final GeneratorSet set = new GeneratorSet();
+        set.setName("repoType");
+        final GeneratorRule rule = new GeneratorRule();
+        rule.setKind(TemplateKinds.CLASS);
+        final ScopeSelector scope = new ScopeSelector();
+        scope.setScopes(new java.util.ArrayList<>(List.of(Scope.REPO, Scope.TYPE)));
+        rule.setScope(scope);
+        final Generator gen = new Generator();
+        gen.setName("body");
+        gen.setBody(new EmitNode("// ${simpleName}"));
+        rule.setGenerators(new java.util.ArrayList<>(List.of(gen)));
+        set.setRules(List.of(rule));
+
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, set);
+        assertEquals(artifacts.size(), 2, "class AND enum from the same package, different level repos: " + artifacts);
+        assertNotNull(artifact(artifacts, "de/jare/demo/A.java"));
+        assertNotNull(artifact(artifacts, "de/jare/demo/Kind.java"));
+    }
+
     @Test
     public void repoTypeScopeChainIteratesTypesPerRepo() {
         // scope path [REPO, TYPE]: the repo loop groups, the type loop brings only that repo's types

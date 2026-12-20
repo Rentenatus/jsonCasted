@@ -866,7 +866,11 @@ public class JsonModelDescriptor {
         if (typeName == null) {
             return null;
         }
-        return describedTypes.remove(typeName);
+        final JsonTypeDescriptor removed = describedTypes.remove(typeName);
+        if (removed != null) {
+            removeLeafFromRepos(typeName); // R3-2: also out of the four repo trees, else TREE_UNKNOWN_LEAF
+        }
+        return removed;
     }
 
     /**
@@ -879,7 +883,11 @@ public class JsonModelDescriptor {
         if (type == null) {
             return false;
         }
-        return describedTypes.remove(type.getTypeName(), type);
+        final boolean removed = describedTypes.remove(type.getTypeName(), type);
+        if (removed) {
+            removeLeafFromRepos(type.getTypeName()); // R3-2
+        }
+        return removed;
     }
 
     /**
@@ -887,6 +895,40 @@ public class JsonModelDescriptor {
      */
     public void clear() {
         describedTypes.clear();
+        for (JsonRepo root : getAllRepos()) {
+            clearRepoLeaves(root);
+        }
+    }
+
+    private void removeLeafFromRepos(String typeName) {
+        for (JsonRepo root : getAllRepos()) {
+            removeLeafFromRepo(root, typeName);
+        }
+    }
+
+    private static boolean removeLeafFromRepo(JsonRepo repo, String typeName) {
+        boolean removed = false;
+        if (repo.getContents() != null) {
+            removed = repo.getContents().removeIf(c -> c instanceof JsonTypeDescriptor t
+                    && typeName.equals(t.getTypeName()));
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                removed |= removeLeafFromRepo(sub, typeName);
+            }
+        }
+        return removed;
+    }
+
+    private static void clearRepoLeaves(JsonRepo repo) {
+        if (repo.getContents() != null) {
+            repo.getContents().clear();
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                clearRepoLeaves(sub);
+            }
+        }
     }
 
     // -------------------------------------------------------------------------

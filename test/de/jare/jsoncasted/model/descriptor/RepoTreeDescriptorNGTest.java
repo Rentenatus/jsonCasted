@@ -140,6 +140,47 @@ public class RepoTreeDescriptorNGTest {
         assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "enum leaf unchanged");
     }
 
+    /**
+     * R3-3: renameRepoSegment on a nested (uncollapsed) path, and IAE on an invalid segment name.
+     */
+    @Test
+    public void renameRepoSegmentNestedPathAndValidation() {
+        final JsonModelDescriptor d = new JsonModelDescriptor("renameNested");
+        d.addType(new JsonTypeDescriptor("de.jare.x.A"));
+        d.addType(new JsonTypeDescriptor("de.jare.y.B")); // second branch: root stays unnamed
+        JsonModelDescriptor.buildRepoTrees(d, null);
+        assertEquals(d.getClassesRepo().getRepoName(), "de.jare", "single chain collapses up to the branch point");
+
+        assertEquals(d.renameRepoSegment("de.jare.x", "z"), 1, "nested segment renamed once");
+        final JsonRepo jare = d.getClassesRepo(); // collapsed root carries the prefix
+        assertNotNull(jare, "root present");
+        assertNotNull(child(jare, "z"), "x renamed to z");
+        assertNull(child(jare, "x"), "old segment gone");
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"), "leaf type name unchanged");
+
+        try {
+            d.renameRepoSegment("de.jare.z", "9bad");
+            fail("invalid segment name must throw");
+        } catch (IllegalArgumentException expected) {
+            // ok
+        }
+    }
+
+    /**
+     * R3-2: removeType removes the leaf from the repo trees too (not only from the flat map).
+     */
+    @Test
+    public void removeTypeAlsoRemovesLeafFromRepoTrees() {
+        final JsonModelDescriptor d = new JsonModelDescriptor("removeLeaf");
+        d.addType(new JsonTypeDescriptor("de.jare.x.A"));
+        JsonModelDescriptor.buildRepoTrees(d, null);
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"));
+
+        assertNotNull(d.removeType("de.jare.x.A"));
+        assertNull(d.getType("de.jare.x.A"), "gone from map");
+        assertFalse(treeContains(d.getClassesRepo(), "de.jare.x.A"), "gone from classesRepo tree");
+    }
+
     private static boolean treeContains(JsonRepo repo, String typeName) {
         if (repo.getContents() != null) {
             for (Object c : repo.getContents()) {

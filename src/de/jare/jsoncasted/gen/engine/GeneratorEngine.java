@@ -184,7 +184,7 @@ public class GeneratorEngine {
         }
         final List<Object> elements = switch (scope) {
             case MODEL -> List.of(descriptor);
-            case PACKAGE, REPO -> {
+            case PACKAGE -> {
                 final List<Object> nodes = new ArrayList<>();
                 if (repo == null) {
                     // C5: collect repo nodes of all four level repos; PACKAGE dedups by package path,
@@ -195,6 +195,23 @@ public class GeneratorEngine {
                             continue; // C5: an empty level repo (e.g. no strategies modeled) emits no package-info/module-info
                         }
                         collectReposDedup(root, nodes, seenPaths, rootPathPrefix(root), new ArrayList<>());
+                    }
+                } else if (repo.getSubRepos() != null) {
+                    nodes.addAll(repo.getSubRepos()); // nested: children of the current repo frame
+                }
+                yield nodes;
+            }
+            case REPO -> {
+                // R3-1: NO path dedup for REPO — the same package path may exist in several level
+                // repos (classesRepo + enumsRepo), and each level repo's node hosts its own types;
+                // dedup would drop the other levels' nodes and their types from the [REPO, TYPE] loop
+                final List<Object> nodes = new ArrayList<>();
+                if (repo == null) {
+                    for (JsonRepo root : descriptor.getAllRepos()) {
+                        if (!JsonModelDescriptor.repoHasTypes(root)) {
+                            continue;
+                        }
+                        collectRepos(root, nodes);
                     }
                 } else if (repo.getSubRepos() != null) {
                     nodes.addAll(repo.getSubRepos()); // nested: children of the current repo frame
