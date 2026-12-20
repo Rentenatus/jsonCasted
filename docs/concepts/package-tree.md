@@ -218,9 +218,16 @@ re-flattened after each command. This is the main refactoring effort — jc core
       (flatten tree into map; builds the tree from the map for legacy flat-map files — both file shapes
       accepted). `adoptAnnotationValues` also walks the `rootRepo` tree. jce hook:
       `JsonTreeConverter.loadDescriptor` calls `normalizeRepoTree()`. jc 289/289, jce 298/298.
-- [ ] Migration of existing `*_model.json` (incl. `sandbox/musterrk`): regenerated on next
-      `describe()`/`saveAs`; legacy files read fine via normalize.
-- [ ] wjj model editor retargeted from flat map to `rootRepo` tree; map re-flattened per command.
+- [x] Migration of existing `*_model.json`: `rootRepo` removed without legacy support (develop
+      cleanup); the one sandbox asset carrying it was converted once (`rootRepo` → `classesRepo`);
+      flat-map files (no repo keys) still load — the four repos are built in-memory on normalize.
+- [x] wjj model view with C5: the model view is the descriptor file's own EditTree, so the four
+      level repos render as trees directly; `ModelViewController` type index now also indexes
+      repo-`contents` list leaves (was map-key-only) — test `modelViewIndexesTypesFromFourRepoTrees`.
+      Package-segment rename propagation across all four repos: jc
+      `JsonModelDescriptor.renameRepoSegment(path, newSegment)` (test
+      `renameRepoSegmentPropagatesAcrossAllLevelRepos`); the wjj rename-menu wiring onto it is the
+      remaining UI step.
 - [x] **C5 four-repo persisted shape** (`feature/repo-split-four-levels`, done): `classesRepo`/
       `interfacesRepo`/`enumsRepo`/`strategiesRepo` fields on `JsonModelDescriptor` + meta-model,
       `describe()` classification per §3.6, `rootRepo` removed entirely (no legacy field),

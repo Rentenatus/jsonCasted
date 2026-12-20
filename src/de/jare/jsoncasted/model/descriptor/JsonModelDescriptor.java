@@ -483,6 +483,46 @@ public class JsonModelDescriptor {
         return view;
     }
 
+    /**
+     * Renames one package segment at {@code path} (dot-separated repo names, without the root's own
+     * name) to {@code newSegment} in **all four level repos** (C5, package-tree.md §3.5): the same
+     * package path may exist in several repos (class + enum in one package), so a segment rename must
+     * propagate everywhere or the package paths diverge. Returns the number of renamed segments.
+     *
+     * @param path       the package path whose last segment is renamed (e.g. {@code "de.jare.model"})
+     * @param newSegment the new segment name (must be a valid Java identifier, non-empty)
+     * @return how many repo nodes across the four repos were renamed
+     */
+    public int renameRepoSegment(String path, String newSegment) {
+        if (path == null || newSegment == null || newSegment.isBlank()
+                || !newSegment.matches("[A-Za-z_$][A-Za-z0-9_$]*")) {
+            throw new IllegalArgumentException("bad package segment rename: " + path + " -> " + newSegment);
+        }
+        int renamed = 0;
+        for (JsonRepo root : getAllRepos()) {
+            final List<JsonRepo> hits = new ArrayList<>();
+            collectByPath(root, "", path, hits);
+            for (JsonRepo hit : hits) {
+                hit.setRepoName(newSegment);
+                renamed++;
+            }
+        }
+        return renamed;
+    }
+
+    private static void collectByPath(JsonRepo node, String currentPath, String targetPath, List<JsonRepo> out) {
+        final String name = node.getRepoName() == null ? "" : node.getRepoName();
+        final String here = currentPath.isEmpty() ? name : currentPath + "." + name;
+        if (here.equals(targetPath)) {
+            out.add(node);
+        }
+        if (node.getSubRepos() != null) {
+            for (JsonRepo sub : node.getSubRepos()) {
+                collectByPath(sub, here, targetPath, out);
+            }
+        }
+    }
+
     /** True when the repo tree hosts at least one type leaf anywhere below. */
     public static boolean repoHasTypes(JsonRepo repo) {
         if (repo == null) {

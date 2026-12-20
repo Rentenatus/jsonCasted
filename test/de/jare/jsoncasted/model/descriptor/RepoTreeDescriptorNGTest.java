@@ -114,6 +114,32 @@ public class RepoTreeDescriptorNGTest {
         assertFalse(json.contains("\"rootRepo\""), "no rootRepo key persisted");
     }
 
+    /**
+     * C5 / review F4: renaming a package segment must propagate to the same path in ALL four level
+     * repos (a class and an enum may live in the same package in different repos).
+     */
+    @Test
+    public void renameRepoSegmentPropagatesAcrossAllLevelRepos() {
+        final JsonModelDescriptor d = new JsonModelDescriptor("renameTest");
+        final JsonTypeDescriptor cls = new JsonTypeDescriptor("de.jare.x.A");
+        final JsonTypeDescriptor en = new JsonTypeDescriptor("de.jare.x.E");
+        en.getPermittedValues().put("BASIS", "BASIS");
+        d.addType(cls);
+        d.addType(en);
+        JsonModelDescriptor.buildRepoTrees(d, null);
+        // both repos collapsed to root name "de.jare.x" (single chain holding the leaf package)
+        assertEquals(d.getClassesRepo().getRepoName(), "de.jare.x");
+        assertEquals(d.getEnumsRepo().getRepoName(), "de.jare.x");
+
+        final int renamed = d.renameRepoSegment("de.jare.x", "y");
+
+        assertEquals(renamed, 2, "segment renamed in classesRepo AND enumsRepo");
+        assertEquals(d.getClassesRepo().getRepoName(), "y");
+        assertEquals(d.getEnumsRepo().getRepoName(), "y");
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"), "leaf type name unchanged (FQN is derived)");
+        assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "enum leaf unchanged");
+    }
+
     private static boolean treeContains(JsonRepo repo, String typeName) {
         if (repo.getContents() != null) {
             for (Object c : repo.getContents()) {
@@ -163,7 +189,7 @@ public class RepoTreeDescriptorNGTest {
     }
 
     @Test
-    public void commonPackagePrefixCollapsesIntoRootRepoName() // C5: collapse is per level repo {
+    public void commonPackagePrefixCollapsesIntoRootRepoName() {
         final JsonModel m = new JsonModel("prefixTest");
         m.addBasicModel();
         m.newJsonReflectIndividually(PrefixA.class, "de.jare.jsoncasted.demo.A");
