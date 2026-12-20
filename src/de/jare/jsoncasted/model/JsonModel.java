@@ -56,6 +56,12 @@ public class JsonModel {
      * Additive, functionally neutral until the C5 four-repo tree routing lands.
      */
     final HashMap<String, JsonClass> strategies;
+    /**
+     * Level-repo → generator-key assignment (generation-levels.md §2): keys are
+     * {@code GeneratorSet.name} values of the bundle's generator documents, resolved by name
+     * (never by file name). Written into the descriptor by {@code describe()}.
+     */
+    final HashMap<String, String> generators;
     final JsonDefinitions definitionsRoot;
     private final HashMap<String, JsonRepoModel> repoModels;
 
@@ -76,6 +82,7 @@ public class JsonModel {
         this.interfaces = new HashMap<>();
         this.enums = new HashMap<>();
         this.strategies = new HashMap<>();
+        this.generators = new HashMap<>();
         this.repoModels = new HashMap<>();
         this.withSelfDescription = false;
         this.definitionsRoot = new JsonDefinitions(mName + JsonTerms.DEFINITIONS_SUFFIX);
@@ -420,6 +427,19 @@ public class JsonModel {
      */
     public JsonClass getJsonStrategy(String key) {
         return strategies.get(key.trim());
+    }
+
+    /**
+     * Assigns a generator set (by its {@code GeneratorSet.name} key) to a level repo
+     * ("classes"/"interfaces"/"enums"/"strategies"), generation-levels.md §2.
+     */
+    public void addGenerator(String repoKey, String genSetKey) {
+        generators.put(repoKey, genSetKey);
+    }
+
+    /** The generator key assigned to a level repo, or null when unassigned. */
+    public String getGeneratorKey(String repoKey) {
+        return generators.get(repoKey);
     }
 
     /**
@@ -1044,6 +1064,7 @@ public class JsonModel {
         context.withSelfDescription(this.withSelfDescription);
         context.setRootNodeCast(this.rootNodeCast);
         if (imports != null) { context.setImports(new ArrayList<>(imports)); } // provenance of model imports (dependent-models.md §4)
+        if (!generators.isEmpty()) { context.setGenerators(new HashMap<>(generators)); } // generation-levels.md §2
         List<JsonClass> orderedClasses = getClassesList();
         List<JsonInter> orderedInterfaces = getOrderedInterfacesList();
 

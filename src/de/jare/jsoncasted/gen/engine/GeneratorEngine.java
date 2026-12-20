@@ -84,6 +84,13 @@ public class GeneratorEngine {
     /** Settings of the set currently being generated (set in {@link #generate}); null-safe defaults otherwise. */
     private GeneratorSettings currentSettings;
 
+    /**
+     * When the bundle-level {@link #generate(JsonModelDescriptor, java.util.function.Function)} entry
+     * point dispatches per level repo, this holds the repo whose types the current pass covers;
+     * {@code null} = all own types (single-set legacy behavior).
+     */
+    private JsonRepo activeRepo;
+
     public GeneratorEngine() {
         this(Map.of(), new CalculatorRegistry());
     }
@@ -108,6 +115,73 @@ public class GeneratorEngine {
      * @param set the generator set document
      * @return the artifacts, never null
      */
+    /**
+     * Bundle-level entry point (generation-levels.md §2): resolves the generator set per level repo
+     * via the descriptor's {@code generators} map (repo → {@code GeneratorSet.name} key; keys resolve
+     * by NAME, never by file name — see {@link GeneratorSets}). Without a {@code generators} map the
+     * resolver is called with a {@code null} key and its set runs over all own types (the previous,
+     * single-set behavior). The output mode is derived from the level repo:
+     * classes/interfaces → WHOLESALE, enums/strategies → MERGE — MERGE is refused with a
+     * {@link GenException} until the merge engine lands, so user-editable M1a files are never
+     * silently overwritten.
+     *
+     * @param descriptor the model descriptor carrying the {@code generators} map
+     * @param keyResolver resolves a generator key (or null for the default) to a set; must not
+     *                    return null for a requested key
+     * @return the artifacts of all level repos, in deterministic order
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor,
+            java.util.function.Function<String, GeneratorSet> keyResolver) {
+        if (descriptor == null || keyResolver == null) {
+            throw new GenException("descriptor and keyResolver must not be null");
+        }
+        final Map<String, String> gens = descriptor.getGenerators();
+        if (gens == null || gens.isEmpty()) {
+            final GeneratorSet fallback = keyResolver.apply(null);
+            if (fallback == null) {
+                throw new GenException("no default generator set: resolver returned null for the null key"
+                        + " and the descriptor has no generators map");
+            }
+            return generate(descriptor, fallback);
+        }
+        final List<GenArtifact> all = new ArrayList<>();
+        for (JsonRepo root : descriptor.getAllRepos()) {
+            if (!JsonModelDescriptor.repoHasTypes(root)) {
+                continue;
+            }
+            final String repoKey = descriptor.repoKeyOf(root);
+            if (repoKey == null) {
+                continue;
+            }
+            if (modeOfRepoKey(repoKey) == OverwriteMode.MERGE) {
+                throw new GenException("level repo '" + repoKey + "' requires MERGE mode, but the merge engine"
+                        + " is not implemented yet (generation-levels.md §6.2) — refusing to touch user-editable"
+                        + " M1a files wholesale");
+            }
+            final String key = descriptor.generatorKeyOf(repoKey);
+            final GeneratorSet set = keyResolver.apply(key);
+            if (set == null) {
+                throw new GenException("unknown generator key '" + key + "' for level repo '" + repoKey
+                        + "' — keys are GeneratorSet names of the bundle's gen partition");
+            }
+            activeRepo = root;
+            try {
+                all.addAll(generate(descriptor, set));
+            } finally {
+                activeRepo = null;
+            }
+        }
+        return all;
+    }
+
+    /** The output mode of a level repo: classes/interfaces → WHOLESALE (M2), enums/strategies → MERGE (M1a). */
+    public static OverwriteMode modeOfRepoKey(String repoKey) {
+        return switch (repoKey) {
+            case "enums", "strategies" -> OverwriteMode.MERGE;
+            default -> OverwriteMode.WHOLESALE;
+        };
+    }
+
     public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSet set) {
         if (descriptor == null || set == null) {
             throw new GenException("descriptor and generator set must not be null");
@@ -190,7 +264,7 @@ public class GeneratorEngine {
                     // C5: collect repo nodes of all four level repos; PACKAGE dedups by package path,
                     // because the same package may occur in several repos (class + enum in one package)
                     final Set<String> seenPaths = new LinkedHashSet<>();
-                    for (JsonRepo root : descriptor.getAllRepos()) {
+                    for (JsonRepo root : activeRepo != null ? List.of(activeRepo) : descriptor.getAllRepos()) {
                         if (!JsonModelDescriptor.repoHasTypes(root)) {
                             continue; // C5: an empty level repo (e.g. no strategies modeled) emits no package-info/module-info
                         }
@@ -207,7 +281,7 @@ public class GeneratorEngine {
                 // dedup would drop the other levels' nodes and their types from the [REPO, TYPE] loop
                 final List<Object> nodes = new ArrayList<>();
                 if (repo == null) {
-                    for (JsonRepo root : descriptor.getAllRepos()) {
+                    for (JsonRepo root : activeRepo != null ? List.of(activeRepo) : descriptor.getAllRepos()) {
                         if (!JsonModelDescriptor.repoHasTypes(root)) {
                             continue;
                         }
@@ -282,8 +356,13 @@ public class GeneratorEngine {
         final List<JsonTypeDescriptor> result = new ArrayList<>();
         final Set<String> inTree = new LinkedHashSet<>();
         final List<JsonRepo> repos = descriptor.getAllRepos();
-        for (JsonRepo root : repos) {
-            collectTreeTypeNames(root, inTree);
+        if (activeRepo != null) {
+            // bundle-level dispatch: only the types of the currently active level repo
+            collectTreeTypeNames(activeRepo, inTree);
+        } else {
+            for (JsonRepo root : repos) {
+                collectTreeTypeNames(root, inTree);
+            }
         }
         for (String name : descriptor.getTypeNames()) {
             final JsonTypeDescriptor t = descriptor.getType(name);

@@ -63,6 +63,7 @@
     <class name="de.jare.jsoncasted.gen.GeneratorSetDefinitionNGTest"/>
     <class name="de.jare.jsoncasted.gen.GeneratorEngineNGTest"/>
     <class name="de.jare.jsoncasted.gen.CalculatorNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.GeneratorKeyWiringNGTest"/>
     <class name="de.jare.jsonconfig.def.JsonConfigFactoryNGTest"/>
         <class name="de.jare.jsoncasted.model.ReservedFieldGuardNGTest"/>
       <class name="de.jare.jsoncasted.model.ModelImportsNGTest"/>

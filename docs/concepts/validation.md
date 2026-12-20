@@ -168,14 +168,14 @@ can only run code-first because they need the `Class` object.
       marker-only; the model is still used in that case.
 - [ ] RuleSet loading per bundle (Validator-RK, §9): `.woodbundle.json` `"validation"` entries as data
       references — not yet wired.
-- [ ] **Generation-level rules** (`generation-levels.md` §3, package-tree.md C5 — concept decided,
-      implementation on `feature/repo-split-four-levels`) — hard ERRORs, checked bundle-wide on the
-      descriptor + `generators` map: every `generators` value resolves inside the bundle;
-      `classes`/`interfaces` keys must map to a `mode=OVERWRITE` generator with scope ending in
-      TYPE/CLASS, `strategies`/`enums` keys to `mode=MERGE` with scope ending in STRATEGY/ENUM;
-      one generator key never serves both an M2 repo and an M1a repo (one generated file, one
-      owner); strategy `implements` (leaf in `strategiesRepo`) must reference OWN M2 types only
-      (no EXTERNAL clones). Level itself is structural (repo membership, C5) and needs no rule.
+- [~] **Generation-level rules** (`generation-levels.md` §3, package-tree.md C5) — partially
+      implemented on `feature/repo-split-four-levels`: key resolution is enforced at **resolver
+      level**, not as a Lane-C descriptor rule — `GeneratorSets.require` throws on unknown keys and
+      `GeneratorEngine.generate(descriptor, keyResolver)` derives the mode from the level repo
+      (M1a → MERGE refused until the merge engine exists). Still open as Lane-C validator rules on
+      the descriptor: mode/scope match per key (OVERWRITE+TYPE/CLASS vs MERGE+STRATEGY/ENUM),
+      one-key-one-level disjointness, strategy `implements` referencing OWN M2 types only.
+      Level itself is structural (repo membership, C5) and needs no rule.
 
 ## 9. Decision: Validator-RK — domain validation rules as a JSON rule tree
 

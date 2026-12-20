@@ -183,6 +183,11 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
         // null/empty default, so description files only carry the field when imports exist.
         descriptModel.addField("imports", asString, JsonCollectionType.LIST);
+        // generation-level assignment (generation-levels.md §2): level repo -> GeneratorSet name key;
+        // keys resolve by NAME in the bundle's gen partition (GeneratorSets), never by file name
+        JsonMap generatorsMap = model.newRawJsonMapIndividually(JsonInstance.class, (String) null, asString);
+        generatorsMap.addAnnotation(JsonAnnotation.editString("map[${size}]"));
+        descriptModel.addField("generators", generatorsMap);
         descriptModel.addField("withSelfDescription", asBoolean, "isWithSelfDescription", "withSelfDescription");
         descriptModel.addField("rootNodeCast", asString, "getRootNodeCast", "setRootNodeCast");
         descriptModel.addAnnotation(JsonAnnotation.editString("${modelName}"));

@@ -58,6 +58,19 @@ via `_woodLink`, see generator-as-model §4). Absent entries get the default: cl
 built-in M2 overwrite generator; strategies/enums → built-in M1a merge generator. One GeneratorSet
 language for both levels; the difference is the `mode` on the generator, not the template language.
 
+**Implementation status (jc, `feature/repo-split-four-levels`):** the `generators` map exists on
+`JsonModel` (`addGenerator(repoKey, key)`) and `JsonModelDescriptor` (a `JsonInstance<String>`, so
+it survives the writer's `JsonMap` cast; persisted via `persistedView()` and the meta-model field
+in `JsonModelDescriptorDefinition`, `map[${size}]` display). Keys are **`GeneratorSet.name` values,
+never file names** — resolved by `de.jare.jsoncasted.gen.engine.GeneratorSets`
+(`indexByName`/`resolve`/`require`, duplicate or blank names → `GenException`,
+`loadFromDir` indexes a bundle's `gen` partition). The engine entry point
+`GeneratorEngine.generate(descriptor, keyResolver)` dispatches per level repo
+(`modeOfRepoKey`: classes/interfaces → WHOLESALE, enums/strategies → MERGE), restricts the run to
+the active repo's leaves, and without a `generators` map falls back to the single default set over
+all own types (previous behavior). **MERGE is refused with a `GenException` until the merge engine
+lands (§6.2)** — M1a files are never silently overwritten. Tests: `GeneratorKeyWiringNGTest` (9).
+
 `JsonRepo` tree). The **level is structural, not annotated**: a leaf under `classesRepo`/
 `interfacesRepo` is M2 (OVERWRITE), under `enumsRepo`/`strategiesRepo` it is M1a (MERGE). There is
 no `genKind` leaf attribute and no file-level `level` — what a leaf is, is read from the repo it

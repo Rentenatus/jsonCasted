@@ -80,6 +80,17 @@ public class JsonModelDescriptor {
      */
     private List<String> imports;
 
+    /**
+     * Generation-level assignment (generation-levels.md §2, package-tree.md C5): level-repo name
+     * → generator key. Keys are {@code GeneratorSet.name} values of generator documents in the
+     * bundle's gen partition (resolved by name, NOT by file name — see GeneratorSets). Repo keys:
+     * {@code classes}, {@code interfaces}, {@code enums}, {@code strategies}. {@code null}/empty
+     * means: no assignment — the engine falls back to the bundle's default generator set.
+     */
+    // JsonInstance (not a plain HashMap): the writer casts raw map field values to JsonInstance
+    // (JsonMap.keysForWriteIterator) — same as JsonTypeDescriptor.permittedValues
+    private JsonInstance<String> generators;
+
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
     private String rootNodeCast;
@@ -440,8 +451,8 @@ public class JsonModelDescriptor {
     /**
      * Returns the persisted view of this descriptor (package-tree.md §3.2, step 2): same model data, but
      * the flat {@code describedTypes} map holds only the non-modeled types (basic/primitive, root Object,
-     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the four repo trees
-     * tree. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
+     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the four repo
+     * trees. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
      * in the file; readers merge the tree back via {@link #normalizeRepoTree()}.
      *
      * @return the write view of this descriptor
@@ -452,6 +463,11 @@ public class JsonModelDescriptor {
         view.setRootNodeCast(rootNodeCast);
         if (imports != null) {
             view.setImports(new ArrayList<>(imports));
+        }
+        if (generators != null) {
+            final JsonInstance<String> copy = new JsonInstance<>();
+            copy.putAll(generators);
+            view.setGenerators(copy);
         }
         view.setDefinitionsRoot(definitionsRoot);
         final JsonInstance<JsonTypeDescriptor> persisted = new JsonInstance<>();
@@ -465,8 +481,7 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             repoDescriptors.forEach(view::addRepoDescriptor);
         }
-        // C5: the four level repos are the ONLY persisted shape; no legacy rootRepo
-        // migration in normalizeRepoTree/syncRepoTreeWithMap clears it) and never written again.
+        // C5: the four level repos are the ONLY persisted shape (no legacy rootRepo).
         // Empty level repos are skipped, so class-only models don't carry enumsRepo:{} noise.
         if (repoHasTypes(classesRepo)) {
             view.setClassesRepo(classesRepo);
@@ -753,6 +768,49 @@ public class JsonModelDescriptor {
      */
     public void setImports(List<String> imports) {
         this.imports = imports;
+    }
+
+    /**
+     * Returns the level-repo → generator-key assignment (generation-levels.md §2), or {@code null}
+     * when unassigned (null default keeps the field out of description files, withSkippingNulls).
+     */
+    public Map<String, String> getGenerators() {
+        return generators;
+    }
+
+    public void setGenerators(Map<String, String> generators) {
+        if (generators == null) {
+            this.generators = null;
+        } else {
+            final JsonInstance<String> copy = new JsonInstance<>();
+            copy.putAll(generators);
+            this.generators = copy;
+        }
+    }
+
+    /** The generator key assigned to the given level repo ("classes"/"interfaces"/"enums"/"strategies"), or null. */
+    public String generatorKeyOf(String repoKey) {
+        return generators == null ? null : generators.get(repoKey);
+    }
+
+    /**
+     * Maps a repo root object back to its level key ("classes"/"interfaces"/"enums"/"strategies"),
+     * or null when the repo is not one of the four level repos.
+     */
+    public String repoKeyOf(JsonRepo repo) {
+        if (repo == classesRepo) {
+            return "classes";
+        }
+        if (repo == interfacesRepo) {
+            return "interfaces";
+        }
+        if (repo == enumsRepo) {
+            return "enums";
+        }
+        if (repo == strategiesRepo) {
+            return "strategies";
+        }
+        return null;
     }
 
     /**
