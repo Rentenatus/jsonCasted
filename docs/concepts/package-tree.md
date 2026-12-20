@@ -1,6 +1,6 @@
 # Package Tree Concept (jc) — packages as a persisted repo tree in the model descriptor
 
-**Status:** decided in discussion (variant C4), not yet implemented. Complements
+**Status:** C5 (four level repos) implemented on `feature/repo-split-four-levels`; C4 superseded.  Complements
 `dependent-models.md` (model imports / PUBLIC visibility) and feeds wjj
 `docs/concepts/artifact-generation.md` + `docs/concepts/generator-as-model.md`.
 Variant **C5** (§3.6, supersedes the C4 single-`rootRepo` persisted shape): four repos —
@@ -208,8 +208,8 @@ re-flattened after each command. This is the main refactoring effort — jc core
       `JsonModelDescriptor.flattenRepoTrees()` is the read helper; roundtrip covered by
       `RepoTreeDescriptorNGTest` (jc suite 288/288). Field name chosen: `rootRepo`.
 - [x] Field name: **`rootRepo`** (avoids the `repoDescriptors` collision).
-- [ ] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
-      meta-model — writer + reader + wjj hard-mode add menu.
+- [x] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
+      meta-model — writer + reader + wjj hard-mode add menu (done with C4 step 1; C5 keeps it per repo)
 - [x] Own/foreign classification: **decided** (§3.4) — via `origin` EXTERNAL/DEEP_EXTERNAL from
       model imports, no `basePackage` needed. Optional: validator warning on OWN `java.*`/`javax.*` types.
 - [x] **Step 2 (done, `feature/generation-repo-tree` jc+jce)**: persisted `describedTypes` drops own

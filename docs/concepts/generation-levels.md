@@ -1,7 +1,11 @@
 # Generation Levels (M2 / M1a / M1b) — model extension with `strategies` + `enums` + `generators` (jc)
 
 **Status:** decided in discussion (Konzeptpapier „Die drei Generierungsebenen im JSON-Projekt",
-2026-12-20), concept only — not yet implemented. Complements `package-tree.md` (repo tree),
+2026-12-20). The model side is **implemented** on `feature/repo-split-four-levels`: `strategies`
+map on `JsonModel`, four level repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
+with structural level, `renameRepoSegment` propagation, engine scope/import handling
+(package-tree.md §3.6). Still open: the MERGE engine itself (sidecar base, JavaParser 3-way merge,
+abort policy, run report — §4/§6) and the phase-2 agent (§6.4). Complements `package-tree.md`,
 `dependent-models.md` (imports/visibility), `validation.md` (lanes), and feeds wjj
 `docs/concepts/generator-as-model.md` + `docs/concepts/artifact-generation.md`.
 
