@@ -41,75 +41,72 @@ New:
   `addStrategy(...)` / `getJsonStrategy(key)`.
 - `enums` already exists in code (`newJsonEnumByName`, `getJsonEnum`) — now classified as **M1a**
   (enum entries user-editable in the model, enum *methods* user-editable in the generated file).
-- **`generators: LIST<GeneratorAssignment>`** on `JsonModel` (and mirrored on
-  `JsonModelDescriptor`) — the assignment of model maps to generator keys:
+- **`generators` is a plain map repo→generatorKey** on `JsonModel` (mirrored on
+  `JsonModelDescriptor`):
 
 ```json
-"generators": [
-  { "target": "CLASSES",    "key": "m2-pojo" },
-  { "target": "INTERFACES", "key": "m2-pojo" },
-  { "target": "STRATEGIES", "key": "m1a-strategy" },
-  { "target": "ENUMS",      "key": "m1a-enum" }
-]
+"generators": { "classes": "m2-pojo", "interfaces": "m2-pojo",
+                "strategies": "m1a-strategy", "enums": "m1a-enum" }
 ```
 
-`key` resolves to a `GeneratorSet` **within the same bundle** (or an imported generator bundle via
-`_woodLink`, see generator-as-model §4). If `generators` is absent: default assignment —
-classes/interfaces → built-in M2 overwrite generator; strategies/enums → built-in M1a merge
-generator. One GeneratorSet language for both levels; the difference is the `mode` on the
-generator, not the template language.
+The key resolves to a `GeneratorSet` **within the same bundle** (or an imported generator bundle
+via `_woodLink`, see generator-as-model §4). Absent entries get the default: classes/interfaces →
+built-in M2 overwrite generator; strategies/enums → built-in M1a merge generator. One GeneratorSet
+language for both levels; the difference is the `mode` on the generator, not the template language.
 
-### 2.1 Mini example — what is read where (leaf vs. file)
+`JsonRepo` tree). The **level is structural, not annotated**: a leaf under `classesRepo`/
+`interfacesRepo` is M2 (OVERWRITE), under `enumsRepo`/`strategiesRepo` it is M1a (MERGE). There is
+no `genKind` leaf attribute and no file-level `level` — what a leaf is, is read from the repo it
+sits in. Classification on write (`describe()`): OWN + strategy marker → strategiesRepo; OWN +
+non-empty `permittedValues` → enumsRepo; OWN + `implementors` (interface) → interfacesRepo; else →
+classesRepo. Basic/primitive, root Object and EXTERNAL/DEEP_EXTERNAL entries stay in the flat
+`describedTypes` map as today and are never generated. Legacy files with a single `rootRepo` are
+split on load (permittedValues → enumsRepo, implementors → interfacesRepo, else classesRepo).
+
+### 2.1 Mini example — what is read where (repo vs. file)
 
 ```json
-// M2 model file rk-seed_model.json — leaves carry genKind CLASS/INTERFACE → OVERWRITE
-{ "modelName": "RkSeed", "level": "M2",
-  "rootRepo": { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
-    { "_class": "JsonTypeDescriptor", "typeName": "Calculator", "genKind": "INTERFACE" },
-    { "_class": "JsonTypeDescriptor", "typeName": "Tarif",      "genKind": "CLASS" } ] },
-  "generators": [ { "target": "CLASSES", "key": "m2-pojo" }, { "target": "INTERFACES", "key": "m2-pojo" } ] }
+// model file rk_model.json — four repos, 1:1 with the maps; level read from the repo
+{ "modelName": "Rk",
+  "classesRepo":    { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Tarif" } ] },
+  "interfacesRepo": { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Calculator", "implementors": ["…Beitragskalkulator"] } ] },
+  "enumsRepo":      { "repoName": "de.jare.musterrk.model.def", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Tarifart", "permittedValues": { "BASIS": "BASIS", "KOMFORT": "KOMFORT" } } ] },
+  "strategiesRepo": { "repoName": "de.jare.musterrk.strategy", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Beitragskalkulator",
+        "implements": ["de.jare.musterrk.model.Calculator"] } ] },
+  "generators": { "classes": "m2-pojo", "interfaces": "m2-pojo",
+                  "strategies": "m1a-strategy", "enums": "m1a-enum" } }
 
-// M1a strategy file rk-strategies_model.json (same bundle, imports the M2 file) —
-// leaves genKind STRATEGY/ENUM → MERGE; strategies may declare implements of M2 interfaces
-{ "modelName": "RkStrategies", "level": "M1a", "imports": ["rk-seed_model.json"],
-  "rootRepo": { "repoName": "de.jare.musterrk.strategy", "subRepos": [], "contents": [
-    { "_class": "JsonTypeDescriptor", "typeName": "Beitragskalkulator", "genKind": "STRATEGY",
-      "implements": ["de.jare.musterrk.model.Calculator"] },
-    { "_class": "JsonTypeDescriptor", "typeName": "Tarifart", "genKind": "ENUM",
-      "permittedValues": ["BASIS", "KOMFORT"] } ] },
-  "generators": [ { "target": "STRATEGIES", "key": "m1a-strategy" }, { "target": "ENUMS", "key": "m1a-enum" } ] }
-
-// M1b instance file produkt-42.json — no rootRepo/describedTypes/level, only _woodModel → deserialize only
-{ "_woodModel": "rk-seed_model.json", "_woodObjectId": "42", "produktArt": "KOMFORT",
-  "kalkulator": { "_woodLink": "rk-strategies_model.json::3" } }
+// M1b instance file produkt-42.json — no *Repo/describedTypes keys, only _woodModel → deserialize only
+{ "_woodModel": "rk_model.json", "_woodObjectId": "42", "produktArt": "KOMFORT",
+  "kalkulator": { "_woodLink": "rk_model.json::3" } }
 ```
 
 Reading rules:
 
-- **Leaf** → `genKind`: CLASS/INTERFACE = M2 artifact (OVERWRITE), ENUM/STRATEGY = M1a artifact
-  (MERGE), `origin` EXTERNAL/DEEP_EXTERNAL = referenced only, never generated.
-- **File** → has `rootRepo`/`describedTypes` = model file; `level` = M1a as soon as any OWN leaf is
-  ENUM/STRATEGY, else M2 ("one file, one level" — own leaves of the other kind are a validator
-  ERROR); the persisted `level` must match the leaves. Only `_woodModel` and no descriptor keys →
-  **M1b** instance. Both descriptor keys and `_woodModel` in one file → ERROR (no silent mixing).
-
-**Descriptor / repo tree** (`package-tree.md` C4): strategies and enums are leaves of the same
-`rootRepo` tree as classes, distinguished by a leaf attribute **`genKind: CLASS | INTERFACE | ENUM |
-STRATEGY`**. Flattening routes leaves by `genKind` into the four in-memory maps; `describe()`
-derives `genKind` from the source map. Basic/primitive and EXTERNAL/DEEP_EXTERNAL entries stay in
-the flat map as today and are never generated.
+- **Leaf** → the repo it sits in: `classesRepo`/`interfacesRepo` = M2 artifact (OVERWRITE),
+  `enumsRepo`/`strategiesRepo` = M1a artifact (MERGE), `origin` EXTERNAL/DEEP_EXTERNAL = referenced
+  only, never generated.
+- **File** → has any `*Repo`/`describedTypes` = model file (M2 and M1a repos may coexist — the level
+  is per repo, so no mixing problem). Only `_woodModel` and no descriptor keys → **M1b** instance.
+  Both descriptor keys and `_woodModel` in one file → ERROR (no silent mixing).
 
 ## 3. Mode and scope rules (hard, validator-enforced — see `validation.md` §8 additions)
 
-- An assignment `target = CLASSES|INTERFACES` must reference a generator with `mode = OVERWRITE`
-  and scope path ending in `TYPE`/`CLASS`.
-- An assignment `target = STRATEGIES|ENUMS` must reference a generator with `mode = MERGE` and
-  scope path ending in `STRATEGY` / `ENUM` (new scope kinds, generator-as-model §2).
-- `implements` of a strategy must reference OWN M2 interfaces/classes (EXTERNAL clones forbidden —
-  consistent with the construct guards).
-- `generators[].key` must resolve inside the bundle (unknown key → ERROR).
-- Disjointness: the same generator key must not be assigned to both an M2 and an M1a target
-  (one file, one owner — M2 and M1a never touch the same class).
+- `generators["classes"|"interfaces"]` must reference a generator with `mode = OVERWRITE` and
+  scope path ending in `TYPE`/`CLASS`; `generators["strategies"|"enums"]` must reference
+  `mode = MERGE` with scope path ending in `STRATEGY` / `ENUM` (new scope kinds,
+  generator-as-model §2). The level is read from the repo the leaf sits in (§2), so no per-leaf
+  annotation is validated.
+- `implements` of a strategy (leaf in `strategiesRepo`) must reference OWN M2
+  interfaces/classes (EXTERNAL clones forbidden — consistent with the construct guards).
+- Every `generators` value must resolve to a generator set inside the bundle (unknown key → ERROR).
+- Disjointness: the same generator key must not be assigned to both an M2 repo
+  (`classes`/`interfaces`) and an M1a repo (`strategies`/`enums`) — one generated file, one owner;
+  M2 and M1a never touch the same class.
 
 ## 4. Output semantics
 
@@ -155,7 +152,8 @@ merge driver for generated files — the deterministic core stays our own JavaPa
 
 ## 7. Cross-references
 
-- `package-tree.md` — repo tree hosts `genKind`-marked leaves, classification table extended (§3.3)
+- `package-tree.md` — C5: four repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
+  replace the single `rootRepo`; classification table extended (§3.3)
 - `definitions.md` — `JsonModel` maps incl. `strategies`, `generators`
 - `validation.md` — new hard rules (§3 above)
 - wjj `generator-as-model.md` — scope kinds `STRATEGY`/`ENUM`, `mode` OVERWRITE/MERGE, sidecar base

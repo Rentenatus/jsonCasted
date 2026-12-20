@@ -168,13 +168,14 @@ can only run code-first because they need the `Class` object.
       marker-only; the model is still used in that case.
 - [ ] RuleSet loading per bundle (Validator-RK, §9): `.woodbundle.json` `"validation"` entries as data
       references — not yet wired.
-- [ ] **Generation-level rules** (`generation-levels.md` §3, concept decided, implementation open) —
-      hard ERRORs, checked bundle-wide on the descriptor + `generators` assignments:
-      `generators[].key` resolves inside the bundle; a key assigned to CLASSES/INTERFACES must map to
-      a `mode=OVERWRITE` generator with scope ending in TYPE/CLASS; a key assigned to
-      STRATEGIES/ENUMS must map to `mode=MERGE` with scope ending in STRATEGY/ENUM; one generator key
-      must not serve both an M2 and an M1a target (one file, one owner); strategy `implements` must
-      reference OWN M2 types only (no EXTERNAL clones).
+- [ ] **Generation-level rules** (`generation-levels.md` §3, package-tree.md C5 — concept decided,
+      implementation on `feature/repo-split-four-levels`) — hard ERRORs, checked bundle-wide on the
+      descriptor + `generators` map: every `generators` value resolves inside the bundle;
+      `classes`/`interfaces` keys must map to a `mode=OVERWRITE` generator with scope ending in
+      TYPE/CLASS, `strategies`/`enums` keys to `mode=MERGE` with scope ending in STRATEGY/ENUM;
+      one generator key never serves both an M2 repo and an M1a repo (one generated file, one
+      owner); strategy `implements` (leaf in `strategiesRepo`) must reference OWN M2 types only
+      (no EXTERNAL clones). Level itself is structural (repo membership, C5) and needs no rule.
 
 ## 9. Decision: Validator-RK — domain validation rules as a JSON rule tree
 
