@@ -71,6 +71,13 @@ the active repo's leaves, and without a `generators` map falls back to the singl
 all own types (previous behavior). **MERGE is refused with a `GenException` until the merge engine
 lands (§6.2)** — M1a files are never silently overwritten. Tests: `GeneratorKeyWiringNGTest` (9).
 
+**Generator imports from a base bundle (generator-as-model.md §4, implemented):** keys also resolve
+against the `gen` partitions of the bundle's `.woodbundle.json` `imports` (via `BundleResolver`,
+see `GeneratorSets.loadForBundle`) — the own bundle's generator document with the same name wins
+(override, warned); unresolved imports warn but never block. `RefNode` fragments resolve across
+bundles via `self::id` / `<bundle>::id` / `<fileBase>::id` registrations. Tests:
+`GeneratorBundleImportNGTest` (5).
+
 `JsonRepo` tree). The **level is structural, not annotated**: a leaf under `classesRepo`/
 `interfacesRepo` is M2 (OVERWRITE), under `enumsRepo`/`strategiesRepo` it is M1a (MERGE). There is
 no `genKind` leaf attribute and no file-level `level` — what a leaf is, is read from the repo it

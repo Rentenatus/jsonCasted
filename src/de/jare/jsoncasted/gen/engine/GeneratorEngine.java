@@ -174,6 +174,28 @@ public class GeneratorEngine {
         return all;
     }
 
+    /**
+     * Bundle-level entry point with a loaded gen index (generator-as-model.md §4): generator keys
+     * resolve against {@link GeneratorSets.GenIndex#setsByName()} — the own bundle's gen partition plus
+     * its imports — and {@code RefNode} links resolve against the index's fragment map, so fragments
+     * may live in an imported (base) generator bundle ({@code "baseBundle::42"}).
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSets.GenIndex index) {
+        if (index == null) {
+            throw new GenException("gen index must not be null");
+        }
+        return withFragments(index.fragments()).generate(descriptor, index::require);
+    }
+
+    /** A copy of this engine with the given fragment map merged in (RefNode link → fragment). */
+    public GeneratorEngine withFragments(Map<String, TemplateNode> extra) {
+        final Map<String, TemplateNode> merged = new java.util.LinkedHashMap<>(fragments);
+        if (extra != null) {
+            merged.putAll(extra);
+        }
+        return new GeneratorEngine(merged, calculators);
+    }
+
     /** The output mode of a level repo: classes/interfaces → WHOLESALE (M2), enums/strategies → MERGE (M1a). */
     public static OverwriteMode modeOfRepoKey(String repoKey) {
         return switch (repoKey) {
