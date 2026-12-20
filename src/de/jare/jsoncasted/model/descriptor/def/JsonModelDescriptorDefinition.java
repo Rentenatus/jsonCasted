@@ -172,6 +172,14 @@ public class JsonModelDescriptorDefinition implements JsonItemDefinition {
         repoType.addField("subRepos", repoType, JsonCollectionType.LIST).makeAsDefinitional();
         // display template: a repo node renders as "Repository <repoName>" in tree and panes
         repoType.addAnnotation(JsonAnnotation.editString("Repository ${repoName}"));
+        // C5 four-repo persisted shape (package-tree.md §3.6): one repo per level map, 1:1.
+        // classesRepo/interfacesRepo = M2 (OVERWRITE), enumsRepo/strategiesRepo = M1a (MERGE).
+        descriptModel.addField("classesRepo", repoType, "getClassesRepo", "setClassesRepo");
+        descriptModel.addField("interfacesRepo", repoType, "getInterfacesRepo", "setInterfacesRepo");
+        descriptModel.addField("enumsRepo", repoType, "getEnumsRepo", "setEnumsRepo");
+        descriptModel.addField("strategiesRepo", repoType, "getStrategiesRepo", "setStrategiesRepo");
+        // legacy: old files carry a single rootRepo; split into the four repos on load
+        // (JsonModelDescriptor.migrateLegacyRootRepo), never written anymore
         descriptModel.addField("rootRepo", repoType, "getRootRepo", "setRootRepo");
         // model imports (dependent-models.md §4): the model references this model imports PUBLIC types from -
         // null/empty default, so description files only carry the field when imports exist.

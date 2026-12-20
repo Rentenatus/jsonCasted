@@ -91,6 +91,18 @@ public class JsonModelDescriptor {
      * write when null (withSkippingNulls).
      */
     private JsonRepo rootRepo;
+    /**
+     * Persisted package trees (package-tree.md C5): four repos, 1:1 with the level maps —
+     * {@code classesRepo}/{@code interfacesRepo} (M2, generated OVERWRITE) and
+     * {@code enumsRepo}/{@code strategiesRepo} (M1a, generated MERGE, generation-levels.md §2).
+     * The level is structural: a leaf's repo decides its level — no leaf annotation. Legacy files
+     * with a single {@link #rootRepo} are split on load by {@link #normalizeRepoTree()}.
+     * {@code null} until {@code describe()} builds them; skipped on write when null.
+     */
+    private JsonRepo classesRepo;
+    private JsonRepo interfacesRepo;
+    private JsonRepo enumsRepo;
+    private JsonRepo strategiesRepo;
     private transient volatile Map<String, List<JsonFieldDescriptor>> fieldMap;
     private transient volatile Map<String, List<JsonTypeDescriptor>> typesByField;
     // Lane C result of the last DescriptorValidationRunner run over this descriptor (validation.md §4);
@@ -147,6 +159,100 @@ public class JsonModelDescriptor {
         this.rootRepo = rootRepo;
     }
 
+    public JsonRepo getClassesRepo() {
+        return classesRepo;
+    }
+
+    public void setClassesRepo(JsonRepo classesRepo) {
+        this.classesRepo = classesRepo;
+    }
+
+    public JsonRepo getInterfacesRepo() {
+        return interfacesRepo;
+    }
+
+    public void setInterfacesRepo(JsonRepo interfacesRepo) {
+        this.interfacesRepo = interfacesRepo;
+    }
+
+    public JsonRepo getEnumsRepo() {
+        return enumsRepo;
+    }
+
+    public void setEnumsRepo(JsonRepo enumsRepo) {
+        this.enumsRepo = enumsRepo;
+    }
+
+    public JsonRepo getStrategiesRepo() {
+        return strategiesRepo;
+    }
+
+    public void setStrategiesRepo(JsonRepo strategiesRepo) {
+        this.strategiesRepo = strategiesRepo;
+    }
+
+    /**
+     * Returns all persisted repo roots (C5: the four level repos; a legacy {@link #rootRepo} counts
+     * as classes when the four are not set), never null entries.
+     */
+    public List<JsonRepo> getAllRepos() {
+        final List<JsonRepo> repos = new ArrayList<>();
+        if (classesRepo != null) {
+            repos.add(classesRepo);
+        }
+        if (interfacesRepo != null) {
+            repos.add(interfacesRepo);
+        }
+        if (enumsRepo != null) {
+            repos.add(enumsRepo);
+        }
+        if (strategiesRepo != null) {
+            repos.add(strategiesRepo);
+        }
+        if (repos.isEmpty() && rootRepo != null) {
+            repos.add(rootRepo);
+        }
+        return repos;
+    }
+
+    /**
+     * Level classification of a type for the C5 four-repo persisted view (package-tree.md §3.6):
+     * strategy marker → strategies, non-empty {@code permittedValues} → enums, non-empty
+     * {@code implementors} (interface) → interfaces, else classes.
+     *
+     * @return 0 = classes, 1 = interfaces, 2 = enums, 3 = strategies
+     */
+    public static int repoKindOf(JsonTypeDescriptor type) {
+        if (type.isStrategy()) {
+            return 3;
+        }
+        if (type.getPermittedValues() != null && !type.getPermittedValues().isEmpty()) {
+            return 2;
+        }
+        if (!type.getImplementors().isEmpty()) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private JsonRepo repoForKind(int kind) {
+        return switch (kind) {
+            case 1 -> interfacesRepo;
+            case 2 -> enumsRepo;
+            case 3 -> strategiesRepo;
+            default -> classesRepo;
+        };
+    }
+
+    private void setRepoForKind(int kind, JsonRepo repo) {
+        switch (kind) {
+            case 1 -> interfacesRepo = repo;
+            case 2 -> enumsRepo = repo;
+            case 3 -> strategiesRepo = repo;
+            default -> classesRepo = repo;
+        }
+    }
+
     /**
      * Returns the result of the last Lane-C validation run over this descriptor
      * (validation.md §4), or {@code null} if it was never validated.
@@ -168,8 +274,12 @@ public class JsonModelDescriptor {
      * an additional structure.
      */
     public void flattenRootRepoTypes() {
-        if (rootRepo != null) {
-            flattenRepo(rootRepo);
+        for (JsonRepo repo : getAllRepos()) {
+            flattenRepo(repo);
+        }
+        if (rootRepo != null && classesRepo == null && interfacesRepo == null
+                && enumsRepo == null && strategiesRepo == null) {
+            flattenRepo(rootRepo); // legacy single rootRepo, not yet migrated
         }
     }
 
@@ -195,7 +305,72 @@ public class JsonModelDescriptor {
      * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
      */
     public void normalizeRepoTree() {
+        migrateLegacyRootRepo();
         syncRepoTreeWithMap();
+    }
+
+    /**
+     * Legacy migration (package-tree.md §3.6): a file written with the old single {@link #rootRepo}
+     * shape is split into the four C5 repos by leaf classification ({@link #repoKindOf}):
+     * {@code permittedValues} → enumsRepo, {@code implementors} → interfacesRepo, else classesRepo
+     * (strategies did not exist under C4). After migration the four repos are set and
+     * {@link #rootRepo} is cleared, so the file is rewritten in the new shape on next save.
+     */
+    public void migrateLegacyRootRepo() {
+        if (rootRepo == null || classesRepo != null || interfacesRepo != null
+                || enumsRepo != null || strategiesRepo != null) {
+            return;
+        }
+        for (int kind = 0; kind < 4; kind++) {
+            setRepoForKind(kind, new JsonRepo(""));
+        }
+        splitRepoIntoKinds(rootRepo);
+        rootRepo = null;
+    }
+
+    private void splitRepoIntoKinds(JsonRepo legacyRoot) {
+        // collect (type, packagePath) with the full path incl. the (possibly collapsed) root name
+        final List<JsonTypeDescriptor> leaves = new ArrayList<>();
+        final List<String> paths = new ArrayList<>();
+        final String rootName = legacyRoot.getRepoName() == null ? "" : legacyRoot.getRepoName();
+        collectLegacyLeaves(legacyRoot, rootName, leaves, paths);
+        for (int i = 0; i < leaves.size(); i++) {
+            final JsonTypeDescriptor type = leaves.get(i);
+            final JsonRepo target = repoForKind(repoKindOf(type));
+            JsonRepo node = target;
+            final String pkg = paths.get(i);
+            if (pkg != null && !pkg.isEmpty()) {
+                for (String segment : pkg.split("\\.")) {
+                    node = childRepo(node, segment);
+                }
+            }
+            node.getContents().add(type);
+        }
+        for (int kind = 0; kind < 4; kind++) {
+            final JsonRepo root = repoForKind(kind);
+            if (root != null) {
+                collapseCommonPrefixIntoRoot(root);
+            }
+        }
+    }
+
+    private static void collectLegacyLeaves(JsonRepo repo, String path, List<JsonTypeDescriptor> leaves,
+            List<String> paths) {
+        if (repo.getContents() != null) {
+            for (Object content : repo.getContents()) {
+                if (content instanceof JsonTypeDescriptor type) {
+                    leaves.add(type);
+                    paths.add(path);
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                final String childPath = path == null || path.isEmpty() ? sub.getRepoName()
+                        : path + "." + sub.getRepoName();
+                collectLegacyLeaves(sub, childPath, leaves, paths);
+            }
+        }
     }
 
     /**
@@ -209,20 +384,21 @@ public class JsonModelDescriptor {
      */
     public void syncRepoTreeWithMap() {
         flattenRootRepoTypes();
-        if (rootRepo == null) {
-            rootRepo = buildRepoTree(this);
-            return;
+        for (int kind = 0; kind < 4; kind++) {
+            if (repoForKind(kind) == null) {
+                setRepoForKind(kind, new JsonRepo(""));
+            }
         }
         for (String typeName : getTypeNames()) {
             final JsonTypeDescriptor type = getType(typeName);
             if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
                     || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
-                continue; // same classification as buildRepoTree: basic/primitive/foreign never enter the tree
+                continue; // same classification as buildRepoTrees: basic/primitive/foreign never enter the trees
             }
-            if (treeContainsType(rootRepo, typeName)) {
+            if (treeContainsAnyType(typeName)) {
                 continue;
             }
-            JsonRepo node = rootRepo;
+            JsonRepo node = repoForKind(repoKindOf(type));
             final int dot = typeName.lastIndexOf('.');
             if (dot > 0) {
                 for (String segment : typeName.substring(0, dot).split("\\.")) {
@@ -231,6 +407,15 @@ public class JsonModelDescriptor {
             }
             node.getContents().add(type);
         }
+    }
+
+    private boolean treeContainsAnyType(String typeName) {
+        for (JsonRepo repo : getAllRepos()) {
+            if (treeContainsType(repo, typeName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean treeContainsType(JsonRepo repo, String typeName) {
@@ -305,6 +490,50 @@ public class JsonModelDescriptor {
     }
 
     /**
+     * Builds the four C5 package trees (package-tree.md §3.6) from the types of this descriptor:
+     * every type that is neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is classified
+     * by {@link #repoKindOf} into its level repo (classes/interfaces/enums/strategies) and placed
+     * into that repo's nested {@link JsonRepo} structure by package prefix, with the same
+     * builder-resolved-package rule and per-repo common-prefix collapse as {@link #buildRepoTree}.
+     * Sets the four repos on the context; the legacy {@link #rootRepo} is not touched.
+     *
+     * @param context         the descriptor whose types are grouped
+     * @param packageResolver maps a type name to its package ("" = default package); may be null
+     */
+    public static void buildRepoTrees(JsonModelDescriptor context, java.util.function.Function<String, String> packageResolver) {
+        final JsonRepo[] roots = new JsonRepo[]{new JsonRepo(""), new JsonRepo(""), new JsonRepo(""), new JsonRepo("")};
+        for (String typeName : context.getTypeNames()) {
+            final JsonTypeDescriptor type = context.getType(typeName);
+            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
+                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+                continue; // basic/primitive, root Object and foreign clones stay in the flat map
+            }
+            final int dot = typeName.lastIndexOf('.');
+            String pkg = dot > 0 ? typeName.substring(0, dot)
+                    : packageResolver == null ? "" : packageResolver.apply(typeName);
+            if (pkg == null || pkg.isBlank()) {
+                pkg = "";
+            }
+            JsonRepo node = roots[repoKindOf(type)];
+            if (!pkg.isEmpty()) {
+                for (String segment : pkg.split("\\.")) {
+                    node = childRepo(node, segment);
+                }
+            }
+            node.getContents().add(type);
+        }
+        for (int kind = 0; kind < 4; kind++) {
+            collapseCommonPrefixIntoRoot(roots[kind]);
+            switch (kind) {
+                case 1 -> context.setInterfacesRepo(roots[kind]);
+                case 2 -> context.setEnumsRepo(roots[kind]);
+                case 3 -> context.setStrategiesRepo(roots[kind]);
+                default -> context.setClassesRepo(roots[kind]);
+            }
+        }
+    }
+
+    /**
      * UX optimization of the package tree: when every own type sits below one common package prefix
      * (e.g. all under {@code de.jare.jsoncasted}) and no type lives in the default package, the prefix
      * chain is collapsed into the root repo's name — the root repo is then named
@@ -369,7 +598,15 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             repoDescriptors.forEach(view::addRepoDescriptor);
         }
-        view.setRootRepo(rootRepo);
+        // C5: the four level repos are the persisted shape; the legacy single rootRepo is only
+        // written when it was loaded from an old file and never migrated (normalizeRepoTree clears it)
+        view.setClassesRepo(classesRepo);
+        view.setInterfacesRepo(interfacesRepo);
+        view.setEnumsRepo(enumsRepo);
+        view.setStrategiesRepo(strategiesRepo);
+        if (classesRepo == null && interfacesRepo == null && enumsRepo == null && strategiesRepo == null) {
+            view.setRootRepo(rootRepo);
+        }
         return view;
     }
 
@@ -798,10 +1035,12 @@ public class JsonModelDescriptor {
                 adopted += adoptTypeEntry(entry.getKey(), entry.getValue());
             }
         }
-        // package-tree.md step 2: own types live in the rootRepo tree - their @ keys ride on the tree leaves
-        final JsonNode rootRepo = rawDescription.asObjectValues().get("rootRepo");
-        if (rootRepo != null && rootRepo.isObject()) {
-            adopted += adoptRepoValues(rootRepo);
+        // package-tree.md step 2 / C5: own types live in the repo trees - their @ keys ride on the tree leaves
+        for (String repoField : new String[]{"classesRepo", "interfacesRepo", "enumsRepo", "strategiesRepo", "rootRepo"}) {
+            final JsonNode repo = rawDescription.asObjectValues().get(repoField);
+            if (repo != null && repo.isObject()) {
+                adopted += adoptRepoValues(repo);
+            }
         }
         return adopted;
     }

@@ -37,7 +37,7 @@ import org.testng.annotations.Test;
 
 /**
  * Tests of the package tree in the model descriptor (package-tree.md, variant C4, first extension):
- * {@code JsonModel.describe()} presses own (OWN, non-primitive) types into the nested {@code rootRepo}
+ * {@code JsonModel.describe()} presses own (OWN, non-primitive) types into the nested {@code classesRepo}
  * structure by package segment. Basic/primitive types, the root Object and EXTERNAL/DEEP_EXTERNAL clones
  * stay in the flat {@code describedTypes} map and never enter the tree. The tree survives a
  * write/read roundtrip through the description file format.
@@ -53,6 +53,63 @@ public class RepoTreeDescriptorNGTest {
             }
         }
         return null;
+    }
+
+    /**
+     * C5 (package-tree.md §3.6): describe()/buildRepoTrees classifies own types into the four level
+     * repos — strategy marker → strategiesRepo, permittedValues → enumsRepo, implementors →
+     * interfacesRepo, else classesRepo. The level is structural (repo membership).
+     */
+    @Test
+    public void fourReposClassifiedByKind() {
+        final JsonModelDescriptor d = new JsonModelDescriptor("kinds");
+        final JsonTypeDescriptor cls = new JsonTypeDescriptor("de.jare.x.A");
+        final JsonTypeDescriptor en = new JsonTypeDescriptor("de.jare.x.E");
+        en.getPermittedValues().put("BASIS", "BASIS");
+        final JsonTypeDescriptor iface = new JsonTypeDescriptor("de.jare.x.I");
+        iface.addImplementor(cls);
+        final JsonTypeDescriptor strat = new JsonTypeDescriptor("de.jare.x.S");
+        strat.setStrategy(true);
+        d.addType(cls);
+        d.addType(en);
+        d.addType(iface);
+        d.addType(strat);
+
+        JsonModelDescriptor.buildRepoTrees(d, null);
+
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"), "plain class → classesRepo");
+        assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "permittedValues → enumsRepo");
+        assertTrue(treeContains(d.getInterfacesRepo(), "de.jare.x.I"), "implementors → interfacesRepo");
+        assertTrue(treeContains(d.getStrategiesRepo(), "de.jare.x.S"), "strategy marker → strategiesRepo");
+        assertNull(d.getRootRepo(), "C5 writes no legacy rootRepo");
+    }
+
+    /**
+     * C5 legacy migration: a file with the old single rootRepo is split on normalizeRepoTree —
+     * permittedValues → enumsRepo, implementors → interfacesRepo, else classesRepo; rootRepo cleared.
+     */
+    @Test
+    public void legacyRootRepoSplitsIntoFourReposOnNormalize() {
+        final JsonModelDescriptor d = new JsonModelDescriptor("legacySplit");
+        final JsonTypeDescriptor cls = new JsonTypeDescriptor("de.jare.x.A");
+        final JsonTypeDescriptor en = new JsonTypeDescriptor("de.jare.x.E");
+        en.getPermittedValues().put("BASIS", "BASIS");
+        d.addType(cls);
+        d.addType(en);
+        final JsonRepo legacy = new JsonRepo("");
+        final JsonRepo x = childRepoForTest(legacy, "de");
+        childRepoForTest(x, "jare");
+        childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x").getContents().add(cls);
+        childRepoForTest(childRepoForTest(childRepoForTest(childRepoForTest(legacy, "de"), "jare"), "x"), "x").getContents().add(en);
+        d.setRootRepo(legacy);
+
+        d.normalizeRepoTree();
+
+        assertNull(d.getRootRepo(), "legacy rootRepo cleared after migration");
+        assertTrue(treeContains(d.getClassesRepo(), "de.jare.x.A"), "class leaf → classesRepo");
+        assertTrue(treeContains(d.getEnumsRepo(), "de.jare.x.E"), "enum leaf → enumsRepo");
+        assertNotNull(d.getType("de.jare.x.A"), "map stays complete");
+        assertNotNull(d.getType("de.jare.x.E"), "map stays complete");
     }
 
     private static boolean treeContains(JsonRepo repo, String typeName) {
@@ -92,7 +149,7 @@ public class RepoTreeDescriptorNGTest {
     }
 
     /**
-     * describe() builds the rootRepo tree: own types grouped by package path, basic/primitive/Object and
+     * describe() builds the classesRepo tree: own types grouped by package path, basic/primitive/Object and
      * EXTERNAL clones only in the flat map, in-memory map stays complete.
      */
     public static class PrefixA {
@@ -111,7 +168,7 @@ public class RepoTreeDescriptorNGTest {
         m.newJsonReflectIndividually(PrefixB.class, "de.jare.jsoncasted.other.B");
         final JsonModelDescriptor desc = m.describe();
         desc.normalizeRepoTree();
-        final JsonRepo root = desc.getRootRepo();
+        final JsonRepo root = desc.getClassesRepo();
         assertEquals(root.getRepoName(), "de.jare.jsoncasted", "common prefix collapsed into the root repo name");
         assertTrue(root.getContents().isEmpty(), "no types in the root package");
         assertNotNull(child(root, "demo"), "demo is now a direct child of the collapsed root");
@@ -129,9 +186,9 @@ public class RepoTreeDescriptorNGTest {
         final JsonModelDescriptor desc = m.describe();
         desc.normalizeRepoTree();
         // the chain is absorbed until the node holding types: root = de.jare.jsoncasted.demo, A in root contents
-        assertEquals(desc.getRootRepo().getRepoName(), "de.jare.jsoncasted.demo");
-        assertTrue(treeContains(desc.getRootRepo(), "de.jare.jsoncasted.demo.A"));
-        assertTrue(treeContains(desc.getRootRepo(), "de.jare.jsoncasted.demo.sub.B"));
+        assertEquals(desc.getClassesRepo().getRepoName(), "de.jare.jsoncasted.demo");
+        assertTrue(treeContains(desc.getClassesRepo(), "de.jare.jsoncasted.demo.A"));
+        assertTrue(treeContains(desc.getClassesRepo(), "de.jare.jsoncasted.demo.sub.B"));
     }
 
     @Test
@@ -154,7 +211,7 @@ public class RepoTreeDescriptorNGTest {
         m.newJsonReflectIndividually(SharedBox.class, "SharedBox");
         final JsonModelDescriptor desc = m.describe();
         assertNotNull(desc.getType("SharedBox"), "flat map keeps the simple type name");
-        final JsonRepo root = desc.getRootRepo();
+        final JsonRepo root = desc.getClassesRepo();
         // single type -> the whole builder-resolved package chain collapses into the root name
         assertEquals(root.getRepoName(), "de.jare.impltest.lib", "builder-resolved package collapsed into root");
         assertTrue(root.getContents().stream().anyMatch(
@@ -176,14 +233,14 @@ public class RepoTreeDescriptorNGTest {
         // place treeonly.B under de/jare/sync
         final JsonRepo syncNode = childRepoForTest(childRepoForTest(root, "de"), "jare");
         childRepoForTest(syncNode, "sync").getContents().add(inTreeOnly);
-        desc.setRootRepo(root);
+        desc.setClassesRepo(root);
 
         desc.syncRepoTreeWithMap();
 
         assertNotNull(desc.getType("de.jare.sync.treeonly.B"), "tree leaf flattened into the map");
-        assertTrue(treeContains(desc.getRootRepo(), "de.jare.sync.maponly.A"),
+        assertTrue(treeContains(desc.getClassesRepo(), "de.jare.sync.maponly.A"),
                 "map-only own type inserted into the tree at its package path");
-        assertTrue(treeContains(desc.getRootRepo(), "de.jare.sync.treeonly.B"), "tree leaf stays");
+        assertTrue(treeContains(desc.getClassesRepo(), "de.jare.sync.treeonly.B"), "tree leaf stays");
     }
 
     private static JsonRepo childRepoForTest(JsonRepo parent, String segment) {
@@ -200,8 +257,8 @@ public class RepoTreeDescriptorNGTest {
     @Test
     public void describePressesOwnTypesIntoRepoTree() {
         final JsonModelDescriptor desc = modelWithImport().describe();
-        final JsonRepo root = desc.getRootRepo();
-        assertNotNull(root, "describe() builds the rootRepo tree");
+        final JsonRepo root = desc.getClassesRepo();
+        assertNotNull(root, "describe() builds the classesRepo tree");
         // common prefix de.jare collapsed into the root repo name (UX optimization)
         assertEquals(root.getRepoName(), "de.jare", "common prefix collapsed into the root repo name");
 
@@ -247,7 +304,7 @@ public class RepoTreeDescriptorNGTest {
     }
 
     /**
-     * Roundtrip step 2: the persisted file carries own types ONLY in the rootRepo tree; the flat
+     * Roundtrip step 2: the persisted file carries own types ONLY in the classesRepo tree; the flat
      * describedTypes map holds only non-modeled types (basic/primitive, EXTERNAL clones). After load,
      * normalizeRepoTree() merges the tree back into the in-memory map.
      */
@@ -256,7 +313,7 @@ public class RepoTreeDescriptorNGTest {
         final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
         final JsonModelDescriptor desc = modelWithImport().describe();
         final String json = JsonObjectWriter.writeToString(desc.persistedView(), def, def.getRootClass());
-        assertTrue(json.contains("\"rootRepo\""), "rootRepo is persisted into the description file");
+        assertTrue(json.contains("\"classesRepo\""), "classesRepo is persisted into the description file");
 
         final JsonResource raw = JsonParserService.parse(json, JsonDebugLevel.SIMPLE);
         final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);
@@ -265,9 +322,9 @@ public class RepoTreeDescriptorNGTest {
 
         // persisted flat map holds no own types - they live only in the tree
         assertNull(reloaded.getType(SharedBox.class.getTypeName()), "own type not in the persisted flat map");
-        assertNotNull(reloaded.getRootRepo(), "rootRepo read back from file");
-        assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "own type as tree leaf");
-        assertFalse(treeContains(reloaded.getRootRepo(), "String"), "basic type not in tree");
+        assertNotNull(reloaded.getClassesRepo(), "classesRepo read back from file");
+        assertTrue(treeContains(reloaded.getClassesRepo(), SharedBox.class.getTypeName()), "own type as tree leaf");
+        assertFalse(treeContains(reloaded.getClassesRepo(), "String"), "basic type not in tree");
         assertNotNull(reloaded.getType("String"), "basic type in persisted map");
         assertNotNull(reloaded.getType(SharedRefBox.class.getTypeName()), "EXTERNAL clone in persisted map");
 
@@ -279,14 +336,14 @@ public class RepoTreeDescriptorNGTest {
     }
 
     /**
-     * Legacy format: a description file with a complete flat map and no rootRepo still reads correctly;
+     * Legacy format: a description file with a complete flat map and no repo tree still reads correctly;
      * normalizeRepoTree() builds the tree from the map in-memory.
      */
     @Test
     public void legacyFlatMapFileStillReadable() throws Exception {
         final JsonModelDescriptorDefinition def = JsonModelDescriptorDefinition.getInstance();
         final JsonModelDescriptor desc = modelWithImport().describe();
-        desc.setRootRepo(null); // simulate a legacy file: complete flat map, no tree
+        desc.setClassesRepo(null); desc.setInterfacesRepo(null); desc.setEnumsRepo(null); desc.setStrategiesRepo(null); // simulate a legacy file: complete flat map, no tree
         final String legacyJson = JsonObjectWriter.writeToString(desc, def, def.getRootClass());
         assertFalse(legacyJson.contains("\"rootRepo\""), "legacy file has no rootRepo");
 
@@ -294,12 +351,12 @@ public class RepoTreeDescriptorNGTest {
         final WoodResolution res = JsonParser.parse(raw, def.getDescriptor(), def.getRootClass().getcName(), JsonDebugLevel.SIMPLE);
         final JsonModelDescriptor reloaded =
                 (JsonModelDescriptor) JsonBuilder.buildInstance(def.getModel(), false, res.getAnswer());
-        assertNull(reloaded.getRootRepo(), "legacy file has no tree");
+        assertNull(reloaded.getClassesRepo(), "legacy file has no tree");
         assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "legacy map is complete on load");
 
         reloaded.normalizeRepoTree();
-        assertNotNull(reloaded.getRootRepo(), "tree built from legacy map");
-        assertTrue(treeContains(reloaded.getRootRepo(), SharedBox.class.getTypeName()), "own type in tree after normalize");
+        assertNotNull(reloaded.getClassesRepo(), "tree built from legacy map");
+        assertTrue(treeContains(reloaded.getClassesRepo(), SharedBox.class.getTypeName()), "own type in tree after normalize");
         assertNotNull(reloaded.getType(SharedBox.class.getTypeName()), "map stays complete");
     }
 

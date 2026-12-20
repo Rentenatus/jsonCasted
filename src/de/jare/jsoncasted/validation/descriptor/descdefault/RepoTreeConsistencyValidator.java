@@ -12,6 +12,7 @@ import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.validation.descriptor.DescriptorValidationContext;
 import de.jare.jsoncasted.validation.descriptor.ModelDescriptorValidator;
+import java.util.List;
 
 /**
  * Model-level rule of the package tree (package-tree.md, variant C4): the persisted
@@ -32,13 +33,17 @@ public class RepoTreeConsistencyValidator implements ModelDescriptorValidator {
 
     @Override
     public void validate(JsonModelDescriptor descriptor, DescriptorValidationContext context) {
-        final JsonRepo root = descriptor.getRootRepo();
-        if (root == null) {
+        // C5 (package-tree.md §3.6): the persisted shape is the four level repos; a legacy
+        // single rootRepo is valid input and migrated on load (migrateLegacyRootRepo)
+        final List<JsonRepo> roots = descriptor.getAllRepos();
+        if (roots.isEmpty()) {
             context.info(TREE_MISSING_CODE,
-                    "no rootRepo tree (legacy flat file) - normalizeRepoTree builds it on load", descriptor);
+                    "no repo trees (legacy flat file) - normalizeRepoTree builds them on load", descriptor);
             return;
         }
-        checkRepo(root, descriptor, context);
+        for (JsonRepo root : roots) {
+            checkRepo(root, descriptor, context);
+        }
     }
 
     private void checkRepo(JsonRepo repo, JsonModelDescriptor descriptor, DescriptorValidationContext context) {

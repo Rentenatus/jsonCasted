@@ -187,8 +187,14 @@ public class GeneratorEngine {
             case PACKAGE, REPO -> {
                 final List<Object> nodes = new ArrayList<>();
                 if (repo == null) {
-                    if (descriptor.getRootRepo() != null) {
-                        collectRepos(descriptor.getRootRepo(), nodes); // all repo nodes incl. root
+                    // C5: collect repo nodes of all four level repos; PACKAGE dedups by package path,
+                    // because the same package may occur in several repos (class + enum in one package)
+                    final Set<String> seenPaths = new LinkedHashSet<>();
+                    for (JsonRepo root : descriptor.getAllRepos()) {
+                        if (!hasAnyType(root)) {
+                            continue; // C5: an empty level repo (e.g. no strategies modeled) emits no package-info/module-info
+                        }
+                        collectReposDedup(root, nodes, seenPaths, rootPathPrefix(root), new ArrayList<>());
                     }
                 } else if (repo.getSubRepos() != null) {
                     nodes.addAll(repo.getSubRepos()); // nested: children of the current repo frame
@@ -236,12 +242,50 @@ public class GeneratorEngine {
         }
     }
 
+    /** True when the repo tree hosts at least one type leaf anywhere below. */
+    private static boolean hasAnyType(JsonRepo repo) {
+        if (repo.getContents() != null) {
+            for (Object c : repo.getContents()) {
+                if (c instanceof JsonTypeDescriptor) {
+                    return true;
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                if (hasAnyType(sub)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** C5: like {@link #collectRepos}, but PACKAGE-scope dedups repo nodes by their package path. */
+    private static void collectReposDedup(JsonRepo repo, List<Object> out, Set<String> seenPaths,
+            List<String> prefix, List<String> path) {
+        final List<String> here = new ArrayList<>(prefix);
+        here.addAll(path);
+        final String pathStr = String.join(".", here);
+        if (seenPaths.add(pathStr)) {
+            out.add(repo);
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                final List<String> subPath = new ArrayList<>(path);
+                subPath.add(sub.getRepoName());
+                collectReposDedup(sub, out, seenPaths, prefix, subPath);
+            }
+        }
+    }
+
     /** Own modeled types: hosted in the rootRepo tree (C4); a legacy flat map falls back to origin/primitive filters. */
     private List<JsonTypeDescriptor> ownTypes(JsonModelDescriptor descriptor, ScopeSelector selector) {
         final List<JsonTypeDescriptor> result = new ArrayList<>();
         final Set<String> inTree = new LinkedHashSet<>();
-        if (descriptor.getRootRepo() != null) {
-            collectTreeTypeNames(descriptor.getRootRepo(), inTree);
+        final List<JsonRepo> repos = descriptor.getAllRepos();
+        for (JsonRepo root : repos) {
+            collectTreeTypeNames(root, inTree);
         }
         for (String name : descriptor.getTypeNames()) {
             final JsonTypeDescriptor t = descriptor.getType(name);
@@ -249,7 +293,7 @@ public class GeneratorEngine {
                 continue;
             }
             final boolean own = inTree.contains(name)
-                    || (descriptor.getRootRepo() == null
+                    || (repos.isEmpty()
                         && !JsonTypeOrigin.isExternal(t.getOrigin())
                         && !t.isPrimitive()
                         && !BASIC_NAMES.contains(name));
@@ -829,12 +873,12 @@ public class GeneratorEngine {
     }
 
     // ------------------------------------------------------------------
-    // package resolution from the rootRepo tree (package-tree.md C4)
+    // package resolution from the repo trees (package-tree.md C5: four level repos)
     // ------------------------------------------------------------------
 
     private static String packageOf(JsonModelDescriptor descriptor, String typeName) {
-        if (descriptor.getRootRepo() != null) {
-            final String found = findPackage(descriptor.getRootRepo(), typeName, rootPathPrefix(descriptor.getRootRepo()));
+        for (JsonRepo root : descriptor.getAllRepos()) { // C5: search all four level repos
+            final String found = findPackage(root, typeName, rootPathPrefix(root));
             if (found != null) {
                 return found;
             }
@@ -877,9 +921,13 @@ public class GeneratorEngine {
         if (element instanceof JsonTypeDescriptor td) {
             return packageOf(descriptor, td.getTypeName());
         }
-        if (element instanceof JsonRepo repo && descriptor.getRootRepo() != null) {
-            final String p = findRepoPath(descriptor.getRootRepo(), repo, rootPathPrefix(descriptor.getRootRepo()));
-            return p == null ? "" : p;
+        if (element instanceof JsonRepo repo) {
+            for (JsonRepo root : descriptor.getAllRepos()) { // C5: search all four level repos
+                final String p = findRepoPath(root, repo, rootPathPrefix(root));
+                if (p != null) {
+                    return p;
+                }
+            }
         }
         return "";
     }
