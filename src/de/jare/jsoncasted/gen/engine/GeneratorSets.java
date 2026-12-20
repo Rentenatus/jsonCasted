@@ -90,6 +90,12 @@ public final class GeneratorSets {
 
     /** Resolves a key or throws — the validator rule "generators key must resolve in the bundle". */
     public static GeneratorSet require(Map<String, GeneratorSet> byName, String key) {
+        if (key == null) {
+            // a generators map exists but assigns no key to this level repo, and the resolver has no
+            // default for the null key (resolve() maps null to null by design)
+            throw new GenException("no generator key assigned for this level repo and no default generator"
+                    + " set for the null key. Known keys: " + byName.keySet());
+        }
         final GeneratorSet set = resolve(byName, key);
         if (set == null) {
             throw new GenException("unknown generator key '" + key + "' — not found in the bundle's gen"

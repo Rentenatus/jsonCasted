@@ -206,6 +206,18 @@ public class GeneratorKeyWiringNGTest {
     }
 
     @Test
+    public void missingKeyForALevelRepoGetsTheDefaultMessageNotUnknownKeyNull() {
+        final JsonModelDescriptor d = classModel();
+        // generators map exists but assigns no key to "classes" -> resolver.apply(null) -> require(null)
+        d.setGenerators(new HashMap<>(Map.of("enums", "m1a")));
+        final GenException ex = expectThrows(GenException.class,
+                () -> new GeneratorEngine().generate(d, k -> GeneratorSets.require(
+                        GeneratorSets.indexByName(List.of(namedSet("m1a", "// x"))), k)));
+        assertTrue(ex.getMessage().contains("no generator key assigned"), "null key gets the default message: " + ex.getMessage());
+        assertFalse(ex.getMessage().contains("'null'"), "not the misleading 'unknown key null': " + ex.getMessage());
+    }
+
+    @Test
     public void modeOfRepoKeyDerivesFromLevel() {
         assertEquals(GeneratorEngine.modeOfRepoKey("classes"), OverwriteMode.WHOLESALE);
         assertEquals(GeneratorEngine.modeOfRepoKey("interfaces"), OverwriteMode.WHOLESALE);
