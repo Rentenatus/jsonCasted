@@ -134,12 +134,16 @@ Reading rules:
 
 ## 5. Bundle layout
 
-A bundle may carry **two model files**: the M2 model file (classes/interfaces, `mode: "model-first"`
-bundle flag) and the M1a strategy file (enums + strategies + their `generators` assignments) in the
-same bundle — the validator checks the disjointness rules bundle-wide, so "same bundle" is the
-minimum enforcement boundary, "one file in the model" stays the goal. Generator settings can be
-anchored for the whole model in the bundle; the strategy file describes repos with strategies and
-enum entries (e.g. `Tarifierungsart`).
+A model file carries the four repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`,
+C5) — M2 and M1a may coexist in one file, since the level is per repo. A bundle with
+`mode: "model-first"` may alternatively split them into separate M2/M1a model files; the validator
+checks the disjointness rules bundle-wide, so "same bundle" is the minimum enforcement boundary.
+Generator settings can be anchored for the whole model in the bundle (`generators` repo→key map);
+the M1a repos describe strategies and enum entries (e.g. `Tarifierungsart`).
+
+**Read/write asymmetry (F6):** the transient strategy marker exists only on the write path
+(`JsonModel.describe`); a leaf read from a file is classified by the repo it sits in — repo
+membership is authoritative on read, the marker is never serialized.
 
 ## 6. Phase-2 agent (optional)
 

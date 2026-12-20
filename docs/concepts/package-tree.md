@@ -42,14 +42,14 @@ hierarchy — in EMF the *container* defines the package, not the class name.
   via `JsonRepoModel.getOrCreateRepo()` — recursion and polymorphic contents are **proven expressible**
   in a meta-model. `@allowedTypeKeys` (`repositories.md`) can restrict `contents` children.
 
-## 3. Decision — variant C4: persisted repo tree, in-memory flat map stays
+## 3. Decision — variant C4 (superseded by C5, §3.6): persisted repo tree, in-memory flat map stays
 
 Options analyzed: A (typeName=FQN convention only), B (explicit `packageName` field), C1 (tree replaces
 map), C2 (map stays, tree is a computed view), C3 (map + tree as dual data), **C4 (chosen)**: the
 persisted descriptor carries a single root repo tree; the flat map remains in-memory as a complete
 cache and keeps the non-modeled types persisted.
 
-### 3.1 Persisted structure
+### 3.1 Persisted structure (C4 — superseded by C5 §3.6: four repos; rootRepo is load-only legacy)
 
 ```json
 {
@@ -157,6 +157,9 @@ Own vs. foreign is decided by **model imports, not by package heuristics** — t
   `ModelViewController`, python_api export/import) keep working unchanged.
 - Rename semantics: renaming a package segment = change `repoName` (FQN is computed, nothing else to
   rewrite); renaming a type = change the simple name in the tree + the map key, link-aware as today.
+  **C5:** the same package path may exist in several of the four repos — a segment rename must be
+  applied to the same path in ALL four repos (wjj rename handler propagates), otherwise the package
+  paths diverge and `package-info.java` would be emitted twice (engine dedups identical paths only).
 
 ### 3.6 Variant C5 — four repos, 1:1 with the level maps (chosen; supersedes the C4 persisted shape)
 
