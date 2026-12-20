@@ -1,38 +1,6 @@
 {
   "_woodDefinitions": [{
-      "_woodObjectId": 87,
-      "fieldName": "sameCollection",
-      "typeName": "Boolean",
-      "collectionType": "none",
-      "sameCollection": true,
-      "equalsCollection": false,
-      "required": true,
-      "constructorParam": false,
-      "getter": "isSameCollection",
-      "setter": "setSameCollection",
-      "kind": "ATTRIBUTE",
-      "sortKey": 12500
-    }, 
-    {
-      "_woodObjectId": 85,
-      "fieldName": "typeName",
-      "typeName": "String",
-      "collectionType": "none",
-      "sameCollection": true,
-      "equalsCollection": false,
-      "required": true,
-      "constructorParam": true,
-      "getter": "getTypeName",
-      "setter": "setTypeName",
-      "kind": "ATTRIBUTE",
-      "sortKey": 11000
-    }, 
-    {
-      "_woodObjectId": 89,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 86,
+      "_woodObjectId": 77,
       "fieldName": "collectionType",
       "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
       "collectionType": "none",
@@ -46,7 +14,21 @@
       "sortKey": 12000
     }, 
     {
-      "_woodObjectId": 88,
+      "_woodObjectId": 78,
+      "fieldName": "sameCollection",
+      "typeName": "Boolean",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "isSameCollection",
+      "setter": "setSameCollection",
+      "kind": "ATTRIBUTE",
+      "sortKey": 12500
+    }, 
+    {
+      "_woodObjectId": 79,
       "fieldName": "equalsCollection",
       "typeName": "Boolean",
       "collectionType": "none",
@@ -58,47 +40,30 @@
       "setter": "setEqualsCollection",
       "kind": "ATTRIBUTE",
       "sortKey": 12600
+    }, 
+    {
+      "_woodObjectId": 76,
+      "fieldName": "typeName",
+      "typeName": "String",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": true,
+      "getter": "getTypeName",
+      "setter": "setTypeName",
+      "kind": "ATTRIBUTE",
+      "sortKey": 11000
+    }, 
+    {
+      "_woodObjectId": 80,
+      "name": "doc:*"
     }],
   "_woodObjectId": 1,
   "modelName": "Full Model",
   "describedTypes": {
-    "de.jare.jsoncasted.model.JsonTypeOrigin": {
-      "_woodObjectId": 3,
-      "typeName": "de.jare.jsoncasted.model.JsonTypeOrigin",
-      "nodeType": "STRING",
-      "skippingNulls": false,
-      "primitive": true,
-      "reflective": false,
-      "annotations": [{
-          "name": "doc:*"
-        }
-        ],
-      "permittedValues": {
-        "deep_external": "DEEP_EXTERNAL",
-        "external": "EXTERNAL",
-        "own": "OWN"
-      }
-    },
-    "de.jare.jsoncasted.model.FieldKind": {
-      "_woodObjectId": 6,
-      "typeName": "de.jare.jsoncasted.model.FieldKind",
-      "nodeType": "STRING",
-      "skippingNulls": false,
-      "primitive": true,
-      "reflective": false,
-      "annotations": [{
-          "name": "doc:*"
-        }
-        ],
-      "permittedValues": {
-        "REFERENCE": "Reference",
-        "ATTRIBUTE": "Attribute",
-        "CONTAINMENT": "Containment",
-        "DEFINITIONAL": "Definiitional"
-      }
-    },
     "double": {
-      "_woodObjectId": 9,
+      "_woodObjectId": 3,
       "typeName": "double",
       "nodeType": "NUMBER",
       "skippingNulls": false,
@@ -110,7 +75,7 @@
         ]
     },
     "String": {
-      "_woodObjectId": 11,
+      "_woodObjectId": 5,
       "typeName": "String",
       "nodeType": "STRING",
       "skippingNulls": false,
@@ -122,7 +87,7 @@
         ]
     },
     "float": {
-      "_woodObjectId": 13,
+      "_woodObjectId": 7,
       "typeName": "float",
       "nodeType": "NUMBER",
       "skippingNulls": false,
@@ -134,7 +99,7 @@
         ]
     },
     "Double": {
-      "_woodObjectId": 15,
+      "_woodObjectId": 9,
       "typeName": "Double",
       "nodeType": "NUMBER",
       "skippingNulls": false,
@@ -146,7 +111,7 @@
         ]
     },
     "long": {
-      "_woodObjectId": 17,
+      "_woodObjectId": 11,
       "typeName": "long",
       "nodeType": "LONG",
       "skippingNulls": false,
@@ -158,7 +123,7 @@
         ]
     },
     "int": {
-      "_woodObjectId": 19,
+      "_woodObjectId": 13,
       "typeName": "int",
       "nodeType": "LONG",
       "skippingNulls": false,
@@ -170,7 +135,7 @@
         ]
     },
     "de.jare.jsoncasted.lang.JsonNodeType": {
-      "_woodObjectId": 21,
+      "_woodObjectId": 15,
       "typeName": "de.jare.jsoncasted.lang.JsonNodeType",
       "nodeType": "STRING",
       "skippingNulls": false,
@@ -182,7 +147,7 @@
         ]
     },
     "Integer": {
-      "_woodObjectId": 23,
+      "_woodObjectId": 17,
       "typeName": "Integer",
       "nodeType": "LONG",
       "skippingNulls": false,
@@ -194,7 +159,7 @@
         ]
     },
     "Float": {
-      "_woodObjectId": 25,
+      "_woodObjectId": 19,
       "typeName": "Float",
       "nodeType": "NUMBER",
       "skippingNulls": false,
@@ -206,7 +171,7 @@
         ]
     },
     "boolean": {
-      "_woodObjectId": 27,
+      "_woodObjectId": 21,
       "typeName": "boolean",
       "nodeType": "BOOLEAN",
       "skippingNulls": false,
@@ -217,24 +182,8 @@
         }
         ]
     },
-    "de.jare.jsoncasted.model.JsonTypeVisibility": {
-      "_woodObjectId": 29,
-      "typeName": "de.jare.jsoncasted.model.JsonTypeVisibility",
-      "nodeType": "STRING",
-      "skippingNulls": false,
-      "primitive": true,
-      "reflective": false,
-      "annotations": [{
-          "name": "doc:*"
-        }
-        ],
-      "permittedValues": {
-        "public": "PUBLIC",
-        "protected": "PROTECTED"
-      }
-    },
     "de.jare.jsoncasted.model.JsonCollectionType": {
-      "_woodObjectId": 32,
+      "_woodObjectId": 23,
       "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
       "nodeType": "STRING",
       "skippingNulls": false,
@@ -246,7 +195,7 @@
         ]
     },
     "Long": {
-      "_woodObjectId": 34,
+      "_woodObjectId": 25,
       "typeName": "Long",
       "nodeType": "LONG",
       "skippingNulls": false,
@@ -258,7 +207,7 @@
         ]
     },
     "Object": {
-      "_woodObjectId": 36,
+      "_woodObjectId": 27,
       "typeName": "Object",
       "nodeType": "OBJECT",
       "skippingNulls": false,
@@ -266,7 +215,7 @@
       "reflective": false
     },
     "Boolean": {
-      "_woodObjectId": 37,
+      "_woodObjectId": 28,
       "typeName": "Boolean",
       "nodeType": "BOOLEAN",
       "skippingNulls": false,
@@ -279,21 +228,21 @@
     }
   },
   "repoDescriptors": {},
-  "rootRepo": {
+  "classesRepo": {
     "repoName": "de.jare.jsoncasted",
     "subRepos": [{
-        "_woodObjectId": 41,
+        "_woodObjectId": 32,
         "repoName": "lang",
         "contents": [{
             "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-            "_woodObjectId": 42,
+            "_woodObjectId": 33,
             "typeName": "de.jare.jsoncasted.lang.JsonInstance<String>",
             "nodeType": "OBJECT",
             "skippingNulls": false,
             "primitive": false,
             "reflective": false,
             "mappingAllFields": {
-              "_woodObjectId": 43,
+              "_woodObjectId": 34,
               "typeName": "String",
               "collectionType": "none",
               "sameCollection": true,
@@ -306,23 +255,23 @@
           }
           ],
         "subRepos": [{
-            "_woodObjectId": 45,
+            "_woodObjectId": 36,
             "repoName": "JsonInstance<de",
             "subRepos": [{
-                "_woodObjectId": 46,
+                "_woodObjectId": 37,
                 "repoName": "jare",
                 "subRepos": [{
-                    "_woodObjectId": 47,
+                    "_woodObjectId": 38,
                     "repoName": "jsoncasted",
                     "subRepos": [{
-                        "_woodObjectId": 48,
+                        "_woodObjectId": 39,
                         "repoName": "model",
                         "subRepos": [{
-                            "_woodObjectId": 49,
+                            "_woodObjectId": 40,
                             "repoName": "descriptor",
                             "contents": [{
                                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                                "_woodObjectId": 50,
+                                "_woodObjectId": 41,
                                 "@editString": [
                                 "map[${size}]"],
                                 "typeName": "de.jare.jsoncasted.lang.JsonInstance<de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor>",
@@ -331,7 +280,7 @@
                                 "primitive": false,
                                 "reflective": false,
                                 "mappingAllFields": {
-                                  "_woodObjectId": 51,
+                                  "_woodObjectId": 42,
                                   "typeName": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
                                   "collectionType": "none",
                                   "sameCollection": true,
@@ -347,7 +296,7 @@
                               }, 
                               {
                                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                                "_woodObjectId": 54,
+                                "_woodObjectId": 45,
                                 "@editString": [
                                 "map[${size}]"],
                                 "typeName": "de.jare.jsoncasted.lang.JsonInstance<de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor>",
@@ -356,7 +305,7 @@
                                 "primitive": false,
                                 "reflective": false,
                                 "mappingAllFields": {
-                                  "_woodObjectId": 55,
+                                  "_woodObjectId": 46,
                                   "typeName": "de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor",
                                   "collectionType": "none",
                                   "sameCollection": true,
@@ -383,11 +332,11 @@
           ]
       }, 
       {
-        "_woodObjectId": 58,
+        "_woodObjectId": 49,
         "repoName": "model",
         "contents": [{
             "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-            "_woodObjectId": 59,
+            "_woodObjectId": 50,
             "@editString": [
             "Repository ${repoName}"],
             "typeName": "JsonRepo",
@@ -447,11 +396,11 @@
           }
           ],
         "subRepos": [{
-            "_woodObjectId": 66,
+            "_woodObjectId": 57,
             "repoName": "descriptor",
             "contents": [{
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 67,
+                "_woodObjectId": 58,
                 "@editString": [
                 "Type ${typeName}:${nodeType}"],
                 "typeName": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
@@ -639,7 +588,7 @@
               }, 
               {
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 84,
+                "_woodObjectId": 75,
                 "typeName": "de.jare.jsoncasted.model.descriptor.JsonFieldTypeNote",
                 "constructorParams": [{
                     "fieldName": "typeName",
@@ -706,7 +655,7 @@
               }, 
               {
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 90,
+                "_woodObjectId": 81,
                 "@editString": [
                 "${modelName}"],
                 "typeName": "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor",
@@ -748,15 +697,51 @@
                     "kind": "DEFINITIONAL"
                   }, 
                   {
-                    "fieldName": "rootRepo",
+                    "fieldName": "classesRepo",
                     "typeName": "JsonRepo",
                     "collectionType": "none",
                     "sameCollection": true,
                     "equalsCollection": false,
                     "required": false,
                     "constructorParam": false,
-                    "getter": "getRootRepo",
-                    "setter": "setRootRepo",
+                    "getter": "getClassesRepo",
+                    "setter": "setClassesRepo",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "interfacesRepo",
+                    "typeName": "JsonRepo",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": false,
+                    "constructorParam": false,
+                    "getter": "getInterfacesRepo",
+                    "setter": "setInterfacesRepo",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "enumsRepo",
+                    "typeName": "JsonRepo",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": false,
+                    "constructorParam": false,
+                    "getter": "getEnumsRepo",
+                    "setter": "setEnumsRepo",
+                    "kind": "CONTAINMENT"
+                  }, 
+                  {
+                    "fieldName": "strategiesRepo",
+                    "typeName": "JsonRepo",
+                    "collectionType": "none",
+                    "sameCollection": true,
+                    "equalsCollection": false,
+                    "required": false,
+                    "constructorParam": false,
+                    "getter": "getStrategiesRepo",
+                    "setter": "setStrategiesRepo",
                     "kind": "CONTAINMENT"
                   }, 
                   {
@@ -810,7 +795,7 @@
               }, 
               {
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 100,
+                "_woodObjectId": 94,
                 "@editString": [
                 "${fieldName}: ${typeName}"],
                 "typeName": "de.jare.jsoncasted.model.descriptor.JsonFieldDescriptor",
@@ -989,7 +974,7 @@
                 "primitive": false,
                 "reflective": false,
                 "parent": {
-                  "_woodObjectId": 84,
+                  "_woodObjectId": 75,
                   "typeName": "de.jare.jsoncasted.model.descriptor.JsonFieldTypeNote",
                   "constructorParams": [{
                       "fieldName": "typeName",
@@ -1065,11 +1050,11 @@
               ]
           }, 
           {
-            "_woodObjectId": 116,
+            "_woodObjectId": 110,
             "repoName": "item",
             "contents": [{
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 117,
+                "_woodObjectId": 111,
                 "@editString": [
                 "@${name}"],
                 "typeName": "de.jare.jsoncasted.model.item.JsonAnnotation",
@@ -1104,14 +1089,14 @@
           ]
       }, 
       {
-        "_woodObjectId": 121,
+        "_woodObjectId": 115,
         "repoName": "sst",
         "subRepos": [{
-            "_woodObjectId": 122,
+            "_woodObjectId": 116,
             "repoName": "dsl",
             "contents": [{
                 "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
-                "_woodObjectId": 123,
+                "_woodObjectId": 117,
                 "typeName": "de.jare.jsoncasted.sst.dsl.DslComparatorDef",
                 "fields": [{
                     "fieldName": "name",
@@ -1165,6 +1150,64 @@
               ]
           }
           ]
+      }
+      ]
+  },
+  "enumsRepo": {
+    "repoName": "de.jare.jsoncasted.model",
+    "contents": [{
+        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+        "_woodObjectId": 123,
+        "typeName": "de.jare.jsoncasted.model.JsonTypeOrigin",
+        "nodeType": "STRING",
+        "skippingNulls": false,
+        "primitive": true,
+        "reflective": false,
+        "annotations": [{
+            "name": "doc:*"
+          }
+          ],
+        "permittedValues": {
+          "deep_external": "DEEP_EXTERNAL",
+          "external": "EXTERNAL",
+          "own": "OWN"
+        }
+      }, 
+      {
+        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+        "_woodObjectId": 126,
+        "typeName": "de.jare.jsoncasted.model.FieldKind",
+        "nodeType": "STRING",
+        "skippingNulls": false,
+        "primitive": true,
+        "reflective": false,
+        "annotations": [{
+            "name": "doc:*"
+          }
+          ],
+        "permittedValues": {
+          "REFERENCE": "Reference",
+          "ATTRIBUTE": "Attribute",
+          "CONTAINMENT": "Containment",
+          "DEFINITIONAL": "Definiitional"
+        }
+      }, 
+      {
+        "_class": "de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor",
+        "_woodObjectId": 129,
+        "typeName": "de.jare.jsoncasted.model.JsonTypeVisibility",
+        "nodeType": "STRING",
+        "skippingNulls": false,
+        "primitive": true,
+        "reflective": false,
+        "annotations": [{
+            "name": "doc:*"
+          }
+          ],
+        "permittedValues": {
+          "public": "PUBLIC",
+          "protected": "PROTECTED"
+        }
       }
       ]
   },
