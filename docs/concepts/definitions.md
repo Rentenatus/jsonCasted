@@ -279,7 +279,12 @@ The validators are registered via a modular system:
 ### `JsonModel` class
 
 The central model (`JsonModel.java`) contains:
-- a collection of `JsonType` instances (type definitions)
+- a collection of `JsonType` instances (type definitions), held in the maps `classes`,
+  `interfaces`, `enums` and — per `generation-levels.md` — **`strategies`** (M1a strategy entries
+  that may declare `implements` of M2 interfaces)
+- a **`generators` list** (`generation-levels.md` §2): assignments
+  `{ target: CLASSES|INTERFACES|STRATEGIES|ENUMS, key: "<generatorSetKey>" }` binding the maps to
+  generator sets of the bundle (M2 targets → OVERWRITE, M1a targets → MERGE)
 - a `JsonDefinitions` instance as the root of the definitions tree
 - methods for managing both structures
 
