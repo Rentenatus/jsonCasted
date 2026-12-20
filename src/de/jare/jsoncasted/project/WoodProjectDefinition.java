@@ -53,6 +53,7 @@ public class WoodProjectDefinition implements JsonItemDefinition {
         JsonClass bundleImport = model.newJsonReflect(BundleImport.class, true);
         bundleImport.addField("bundle", asString).addAnnotation(JsonAnnotation.doc("Name of the imported bundle - the identity of the link, never a path."));
         bundleImport.addField("item", asString).addAnnotation(JsonAnnotation.doc("Optional: the resource inside the imported bundle (a file of its descriptor files); default is the imported bundle's main."));
+        bundleImport.addField("key", asString).addAnnotation(JsonAnnotation.doc("Optional: link namespace alias of this import (default the imported bundle's name) - stabilizes <ns>::id links across renames and allows importing the same bundle twice under different keys."));
         bundleImport.addField("path", asString).addAnnotation(JsonAnnotation.doc("Reactor import: relative path inside the project, live reference."));
         bundleImport.addField("version", asString).addAnnotation(JsonAnnotation.doc("Dependency import: pinned version from the local bundle repository."));
         bundleImport.addAnnotation(JsonAnnotation.doc("One import of the bundle, either path (reactor) or version (dependency); item optionally selects the imported resource."));

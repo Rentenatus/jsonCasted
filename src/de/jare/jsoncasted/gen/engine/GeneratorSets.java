@@ -151,11 +151,11 @@ public final class GeneratorSets {
                     continue;
                 }
                 final Path baseFolder = rb.bundleFolder().toPath();
-                String baseName = imp.getBundle();
                 final BundleDescriptor base = readBundleDescriptor(baseFolder, warnings);
-                if (base != null && base.getName() != null && !base.getName().isBlank()) {
-                    baseName = base.getName();
-                }
+                // the import's link namespace: key aliases the bundle name (default = name)
+                final String defaultName = base != null && base.getName() != null && !base.getName().isBlank()
+                        ? base.getName() : imp.getBundle();
+                final String baseName = imp.effectiveKey(defaultName);
                 loadDirInto(baseFolder.resolve("gen"), baseName, byName, fragments, false, warnings,
                         "imported bundle '" + baseName + "'");
             }

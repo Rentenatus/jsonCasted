@@ -135,6 +135,9 @@ public class GeneratorBundleImportNGTest {
             }
             """;
 
+    /** gen doc of the OWN bundle keyed to the import alias: RefNode link "seed::7" (import key "seed"). */
+    private static final String OWN_GEN_KEYED_JSON = OWN_GEN_JSON.replace("baseBundle::7", "seed::7");
+
     /** gen doc of the OWN bundle: set "shared" (the override winner). */
     private static final String OWN_SHARED_JSON = """
             {
@@ -277,6 +280,30 @@ public class GeneratorBundleImportNGTest {
         assertTrue(content.contains("public class A {"), content);
         assertTrue(content.contains("// base fragment"),
                 "RefNode 'baseBundle::7' pulled the fragment from the imported base bundle: " + content);
+    }
+
+    /**
+     * The import {@code key} aliases the gen partition's namespace: fragments of the imported bundle
+     * register under {@code key::id} (not {@code bundleName::id}), so a RefNode with {@code "seed::7"}
+     * resolves when the import carries key "seed".
+     */
+    @Test
+    public void importKeyAliasesTheGenPartitionNamespace() throws Exception {
+        final Path root = projectWithBundles();
+        final BundleImport imp = new BundleImport("baseBundle", "../baseBundle", null);
+        imp.setKey("seed");
+        final Path own = writeBundle(root, "ownBundle", List.of(imp), Map.of("own-keyed.json", OWN_GEN_KEYED_JSON));
+
+        final GeneratorSets.GenIndex index = ownIndex(own);
+        assertNotNull(index.fragments().get("seed::7"), "fragment under the import key: " + index.fragments().keySet());
+        assertNull(index.fragments().get("baseBundle::7"), "bundle name is not the namespace when a key is set");
+        assertTrue(index.setsByName().containsKey("m2-base"), "set names are unaffected by the key");
+
+        final JsonModelDescriptor d = classModel();
+        d.setGenerators(new HashMap<>(Map.of("classes", "m2-own")));
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, index);
+        assertTrue(artifacts.get(0).getContent().contains("// base fragment"),
+                "RefNode 'seed::7' resolved through the import key: " + artifacts.get(0).getContent());
     }
 
     @Test
