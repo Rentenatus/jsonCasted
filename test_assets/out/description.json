@@ -1,17 +1,21 @@
 {
   "_woodDefinitions": [{
-      "_woodObjectId": 77,
-      "fieldName": "collectionType",
-      "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
+      "_woodObjectId": 79,
+      "fieldName": "equalsCollection",
+      "typeName": "Boolean",
       "collectionType": "none",
       "sameCollection": true,
       "equalsCollection": false,
       "required": true,
-      "constructorParam": true,
-      "getter": "getCollectionType",
-      "setter": "setCollectionType",
+      "constructorParam": false,
+      "getter": "isEqualsCollection",
+      "setter": "setEqualsCollection",
       "kind": "ATTRIBUTE",
-      "sortKey": 12000
+      "sortKey": 12600
+    }, 
+    {
+      "_woodObjectId": 80,
+      "name": "doc:*"
     }, 
     {
       "_woodObjectId": 78,
@@ -28,18 +32,18 @@
       "sortKey": 12500
     }, 
     {
-      "_woodObjectId": 79,
-      "fieldName": "equalsCollection",
-      "typeName": "Boolean",
+      "_woodObjectId": 77,
+      "fieldName": "collectionType",
+      "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
       "collectionType": "none",
       "sameCollection": true,
       "equalsCollection": false,
       "required": true,
-      "constructorParam": false,
-      "getter": "isEqualsCollection",
-      "setter": "setEqualsCollection",
+      "constructorParam": true,
+      "getter": "getCollectionType",
+      "setter": "setCollectionType",
       "kind": "ATTRIBUTE",
-      "sortKey": 12600
+      "sortKey": 12000
     }, 
     {
       "_woodObjectId": 76,
@@ -54,10 +58,6 @@
       "setter": "setTypeName",
       "kind": "ATTRIBUTE",
       "sortKey": 11000
-    }, 
-    {
-      "_woodObjectId": 80,
-      "name": "doc:*"
     }],
   "_woodObjectId": 1,
   "modelName": "Full Model",
