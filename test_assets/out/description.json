@@ -1,35 +1,17 @@
 {
   "_woodDefinitions": [{
-      "_woodObjectId": 81,
-      "name": "doc:*"
-    }, 
-    {
-      "_woodObjectId": 78,
-      "fieldName": "collectionType",
-      "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
+      "_woodObjectId": 77,
+      "fieldName": "typeName",
+      "typeName": "String",
       "collectionType": "none",
       "sameCollection": true,
       "equalsCollection": false,
       "required": true,
       "constructorParam": true,
-      "getter": "getCollectionType",
-      "setter": "setCollectionType",
+      "getter": "getTypeName",
+      "setter": "setTypeName",
       "kind": "ATTRIBUTE",
-      "sortKey": 12000
-    }, 
-    {
-      "_woodObjectId": 79,
-      "fieldName": "sameCollection",
-      "typeName": "Boolean",
-      "collectionType": "none",
-      "sameCollection": true,
-      "equalsCollection": false,
-      "required": true,
-      "constructorParam": false,
-      "getter": "isSameCollection",
-      "setter": "setSameCollection",
-      "kind": "ATTRIBUTE",
-      "sortKey": 12500
+      "sortKey": 11000
     }, 
     {
       "_woodObjectId": 80,
@@ -46,18 +28,36 @@
       "sortKey": 12600
     }, 
     {
-      "_woodObjectId": 77,
-      "fieldName": "typeName",
-      "typeName": "String",
+      "_woodObjectId": 81,
+      "name": "doc:*"
+    }, 
+    {
+      "_woodObjectId": 79,
+      "fieldName": "sameCollection",
+      "typeName": "Boolean",
+      "collectionType": "none",
+      "sameCollection": true,
+      "equalsCollection": false,
+      "required": true,
+      "constructorParam": false,
+      "getter": "isSameCollection",
+      "setter": "setSameCollection",
+      "kind": "ATTRIBUTE",
+      "sortKey": 12500
+    }, 
+    {
+      "_woodObjectId": 78,
+      "fieldName": "collectionType",
+      "typeName": "de.jare.jsoncasted.model.JsonCollectionType",
       "collectionType": "none",
       "sameCollection": true,
       "equalsCollection": false,
       "required": true,
       "constructorParam": true,
-      "getter": "getTypeName",
-      "setter": "setTypeName",
+      "getter": "getCollectionType",
+      "setter": "setCollectionType",
       "kind": "ATTRIBUTE",
-      "sortKey": 11000
+      "sortKey": 12000
     }],
   "_woodObjectId": 1,
   "modelName": "Full Model",
