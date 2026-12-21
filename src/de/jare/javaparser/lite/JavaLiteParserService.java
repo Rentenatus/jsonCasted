@@ -594,23 +594,34 @@ public final class JavaLiteParserService {
                 return;
             }
 
-            // otherwise: field — read the type (idents, dots, generics, arrays), then the name
+            // otherwise: field — read the type once (idents, dots, generics, arrays), then one or
+            // more declarators: name (= init)? (',' name (= init)?)* ';'  (multi declarations int x, y;)
             final String fieldType = readType();
-            final String fieldName = expectIdent();
-            final FieldDecl field = new FieldDecl();
-            field.setOffset(startOffset);
-            field.setLeadingComments(takeLeadingComments(startOffset));
-            field.setModifiers(modifiers);
-            field.setAnnotations(annotations);
-            field.setType(fieldType);
-            field.setName(fieldName);
-            if (at("=")) {
-                next();
-                field.setInitializerRaw(readUntilSemicolonAtDepthZero()); // consumes the ';'
-            } else {
+            boolean firstDeclarator = true;
+            while (true) {
+                final int nameOffset = peek().start();
+                final String fieldName = expectIdent();
+                final FieldDecl field = new FieldDecl();
+                field.setOffset(firstDeclarator ? startOffset : nameOffset);
+                field.setLeadingComments(firstDeclarator ? takeLeadingComments(startOffset) : new ArrayList<>());
+                field.setModifiers(new ArrayList<>(modifiers));
+                field.setAnnotations(new ArrayList<>(annotations));
+                field.setType(fieldType);
+                field.setName(fieldName);
+                if (at("=")) {
+                    next();
+                    // stops at ',' or ';' at depth 0; consumes neither — the loop handles both
+                    field.setInitializerRaw(readInitializerAtDepthZero());
+                }
+                type.getFields().add(field);
+                firstDeclarator = false;
+                if (at(",")) {
+                    next();
+                    continue;
+                }
                 expectSymbol(";");
+                break;
             }
-            type.getFields().add(field);
         }
 
         private MethodDecl parseMethod(int startOffset, List<String> modifiers, List<String> annotations,
@@ -693,6 +704,31 @@ public final class JavaLiteParserService {
                 balanced("[", "]");
             }
             return raw(from, pos);
+        }
+
+        /**
+         * Reads a field initializer up to the terminating ',' or ';' at depth 0 (parens/braces/brackets
+         * tracked, so commas inside calls/arrays/lambdas do not terminate). Consumes NEITHER the ','
+         * NOR the ';' — both stay for the multi-declarator loop of {@code parseMember}.
+         */
+        private String readInitializerAtDepthZero() {
+            final int from = pos;
+            int depth = 0;
+            while (peek().kind() != Kind.EOF) {
+                final Token t = peek();
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL) {
+                    if (s.equals("(") || s.equals("{") || s.equals("[")) {
+                        depth++;
+                    } else if (s.equals(")") || s.equals("}") || s.equals("]")) {
+                        depth--;
+                    } else if (depth == 0 && (s.equals(";") || s.equals(","))) {
+                        return raw(from, pos);
+                    }
+                }
+                next();
+            }
+            return pos > from ? raw(from, pos) : "";
         }
 
         /** Reads raw text until a ';' at depth 0 (parens/braces/brackets tracked); consumes the ';'. */

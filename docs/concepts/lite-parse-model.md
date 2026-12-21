@@ -133,6 +133,11 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
 
 ## 9. Open items
 
+- **Multi-Deklarationen (fixed 2026-12-21):** `int x, y;` parst jetzt als ein `FieldDecl` pro
+  Deklarator (Typ/Modifier/Annotationen geteilt, Initializer stoppt an `,`/`;` auf Depth 0) —
+  vorher ERROR-Knoten bzw. Initializer fraß `, t`. Tests
+  `JavaLiteParserNGTest.multiDeclarationFields*`; Bug-Report rewisp
+  `docs/bugs/2026-12-21-lite-parser-multi-field-declarations-become-error-node.md`.
 - **Diff/edit adapter (done for diff):** `javaparser.lite.merge.LiteDiffNode`/`LiteDiffTrees` wrap lite
   nodes as `DifferableNode` (OBJECT/VALUE, signature keys as member keys, whitespace-normalized values),
   so `TreeDiffer`/`ThreeWayDiffer` run on lite trees; wjj renders them via `LiteJavaDiff`. Still open for

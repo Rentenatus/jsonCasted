@@ -192,4 +192,71 @@ public class JavaLiteParserNGTest {
         assertEquals(unit.getTypes().get(0).getName(), "A");
         assertFalse(unit.getTypes().get(0).getErrors().isEmpty(), "unclosed brace recovered as error node on the type");
     }
+
+    /**
+     * Multi declarations in one field statement (int x, y;) parse as one FieldDecl per declarator,
+     * sharing type/modifiers — regression: the whole statement became an ERROR node before.
+     */
+    @Test
+    public void multiDeclarationFieldsParseAsSeparateDecls() {
+        final String src = """
+                class C {
+                    int x, y;
+                    private static final String A = "a", B = "b", C;
+                    int[] arr = {1, 2}, other;
+                    Runnable r = () -> run(1, 2), s;
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean parse: " + unit.getErrors());
+        final TypeDecl t = unit.getTypes().get(0);
+        assertTrue(t.getErrors().isEmpty(), "no member error nodes: " + t.getErrors());
+        // x, y, A, B, C, arr, other, r, s
+        assertEquals(t.getFields().size(), 9);
+
+        assertEquals(t.getFields().get(0).getName(), "x");
+        assertEquals(t.getFields().get(0).getType(), "int");
+        assertEquals(t.getFields().get(1).getName(), "y");
+        assertEquals(t.getFields().get(1).getType(), "int");
+        assertNull(t.getFields().get(1).getInitializerRaw());
+
+        // initializer must stop at the top-level ',' — regression: ", B = \"b\", C" was swallowed
+        // into A's initializer and B/C vanished silently
+        final FieldDecl a = t.getFields().get(2);
+        assertEquals(a.getName(), "A");
+        assertEquals(a.getInitializerRaw(), "\"a\"");
+        assertEquals(a.getModifiers(), List.of("private", "static", "final"));
+        assertEquals(t.getFields().get(3).getName(), "B");
+        assertEquals(t.getFields().get(3).getInitializerRaw(), "\"b\"");
+        assertEquals(t.getFields().get(4).getName(), "C");
+        assertNull(t.getFields().get(4).getInitializerRaw());
+
+        // commas inside array initializers / lambda bodies must not split the declarator
+        assertEquals(t.getFields().get(5).getName(), "arr");
+        assertEquals(t.getFields().get(5).getType(), "int[]");
+        assertEquals(t.getFields().get(5).getInitializerRaw(), "{1, 2}");
+        assertEquals(t.getFields().get(6).getName(), "other");
+        assertEquals(t.getFields().get(7).getName(), "r");
+        assertEquals(t.getFields().get(7).getInitializerRaw(), "() -> run(1, 2)");
+        assertEquals(t.getFields().get(8).getName(), "s");
+    }
+
+    /**
+     * The same multi-declarator statement must survive the print roundtrip as valid Java
+     * (the printer normalizes to one declarator per line — deterministic printer, model is truth).
+     */
+    @Test
+    public void multiDeclarationFieldsSurvivePrintRoundtrip() {
+        final String src = "class C { int x, y; String s = \"a\", t; }";
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final String printed = JavaLitePrinter.print(unit);
+        final LiteCompilationUnit reparsed = JavaLiteParserService.parse(printed);
+        assertTrue(reparsed.getErrors().isEmpty(), "reparse clean: " + reparsed.getErrors());
+        final TypeDecl t = reparsed.getTypes().get(0);
+        assertTrue(t.getErrors().isEmpty(), "reparse member errors: " + t.getErrors());
+        assertEquals(t.getFields().size(), 4);
+        assertEquals(t.getFields().get(2).getName(), "s");
+        assertEquals(t.getFields().get(2).getInitializerRaw(), "\"a\"");
+        assertEquals(t.getFields().get(3).getName(), "t");
+    }
 }
