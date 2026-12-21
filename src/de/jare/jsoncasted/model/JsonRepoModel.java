@@ -100,12 +100,12 @@ public class JsonRepoModel extends JsonModel {
             addInterface(asObject = new JsonUnknown("Object"));
         }
         repo = newJsonReflectIndividually(JsonRepo.class, "JsonRepo");
-        repo.addCParam("repoName", getJsonClass("String"));
-        final JsonField contents = repo.addField("contents", asObject, LIST).makeAsDefinitional();
+        repo.addCParam(JsonTerms.TERM_REPO_NAME, getJsonClass("String"));
+        final JsonField contents = repo.addField(JsonTerms.TERM_CONTENTS, asObject, LIST).makeAsDefinitional();
         // repositories.md: only the FIELD level form is declared for JsonRepo — "@allowedTypeKeys:contents",
         // anchored at the contents field node (a bare object level "@allowedTypeKeys" stays undeclared/WARNING)
         contents.addAnnotation(JsonTerms.TERM_ANNOTATION_ALLOWED_TYPE_KEYS);
-        repo.addField("subRepos", repo, LIST).makeAsDefinitional();
+        repo.addField(JsonTerms.TERM_SUB_REPOS, repo, LIST).makeAsDefinitional();
         return repo;
     }
 

@@ -38,7 +38,7 @@ import org.testng.annotations.Test;
  * map (level repo → {@code GeneratorSet.name} key) propagates from {@code JsonModel} through
  * {@code describe()} into the persisted view and back; {@link GeneratorSets} indexes the bundle's gen
  * partition by NAME (never file name); the engine's bundle-level entry point dispatches per level
- * repo, derives the output mode (M2 → WHOLESALE, M1a → MERGE refused) and falls back to the single
+ * repo, derives the output mode (M2 → WHOLESALE, M1a → MERGE artifacts) and falls back to the single
  * default set when no map is present.
  *
  * @author Janusch Rentenatus
@@ -171,8 +171,8 @@ public class GeneratorKeyWiringNGTest {
     }
 
     @Test
-    public void m1aLevelRepoIsRefusedUntilMergeEngineLands() {
-        final JsonModel m = new JsonModel("m1aGuard");
+    public void m1aLevelRepoProducesMergeModeArtifacts() {
+        final JsonModel m = new JsonModel("m1aMerge");
         m.addBasicModel();
         m.newJsonReflectIndividually(A.class, "de.jare.demo.A");
         m.newJsonEnumByName(Kind.class);
@@ -184,10 +184,12 @@ public class GeneratorKeyWiringNGTest {
 
         final Map<String, GeneratorSet> byName = GeneratorSets.indexByName(
                 List.of(namedSet("m2", "// m2"), namedSet("m1a", "// m1a")));
-        final GenException ex = expectThrows(GenException.class,
-                () -> new GeneratorEngine().generate(d, k -> GeneratorSets.resolve(byName, k)));
-        assertTrue(ex.getMessage().contains("MERGE"), "M1a repos must not be overwritten wholesale: " + ex.getMessage());
-        assertTrue(ex.getMessage().contains("enums"), "message names the level repo: " + ex.getMessage());
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, k -> GeneratorSets.resolve(byName, k));
+        assertEquals(artifacts.size(), 2, "one artifact per level repo with types: " + artifacts);
+        long mergeCount = artifacts.stream().filter(a -> a.getMode() == OverwriteMode.MERGE).count();
+        assertEquals(mergeCount, 1, "exactly the enums-repo artifact is tagged MERGE: " + artifacts);
+        long wholesaleCount = artifacts.stream().filter(a -> a.getMode() == OverwriteMode.WHOLESALE).count();
+        assertEquals(wholesaleCount, 1, "the classes-repo artifact is WHOLESALE: " + artifacts);
     }
 
     @Test

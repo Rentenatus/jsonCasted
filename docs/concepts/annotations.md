@@ -158,6 +158,17 @@ configRoot.getField("profile").addAnnotation("doc");     // field level, without
     validator applies to the @-key form (single-element string array), @doc is
     exempt from it.
 
+14. **woodHidden hides the row in the TREE only (decided 2026-12-21):** a field
+    whose descriptor declares `@woodHidden` gets no own row in the wjj tree
+    (`JackTreeModel.isHiddenLinkLeaf`), but the Object/Attributes panes
+    deliberately still show it, and the field is parsed/serialized normally
+    (the EditTree keeps it). Use case: `JsonRepo.repoName` — hidden as a row,
+    but rendered into the node label via `@editString "Repository ${repoName}"`
+    and visible in the panes. In the MODEL view (descriptor of the model) the
+    field is not hidden either — the annotation applies to instances of the
+    annotated type only, and ctor params live in the separate
+    `constructorParams` list, not in `fields`.
+
 ## Open questions
 
 1. **Namespace/source for annotations** (EMF-source idea): flat names per type

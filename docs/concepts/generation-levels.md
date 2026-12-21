@@ -4,10 +4,12 @@
 2026-12-20). The model side is **implemented** on `feature/repo-split-four-levels`: `strategies`
 map on `JsonModel`, four level repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
 with structural level, `renameRepoSegment` propagation, engine scope/import handling
-(package-tree.md §3.6). Still open: the MERGE engine itself (sidecar base, JavaParser 3-way merge,
-abort policy, run report — §4/§6) and the phase-2 agent (§6.4). Complements `package-tree.md`,
+(package-tree.md §3.6). The MERGE engine itself is **implemented** (phase 1, deterministic —
+sidecar base `.gen/<file>.base`, lite-parser 3-way signature merge, abort policy, run report; §4),
+the phase-2 agent (§6) is still open. Complements `package-tree.md`,
 `dependent-models.md` (imports/visibility), `validation.md` (lanes), and feeds wjj
 `docs/concepts/generator-as-model.md` + `docs/concepts/artifact-generation.md`.
+Headless build frontend (mvn) for this engine: `maven-plugin.md` (concept, not yet implemented).
 
 ## 1. Decision — three levels, two generation modes
 
@@ -17,7 +19,7 @@ The instance level M1 splits into two roles with fundamentally different process
 | Level | Role | Processing | Technology |
 |---|---|---|---|
 | **M2** | model generation — define the language/domain | **OVERWRITE** (wholesale) | generator, meta-model → code |
-| **M1a** | strategy modeling — calculators/enums with behavior | **MERGE** (structured, user code preserved) | 3-way AST merge (JavaParser), optional agent |
+| **M1a** | strategy modeling — calculators/enums with behavior | **MERGE** (structured, user code preserved) | 3-way signature merge (jc lite parser), optional agent |
 | **M1b** | setting modeling — products that use strategies | **no generation**, deserialization only | runtime loader (JSON), refs via stable wood ids |
 
 Hard rule: **M2 artifacts are always overwritten; M1a artifacts are always merged.** There is no
@@ -68,8 +70,9 @@ never file names** — resolved by `de.jare.jsoncasted.gen.engine.GeneratorSets`
 `GeneratorEngine.generate(descriptor, keyResolver)` dispatches per level repo
 (`modeOfRepoKey`: classes/interfaces → WHOLESALE, enums/strategies → MERGE), restricts the run to
 the active repo's leaves, and without a `generators` map falls back to the single default set over
-all own types (previous behavior). **MERGE is refused with a `GenException` until the merge engine
-lands (§6.2)** — M1a files are never silently overwritten. Tests: `GeneratorKeyWiringNGTest` (9).
+all own types (previous behavior); the mode is tagged onto every artifact
+(`GenArtifact.mode`) and M1a artifacts are written by the MergeEngine three-way merge (§4), so M1a
+files are never silently overwritten. Tests: `GeneratorKeyWiringNGTest` (9).
 
 **Generator imports from a base bundle (generator-as-model.md §4, implemented):** keys also resolve
 against the `gen` partitions of the bundle's `.woodbundle.json` `imports` (via `BundleResolver`,
@@ -122,8 +125,8 @@ Reading rules:
 
 - `generators["classes"|"interfaces"]` must reference a generator with `mode = OVERWRITE` and
   scope path ending in `TYPE`/`CLASS`; `generators["strategies"|"enums"]` must reference
-  `mode = MERGE` with scope path ending in `STRATEGY` / `ENUM` (new scope kinds,
-  generator-as-model §2). The level is read from the repo the leaf sits in (§2), so no per-leaf
+  `mode = MERGE`; the scope is REPO + `modeOfRepoKey` (the Scope enum has no
+  STRATEGY/ENUM kinds — generator-as-model §9) The level is read from the repo the leaf sits in (§2), so no per-leaf
   annotation is validated.
 - `implements` of a strategy (leaf in `strategiesRepo`) must reference OWN M2
   interfaces/classes (EXTERNAL clones forbidden — consistent with the construct guards).
@@ -136,13 +139,16 @@ Reading rules:
 
 - **OVERWRITE (M2):** `targetRoot` (default `src-gen/`) regenerated wholesale — deterministic,
   idempotent, as today (generator-as-model §6).
-- **MERGE (M1a):** per target file, three-way **structured merge**:
+  - **MERGE (M1a):** per target file, three-way **structured merge** (implemented, phase 1 — see
+    `de.jare.jsoncasted.gen.engine.MergeEngine` + `de.jare.javaparser.lite.merge.LiteThreeWayMerger`):
   - `base` = sidecar `.gen/<file>.base` — snapshot of the last generator output for that file
     (stored in the bundle, not in the code; no `@generated` control markers — `@generated` is
     allowed **only as doc notation** in the header, never as merge control);
   - `ours` = newly generated content; `theirs` = current file with user edits;
-  - parse all three with **JavaParser** (AST, member matching by signature, not text position;
-    `LexicalPreservingPrinter` keeps user formatting);
+  - parse all three with the jc **lite Java parser** (`de.jare.javaparser.lite`, AST, member matching
+    by signature, not text position; bodies compare whitespace-insensitively, `bodyRaw` is printed
+    verbatim — deviation from the original JavaParser/`LexicalPreservingPrinter` plan: declaration
+    formatting is normalized by `JavaLitePrinter`, method bodies and leading comments survive);
   - merge: members added by gen → insert; removed by gen and untouched by user → remove;
     signature changed + user body unchanged → take gen; body changed by both → **conflict**:
     default keep-user + report entry, or `OPEN` when `settings.agentMerge = true`;
@@ -176,7 +182,7 @@ go to the agent when `settings.agentMerge = true`: a WoodHarness quest (jsonCast
 host-agnostic, depends only on jc) operating on base/ours/theirs with full trace (`calls[]`);
 result is shown as a diff in the existing wjj diff view before writing. Mergiraf/Spork/s3m/
 IntelliMerge (GumTree-based structured merge) are options for the agent's toolbox and as a git
-merge driver for generated files — the deterministic core stays our own JavaParser merge.
+merge driver for generated files — the deterministic core stays our own lite-parser merge.
 
 ## 7. Cross-references
 
@@ -184,5 +190,5 @@ merge driver for generated files — the deterministic core stays our own JavaPa
   replace the single C4 `rootRepo`; classification table extended (§3.3)
 - `definitions.md` — `JsonModel` maps incl. `strategies`, `generators`
 - `validation.md` — new hard rules (§3 above)
-- wjj `generator-as-model.md` — scope kinds `STRATEGY`/`ENUM`, `mode` OVERWRITE/MERGE, sidecar base
+- wjj `generator-as-model.md` — scope REPO + `modeOfRepoKey`, `mode` OVERWRITE/MERGE, sidecar base, lite-parser 3-way merge
 - wjj `artifact-generation.md` — bundle `mode` flag, two-file bundles, non-goals revised

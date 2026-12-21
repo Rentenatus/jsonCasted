@@ -1,0 +1,721 @@
+/* <copyright>
+ * Copyright (C) 2026, Janusch Rentenatus. This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v2.0 which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/epl-v20.html
+ * </copyright>
+ */
+package de.jare.javaparser.lite;
+
+import de.jare.javaparser.lite.JavaLiteTokenizer.Comment;
+import de.jare.javaparser.lite.JavaLiteTokenizer.Kind;
+import de.jare.javaparser.lite.JavaLiteTokenizer.Token;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Entry point of the Java Lite parser (concept: jc docs/concepts/lite-parse-model.md): Layer 1
+ * tokenizing with literal/comment masking ({@link JavaLiteTokenizer}) + brace matching, Layer 2
+ * signature scanning. Bodies are opaque {@code bodyRaw} blobs with brace extents. The parser NEVER
+ * throws on syntax errors — it recovers into {@link ErrorNode}s and returns the partial model.
+ *
+ * @author Janusch Rentenatus
+ */
+public final class JavaLiteParserService {
+
+    private static final Set<String> MODIFIERS = Set.of(
+            "public", "private", "protected", "static", "abstract", "final", "sealed", "non-sealed",
+            "strictfp", "transient", "volatile", "synchronized", "native", "default");
+
+    private static final Set<String> TYPE_KEYWORDS = Set.of("class", "interface", "enum", "record");
+
+    private JavaLiteParserService() {
+    }
+
+    /**
+     * Parses one Java source file into the lite signature model. Recovery: syntax errors become
+     * {@link ErrorNode}s in the tree (unit level or the enclosing type), parsing continues at the
+     * next sync point.
+     *
+     * @param source the raw Java source, not null
+     * @return the lite compilation unit, never null; check {@link LiteCompilationUnit#getErrors()}
+     *         and the per-type error lists for recovery nodes
+     */
+    public static LiteCompilationUnit parse(String source) {
+        return new Parser(source).parseUnit();
+    }
+
+    /** Signals a local parse failure; the enclosing level catches it and recovers into an ErrorNode. */
+    private static final class ParseFailure extends RuntimeException {
+        ParseFailure(String message) {
+            super(message);
+        }
+    }
+
+    private static final class Parser {
+
+        private final String src;
+        private final List<Token> tokens;
+        private final List<Comment> comments;
+        private final BraceMatcher.Result brace;
+        private int pos;
+        private int consumedComments; // comments[0..consumedComments) are attached already
+        private long steps;           // endless-loop guard: hard cap on token advances
+
+        Parser(String src) {
+            this.src = src;
+            final JavaLiteTokenizer.Result res = JavaLiteTokenizer.tokenize(src);
+            this.tokens = res.tokens();
+            this.comments = res.comments();
+            this.brace = BraceMatcher.match(tokens, src); // Layer 1: indent-aware brace matching
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private Token peek() {
+            return tokens.get(pos);
+        }
+
+        private Token peek(int ahead) {
+            final int i = Math.min(pos + ahead, tokens.size() - 1);
+            return tokens.get(i);
+        }
+
+        private boolean at(String text) {
+            final Token t = peek();
+            return t.kind() == Kind.SYMBOL && src.substring(t.start(), t.end()).equals(text);
+        }
+
+        private boolean atIdent(String word) {
+            final Token t = peek();
+            return t.kind() == Kind.IDENT && src.substring(t.start(), t.end()).equals(word);
+        }
+
+        private Token next() {
+            // endless-loop guard: every loop in the parser advances via next(); a recovery path
+            // that fails to advance trips this cap instead of spinning forever
+            if (++steps > tokens.size() * 20L + 1000L) {
+                throw new ParseFailure("parser guard: step limit exceeded (possible endless loop) at offset "
+                        + peek().start());
+            }
+            final Token t = tokens.get(pos);
+            if (t.kind() != Kind.EOF) {
+                pos++;
+            }
+            return t;
+        }
+
+        private String text(Token t) {
+            return src.substring(t.start(), t.end());
+        }
+
+        private String raw(int fromToken, int toTokenExclusive) {
+            if (toTokenExclusive <= fromToken) {
+                return ""; // empty region (e.g. initializer right before ';')
+            }
+            return src.substring(tokens.get(fromToken).start(), tokens.get(toTokenExclusive - 1).end());
+        }
+
+        private void expectSymbol(String s) {
+            if (!at(s)) {
+                throw new ParseFailure("expected '" + s + "' but found '" + describe(peek()) + "'");
+            }
+            next();
+        }
+
+        private String expectIdent() {
+            final Token t = peek();
+            if (t.kind() != Kind.IDENT) {
+                throw new ParseFailure("expected identifier but found '" + describe(t) + "'");
+            }
+            return text(next());
+        }
+
+        private static String describe(Token t) {
+            return t.kind() == Kind.EOF ? "<eof>" : t.kind() + "@" + t.start();
+        }
+
+        /** Attaches all comments ending at or before the given offset as leading comments. */
+        private List<String> takeLeadingComments(int offset) {
+            final List<String> result = new ArrayList<>();
+            while (consumedComments < comments.size() && comments.get(consumedComments).end() <= offset) {
+                result.add(comments.get(consumedComments).text(src));
+                consumedComments++;
+            }
+            return result;
+        }
+
+        /**
+         * Marks all comments starting before the given offset as consumed WITHOUT attaching them —
+         * they lie inside an opaque body blob ({@code bodyRaw}) and must not re-attach to the next
+         * declaration on reparse.
+         */
+        private void skipCommentsBefore(int offset) {
+            while (consumedComments < comments.size() && comments.get(consumedComments).start() < offset) {
+                consumedComments++;
+            }
+        }
+
+        /** Skips a balanced {@code <...>} group starting at the current '<'; returns raw text. */
+        private String balancedAngles() {
+            expectSymbol("<");
+            int depth = 1;
+            final int from = pos - 1;
+            while (depth > 0) {
+                final Token t = peek();
+                if (t.kind() == Kind.EOF) {
+                    throw new ParseFailure("unbalanced '<'");
+                }
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL && s.equals("<")) {
+                    depth++;
+                } else if (t.kind() == Kind.SYMBOL && s.equals(">")) {
+                    depth--;
+                    if (depth == 0) {
+                        next();
+                        break;
+                    }
+                }
+                next();
+            }
+            return raw(from, pos);
+        }
+
+        /** Skips a balanced group starting at the current opening symbol; returns raw text incl. both ends. */
+        private String balanced(String open, String close) {
+            expectSymbol(open);
+            final int from = pos - 1;
+            if (open.equals("{")) {
+                // Layer 1: use the precomputed indent-aware match (phantom closes included);
+                // unmatched → suspected missing '}' with position + line indent in the message
+                final int to = brace.match()[from];
+                if (to < 0) {
+                    final Token t = tokens.get(from);
+                    throw new ParseFailure("unclosed '{' at offset " + t.start() + " — suspected missing '}'");
+                }
+                pos = to + 1;
+                return raw(from, pos);
+            }
+            int depth = 1;
+            while (depth > 0) {
+                final Token t = peek();
+                if (t.kind() == Kind.EOF) {
+                    throw new ParseFailure("unbalanced '" + open + "'");
+                }
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL && s.equals(open)) {
+                    depth++;
+                } else if (t.kind() == Kind.SYMBOL && s.equals(close)) {
+                    depth--;
+                    if (depth == 0) {
+                        next();
+                        return raw(from, pos);
+                    }
+                }
+                next();
+            }
+            return raw(from, pos);
+        }
+
+        // ------------------------------------------------------------------ unit level
+
+        LiteCompilationUnit parseUnit() {
+            final LiteCompilationUnit unit = new LiteCompilationUnit();
+            unit.setStartOffset(0);
+            unit.setEndOffset(src.length());
+            try {
+                if (atIdent("package")) {
+                    next();
+                    unit.setPackageName(readDottedName());
+                    expectSymbol(";");
+                }
+                while (atIdent("import")) {
+                    final Token start = next();
+                    final ImportDecl imp = new ImportDecl();
+                    imp.setOffset(start.start());
+                    if (atIdent("static")) {
+                        imp.setStaticImport(true);
+                        next();
+                    }
+                    imp.setName(readDottedNameAllowStar());
+                    expectSymbol(";");
+                    unit.getImports().add(imp);
+                }
+                while (peek().kind() != Kind.EOF) {
+                    try {
+                        unit.getTypes().add(parseTypeDecl());
+                    } catch (ParseFailure f) {
+                        final int start = peek().start();
+                        final int before = pos;
+                        skipToSync();
+                        if (pos == before) {
+                            next(); // guarantee progress, never spin on the same token
+                        }
+                        unit.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                    }
+                }
+            } catch (ParseFailure f) {
+                final int start = peek().start();
+                final int before = pos;
+                skipToSync();
+                if (pos == before && peek().kind() != Kind.EOF) {
+                    next();
+                }
+                unit.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+            }
+            // Layer-1 brace mismatches (indent heuristic) surface as unit-level ERROR nodes
+            for (BraceMatcher.Mismatch m : brace.mismatches()) {
+                final int offset = m.openToken() >= 0 ? tokens.get(m.openToken()).start() : tokens.get(m.closeToken()).start();
+                unit.getErrors().add(new ErrorNode(offset, m.message(), ""));
+            }
+            return unit;
+        }
+
+        private String readDottedName() {
+            final StringBuilder sb = new StringBuilder(expectIdent());
+            while (at(".")) {
+                next();
+                sb.append('.').append(expectIdent());
+            }
+            return sb.toString();
+        }
+
+        private String readDottedNameAllowStar() {
+            final StringBuilder sb = new StringBuilder(expectIdent());
+            while (at(".")) {
+                next();
+                if (at("*")) {
+                    next();
+                    sb.append(".*");
+                    break;
+                }
+                sb.append('.').append(expectIdent());
+            }
+            return sb.toString();
+        }
+
+        /**
+         * Recovery sync: skips the defective region. Stops (consuming) at a ';' at outer depth, or at
+         * the '}' that closes a brace opened inside the defective region; a '}' at outer depth is the
+         * enclosing body's own closer and is left for the body loop.
+         */
+        private void skipToSync() {
+            int all = 0;
+            int braces = 0;
+            while (peek().kind() != Kind.EOF) {
+                final Token t = peek();
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL) {
+                    if (s.equals("{")) {
+                        braces++;
+                        all++;
+                    } else if (s.equals("(") || s.equals("[")) {
+                        all++;
+                    } else if (s.equals("}")) {
+                        if (braces == 0) {
+                            return; // enclosing body's closer — not ours to consume
+                        }
+                        braces--;
+                        all--;
+                        next();
+                        if (braces == 0) {
+                            return; // the broken region's own brace is closed
+                        }
+                        continue;
+                    } else if (s.equals(")") || s.equals("]")) {
+                        all--;
+                    } else if (s.equals(";") && all == 0) {
+                        next();
+                        return;
+                    }
+                }
+                next();
+            }
+        }
+
+        private String rawTextSince(int startOffset) {
+            final int from = Math.max(startOffset, 0);
+            final int to = Math.min(peek().kind() == Kind.EOF ? src.length() : peek().start(), src.length());
+            return src.substring(from, Math.max(from, to));
+        }
+
+        // ------------------------------------------------------------------ type level
+
+        private TypeDecl parseTypeDecl() {
+            final int startOffset = peek().start();
+            final TypeDecl type = new TypeDecl();
+            type.setStartOffset(startOffset);
+            type.setLeadingComments(takeLeadingComments(startOffset));
+            readModifiersAndAnnotations(type.getModifiers(), type.getAnnotations());
+
+            if (at("@") && peek(1).kind() == Kind.IDENT && text(peek(1)).equals("interface")) {
+                next(); // '@'
+                next(); // 'interface'
+                type.setKind(TypeKind.ANNOTATION_TYPE);
+            } else {
+                final String kw = expectIdent();
+                switch (kw) {
+                    case "class" -> type.setKind(TypeKind.CLASS);
+                    case "interface" -> type.setKind(TypeKind.INTERFACE);
+                    case "enum" -> type.setKind(TypeKind.ENUM);
+                    case "record" -> type.setKind(TypeKind.RECORD);
+                    default -> throw new ParseFailure("expected type keyword but found '" + kw + "'");
+                }
+            }
+            type.setName(expectIdent());
+            if (at("<")) {
+                type.setTypeParameters(balancedAngles());
+            }
+            if (type.getKind() == TypeKind.RECORD && at("(")) {
+                type.setHeaderParamsRaw(balanced("(", ")"));
+            }
+            // extends / implements / permits clauses until '{'
+            while (!at("{") && peek().kind() != Kind.EOF) {
+                if (atIdent("extends")) {
+                    next();
+                    type.setExtendsName(readTypeListRaw());
+                } else if (atIdent("implements")) {
+                    next();
+                    for (String n : readTypeList()) {
+                        type.getImplementsNames().add(n);
+                    }
+                } else if (atIdent("permits")) {
+                    next();
+                    readTypeListRaw(); // captured, not modeled in v1
+                } else {
+                    throw new ParseFailure("unexpected token in type header: '" + describe(peek()) + "'");
+                }
+            }
+            expectSymbol("{");
+            type.setBodyStart(peek().start() - 1);
+            try {
+                parseMembers(type);
+                expectSymbol("}");
+                type.setBodyEnd(peek().start());
+            } catch (ParseFailure f) {
+                // unbalanced body: keep the partial type, the error becomes a recovery node on the type
+                final int start = peek().start();
+                type.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                type.setBodyEnd(src.length());
+            }
+            return type;
+        }
+
+        private List<String> readTypeList() {
+            final List<String> result = new ArrayList<>();
+            result.add(readDottedName());
+            while (at(",")) {
+                next();
+                result.add(readDottedName());
+            }
+            return result;
+        }
+
+        private String readTypeListRaw() {
+            final int from = pos;
+            readTypeList();
+            return raw(from, pos);
+        }
+
+        /** Reads modifiers and annotations into the given lists until the declaration proper starts. */
+        private void readModifiersAndAnnotations(List<String> modifiers, List<String> annotations) {
+            while (peek().kind() == Kind.IDENT && MODIFIERS.contains(text(peek()))) {
+                modifiers.add(text(next()));
+            }
+            while (at("@")) {
+                final int from = pos;
+                next(); // '@'
+                expectIdent();
+                while (at(".")) {
+                    next();
+                    expectIdent();
+                }
+                if (at("(")) {
+                    balanced("(", ")"); // annotation arguments, raw
+                }
+                annotations.add(raw(from, pos));
+            }
+            // modifiers may follow annotations (e.g. @A public ...) — one more pass
+            while (peek().kind() == Kind.IDENT && MODIFIERS.contains(text(peek()))) {
+                modifiers.add(text(next()));
+            }
+        }
+
+        // ------------------------------------------------------------------ member level
+
+        private void parseMembers(TypeDecl type) {
+            boolean enumConstantsAllowed = type.getKind() == TypeKind.ENUM;
+            while (!at("}") && peek().kind() != Kind.EOF) {
+                final int memberStart = peek().start();
+                try {
+                    if (isTypeStart()) {
+                        type.getNestedTypes().add(parseTypeDecl());
+                        continue;
+                    }
+                    if (enumConstantsAllowed && peek().kind() == Kind.IDENT && !MODIFIERS.contains(text(peek()))
+                            && (at2(",", 1) || at2(";", 1) || at2("(", 1) || at2("}", 1))) {
+                        // enum constant: NAME followed by ',' ';' '(' or '}' — a dotted type
+                        // (com.acme.Color RED;) is a regular field, not a constant
+                        // enum constant: NAME or NAME(args)
+                        final FieldDecl constant = new FieldDecl();
+                        constant.setOffset(memberStart);
+                        constant.setLeadingComments(takeLeadingComments(memberStart));
+                        constant.setName(expectIdent());
+                        if (at("(")) {
+                            constant.setInitializerRaw(balanced("(", ")"));
+                        }
+                        type.getFields().add(constant);
+                        if (at(",")) {
+                            next();
+                            continue;
+                        }
+                        if (at(";")) {
+                            next();
+                            enumConstantsAllowed = false;
+                            continue;
+                        }
+                        if (at("}")) {
+                            continue; // body loop ends
+                        }
+                        throw new ParseFailure("expected ',' or ';' after enum constant");
+                    }
+                    parseMember(type);
+                } catch (ParseFailure f) {
+                    final int start = memberStart;
+                    final int before = pos;
+                    skipToSync();
+                    if (pos == before && peek().kind() != Kind.EOF) {
+                        next(); // guarantee progress
+                    }
+                    type.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                }
+            }
+        }
+
+        private boolean isTypeStart() {
+            if (at("@") && peek(1).kind() == Kind.IDENT && text(peek(1)).equals("interface")) {
+                return true;
+            }
+            // modifiers/annotations may precede the keyword — look past them
+            int i = 0;
+            while (peek(i).kind() == Kind.IDENT && MODIFIERS.contains(text(peek(i)))) {
+                i++;
+            }
+            if (at2("@", i)) {
+                i++; // '@'
+                while (peek(i).kind() == Kind.IDENT || at2(".", i)) {
+                    i++;
+                }
+                if (at2("(", i)) {
+                    // skip balanced parens in lookahead
+                    int depth = 0;
+                    int j = i;
+                    do {
+                        if (at2("(", j)) {
+                            depth++;
+                        } else if (at2(")", j)) {
+                            depth--;
+                        }
+                        j++;
+                    } while (depth > 0 && peek(j).kind() != Kind.EOF);
+                    i = j;
+                }
+                while (peek(i).kind() == Kind.IDENT && MODIFIERS.contains(text(peek(i)))) {
+                    i++;
+                }
+            }
+            return peek(i).kind() == Kind.IDENT && TYPE_KEYWORDS.contains(text(peek(i)));
+        }
+
+        /** True when a '(' appears before any ';', '=' or '{' at angle-bracket depth 0. */
+        private boolean isMethodAhead() {
+            int i = 0;
+            int angle = 0;
+            while (peek(i).kind() != Kind.EOF) {
+                final Token t = peek(i);
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL) {
+                    if (s.equals("<")) {
+                        angle++;
+                    } else if (s.equals(">")) {
+                        angle--;
+                    } else if (angle == 0) {
+                        if (s.equals("(")) {
+                            return true;
+                        }
+                        if (s.equals(";") || s.equals("=") || s.equals("{")) {
+                            return false;
+                        }
+                    }
+                }
+                i++;
+            }
+            return false;
+        }
+
+        private boolean at2(String s, int ahead) {
+            final Token t = peek(ahead);
+            return t.kind() == Kind.SYMBOL && src.substring(t.start(), t.end()).equals(s);
+        }
+
+        private void parseMember(TypeDecl type) {
+            final int startOffset = peek().start();
+            final List<String> modifiers = new ArrayList<>();
+            final List<String> annotations = new ArrayList<>();
+            readModifiersAndAnnotations(modifiers, annotations);
+
+            // static/instance initializer block: [static] '{' ... '}'
+            if (at("{")) {
+                final FieldDecl init = new FieldDecl();
+                init.setOffset(startOffset);
+                init.setLeadingComments(takeLeadingComments(startOffset));
+                init.setModifiers(modifiers);
+                init.setName(modifiers.contains("static") ? "<static-init>" : "<init>");
+                final int bodyStart = peek().start();
+                final String block = balanced("{", "}");
+                init.setInitializerRaw(block.substring(1, block.length() - 1));
+                init.setOffset(bodyStart);
+                skipCommentsBefore(tokens.get(pos - 1).end());
+                type.getFields().add(init);
+                return;
+            }
+
+            // generic method: <T> ... — capture type params raw, then continue
+            String typeParamsRaw = null;
+            if (at("<")) {
+                typeParamsRaw = balancedAngles();
+            }
+
+            // method vs constructor vs field by lookahead: a '(' at angle-depth 0 before any
+            // ';', '=' or '{' means method/constructor (generic return types included)
+            if (isMethodAhead()) {
+                final boolean ctor = peek().kind() == Kind.IDENT && at2("(", 1);
+                type.getMethods().add(parseMethod(startOffset, modifiers, annotations, typeParamsRaw, ctor));
+                return;
+            }
+
+            // otherwise: field — read the type (idents, dots, generics, arrays), then the name
+            final String fieldType = readType();
+            final String fieldName = expectIdent();
+            final FieldDecl field = new FieldDecl();
+            field.setOffset(startOffset);
+            field.setLeadingComments(takeLeadingComments(startOffset));
+            field.setModifiers(modifiers);
+            field.setAnnotations(annotations);
+            field.setType(fieldType);
+            field.setName(fieldName);
+            if (at("=")) {
+                next();
+                field.setInitializerRaw(readUntilSemicolonAtDepthZero()); // consumes the ';'
+            } else {
+                expectSymbol(";");
+            }
+            type.getFields().add(field);
+        }
+
+        private MethodDecl parseMethod(int startOffset, List<String> modifiers, List<String> annotations,
+                String typeParamsRaw, boolean constructor) {
+            final MethodDecl m = new MethodDecl();
+            m.setSignatureStart(startOffset);
+            m.setLeadingComments(takeLeadingComments(startOffset));
+            m.setModifiers(modifiers);
+            m.setAnnotations(annotations);
+            m.setTypeParameters(typeParamsRaw);
+            m.setConstructor(constructor);
+            if (constructor) {
+                m.setName(expectIdent());
+            } else {
+                m.setReturnType(readType());
+                m.setName(expectIdent());
+            }
+            expectSymbol("(");
+            // params
+            if (!at(")")) {
+                do {
+                    m.getParams().add(parseParam());
+                } while (at(",") && next() != null);
+            }
+            expectSymbol(")");
+            if (atIdent("throws")) {
+                next();
+                m.getThrowsNames().addAll(readTypeList());
+            }
+            if (at("{")) {
+                final int bodyStart = peek().start();
+                final String block = balanced("{", "}");
+                m.setBodyStart(bodyStart);
+                m.setBodyEnd(tokens.get(pos - 1).end()); // after the closing '}'
+                m.setBodyRaw(block.substring(1, block.length() - 1));
+                skipCommentsBefore(m.getBodyEnd()); // comments inside the body stay in bodyRaw only
+            } else if (atIdent("default")) {
+                next();
+                m.setBodyRaw(readUntilSemicolonAtDepthZero());
+                expectSymbol(";");
+            } else {
+                expectSymbol(";"); // abstract / interface method: no body
+            }
+            return m;
+        }
+
+        private ParamDecl parseParam() {
+            final ParamDecl p = new ParamDecl();
+            p.setOffset(peek().start());
+            final List<String> annotations = new ArrayList<>();
+            final List<String> mods = new ArrayList<>();
+            readModifiersAndAnnotations(mods, annotations);
+            if (mods.contains("final")) {
+                p.setFinalModifier(true);
+            }
+            p.setAnnotations(annotations);
+            String type = readType();
+            if (at("...")) {
+                next();
+                p.setVarargs(true);
+                type = type + "...";
+            }
+            p.setType(type);
+            p.setName(expectIdent());
+            return p;
+        }
+
+        /** Reads a type reference: dotted idents with balanced generics and array brackets. */
+        private String readType() {
+            final int from = pos;
+            expectIdent();
+            while (at(".")) {
+                next();
+                expectIdent();
+            }
+            if (at("<")) {
+                balancedAngles();
+            }
+            while (at("[")) {
+                balanced("[", "]");
+            }
+            return raw(from, pos);
+        }
+
+        /** Reads raw text until a ';' at depth 0 (parens/braces/brackets tracked); consumes the ';'. */
+        private String readUntilSemicolonAtDepthZero() {
+            final int from = pos;
+            int depth = 0;
+            while (peek().kind() != Kind.EOF) {
+                final Token t = peek();
+                final String s = text(t);
+                if (t.kind() == Kind.SYMBOL) {
+                    if (s.equals("(") || s.equals("{") || s.equals("[")) {
+                        depth++;
+                    } else if (s.equals(")") || s.equals("}") || s.equals("]")) {
+                        depth--;
+                    } else if (s.equals(";") && depth == 0) {
+                        final String r = raw(from, pos);
+                        next();
+                        return r;
+                    }
+                }
+                next();
+            }
+            return pos > from ? raw(from, pos) : "";
+        }
+    }
+}

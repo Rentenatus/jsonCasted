@@ -1064,14 +1064,14 @@ public class JsonModelDescriptor {
             return 0;
         }
         int adopted = 0;
-        final JsonNode describedTypes = rawDescription.asObjectValues().get("describedTypes");
+        final JsonNode describedTypes = rawDescription.asObjectValues().get(JsonTerms.TERM_DESCRIBED_TYPES);
         if (describedTypes != null && describedTypes.isObject()) {
             for (Map.Entry<String, JsonNode> entry : describedTypes.asObjectValues().entrySet()) {
                 adopted += adoptTypeEntry(entry.getKey(), entry.getValue());
             }
         }
         // package-tree.md step 2 / C5: own types live in the repo trees - their @ keys ride on the tree leaves
-        for (String repoField : new String[]{"classesRepo", "interfacesRepo", "enumsRepo", "strategiesRepo"}) {
+        for (String repoField : new String[]{JsonTerms.TERM_CLASSES_REPO, JsonTerms.TERM_INTERFACES_REPO, JsonTerms.TERM_ENUMS_REPO, JsonTerms.TERM_STRATEGIES_REPO}) {
             final JsonNode repo = rawDescription.asObjectValues().get(repoField);
             if (repo != null && repo.isObject()) {
                 adopted += adoptRepoValues(repo);
@@ -1082,13 +1082,13 @@ public class JsonModelDescriptor {
 
     private int adoptRepoValues(JsonNode repoNode) {
         int adopted = 0;
-        final JsonNode contents = repoNode.asObjectValues().get("contents");
+        final JsonNode contents = repoNode.asObjectValues().get(JsonTerms.TERM_CONTENTS);
         if (contents != null && contents.isArray()) {
             for (JsonNode entry : contents.asArray()) {
                 adopted += adoptTypeEntry(null, entry);
             }
         }
-        final JsonNode subRepos = repoNode.asObjectValues().get("subRepos");
+        final JsonNode subRepos = repoNode.asObjectValues().get(JsonTerms.TERM_SUB_REPOS);
         if (subRepos != null && subRepos.isArray()) {
             for (JsonNode sub : subRepos.asArray()) {
                 if (sub != null && sub.isObject()) {
@@ -1108,7 +1108,7 @@ public class JsonModelDescriptor {
             return 0;
         }
         int adopted = adoptValuesOf(type, typeEntry);
-        for (String listName : new String[]{"constructorParams", "fields"}) {
+        for (String listName : new String[]{JsonTerms.TERM_CONSTRUCTOR_PARAMS, JsonTerms.TERM_FIELDS}) {
             final JsonNode fieldEntries = typeEntry.asObjectValues().get(listName);
             if (fieldEntries == null || !fieldEntries.isArray()) {
                 continue;
@@ -1192,7 +1192,7 @@ public class JsonModelDescriptor {
      * @return the field name, or {@code null} when the entry carries none
      */
     private static String fieldNameOf(JsonNode fieldEntry) {
-        final JsonNode name = fieldEntry.asObjectValues().get("fieldName");
+        final JsonNode name = fieldEntry.asObjectValues().get(JsonTerms.TERM_FIELD_NAME);
         return name == null ? null : name.asText();
     }
 
@@ -1215,7 +1215,7 @@ public class JsonModelDescriptor {
      * @return the type name for the descriptor lookup
      */
     private static String typeNameOf(String mapKey, JsonNode typeEntry) {
-        final JsonNode name = typeEntry.asObjectValues().get("typeName");
+        final JsonNode name = typeEntry.asObjectValues().get(JsonTerms.TERM_TYPE_NAME);
         final String text = name == null ? null : name.asText();
         return text == null || text.isBlank() ? mapKey : text;
     }

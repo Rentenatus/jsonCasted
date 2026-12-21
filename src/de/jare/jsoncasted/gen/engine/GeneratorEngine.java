@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -90,6 +91,10 @@ public class GeneratorEngine {
      * {@code null} = all own types (single-set legacy behavior).
      */
     private JsonRepo activeRepo;
+    /** output mode of the currently generated level repo (null outside the keyResolver loop). */
+    private OverwriteMode activeMode;
+    /** report of the last {@link #write} call (also exposed to templates as the {@code param:genReport} material). */
+    private GenRunReport lastRunReport;
 
     public GeneratorEngine() {
         this(Map.of(), new CalculatorRegistry());
@@ -120,10 +125,11 @@ public class GeneratorEngine {
      * via the descriptor's {@code generators} map (repo → {@code GeneratorSet.name} key; keys resolve
      * by NAME, never by file name — see {@link GeneratorSets}). Without a {@code generators} map the
      * resolver is called with a {@code null} key and its set runs over all own types (the previous,
-     * single-set behavior). The output mode is derived from the level repo:
-     * classes/interfaces → WHOLESALE, enums/strategies → MERGE — MERGE is refused with a
-     * {@link GenException} until the merge engine lands, so user-editable M1a files are never
-     * silently overwritten.
+     * single-set behavior). The output mode is derived from the level repo and tagged onto every
+     * artifact ({@link GenArtifact#setMode}):
+     * classes/interfaces → WHOLESALE, enums/strategies → MERGE — MERGE artifacts are written by
+     * {@link #write} through the {@link MergeEngine} three-way merge, so user-editable M1a files are
+     * never silently overwritten.
      *
      * @param descriptor the model descriptor carrying the {@code generators} map
      * @param keyResolver resolves a generator key (or null for the default) to a set; must not
@@ -153,11 +159,6 @@ public class GeneratorEngine {
             if (repoKey == null) {
                 continue;
             }
-            if (modeOfRepoKey(repoKey) == OverwriteMode.MERGE) {
-                throw new GenException("level repo '" + repoKey + "' requires MERGE mode, but the merge engine"
-                        + " is not implemented yet (generation-levels.md §6.2) — refusing to touch user-editable"
-                        + " M1a files wholesale");
-            }
             final String key = descriptor.generatorKeyOf(repoKey);
             final GeneratorSet set = keyResolver.apply(key);
             if (set == null) {
@@ -165,10 +166,16 @@ public class GeneratorEngine {
                         + "' — keys are GeneratorSet names of the bundle's gen partition");
             }
             activeRepo = root;
+            activeMode = modeOfRepoKey(repoKey);
             try {
-                all.addAll(generate(descriptor, set));
+                final List<GenArtifact> repoArtifacts = generate(descriptor, set);
+                for (GenArtifact a : repoArtifacts) {
+                    a.setMode(activeMode); // the level repo decides the mode, not the template (concept §6)
+                }
+                all.addAll(repoArtifacts);
             } finally {
                 activeRepo = null;
+                activeMode = null;
             }
         }
         return all;
@@ -222,22 +229,109 @@ public class GeneratorEngine {
                 runRule(descriptor, rule, hit.element(), hit.repo(), artifacts);
             }
         }
+        final OverwriteMode mode = activeMode != null ? activeMode
+                : currentSettings.getOverwrite() != null ? currentSettings.getOverwrite() : OverwriteMode.WHOLESALE;
+        for (GenArtifact a : artifacts) {
+            a.setMode(mode);
+        }
         return artifacts;
     }
 
     /**
-     * Writes the artifacts below the target root. WHOLESALE (the only mode) clears the target
-     * root's previous content first — deterministic, no merge.
+     * Writes the artifacts below the target root; the mode is taken per artifact
+     * ({@link GenArtifact#getMode()}). WHOLESALE artifacts clear the target root's previous content
+     * first — but never a MERGE target path (M1a files are owned by the merge). MERGE artifacts go
+     * through the {@link MergeEngine} three-way merge with the default sidecar dir
+     * ({@code <targetRoot>/../.gen}).
      *
      * @param artifacts the artifacts from {@link #generate}
      * @param targetRoot the output root directory
      * @param encoding the file encoding
-     * @param overwrite the overwrite mode (WHOLESALE)
+     * @return the run report (one entry per file)
      * @throws IOException on write errors
      */
-    public void write(List<GenArtifact> artifacts, File targetRoot, String encoding, OverwriteMode overwrite) throws IOException {
+    /** the run report of the last {@link #write} call, null before the first write. */
+    public GenRunReport getLastRunReport() {
+        return lastRunReport;
+    }
+
+    public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding) throws IOException {
         final Charset charset = Charset.forName(encoding == null ? "UTF-8" : encoding);
         final Path root = targetRoot.toPath().normalize();
+        final GenRunReport report = new GenRunReport();
+        if (artifacts == null || artifacts.isEmpty()) {
+            lastRunReport = report;
+            return report;
+        }
+        final List<GenArtifact> wholesale = new ArrayList<>();
+        final List<GenArtifact> merge = new ArrayList<>();
+        for (GenArtifact a : artifacts) {
+            (a.getMode() == OverwriteMode.MERGE ? merge : wholesale).add(a);
+        }
+        if (!wholesale.isEmpty() && Files.isDirectory(root)) {
+            final Set<String> mergePaths = merge.stream().map(GenArtifact::getRelativePath)
+                    .collect(Collectors.toSet());
+            try (var stream = Files.walk(root)) {
+                for (Path p : stream.sorted(Comparator.reverseOrder()).toList()) {
+                    if (!p.equals(root)) {
+                        final String rel = root.relativize(p).toString().replace(File.separatorChar, '/');
+                        if (Files.isRegularFile(p) && mergePaths.contains(rel)) {
+                            continue; // merge target: owned by the merge engine, never cleared
+                        }
+                        if (Files.isDirectory(p) && mergePaths.stream().anyMatch(mp -> mp.startsWith(rel + "/"))) {
+                            continue; // directory still holds a merge target
+                        }
+                        try {
+                            Files.deleteIfExists(p);
+                        } catch (java.nio.file.DirectoryNotEmptyException ignored) {
+                            // directory still holds a merge target
+                        }
+                    }
+                }
+            }
+        }
+        for (GenArtifact artifact : wholesale) {
+            final Path out = root.resolve(artifact.getRelativePath()).normalize();
+            if (!out.startsWith(root)) {
+                throw new GenException("artifact path escapes target root: " + artifact.getRelativePath());
+            }
+            Files.createDirectories(out.getParent());
+            Files.writeString(out, artifact.getContent(), charset);
+            report.add(new GenRunReport.FileReport(artifact.getRelativePath(), OverwriteMode.WHOLESALE,
+                    GenRunReport.Status.OK, List.of(), false, "wholesale"));
+        }
+        if (!merge.isEmpty()) {
+            final GenRunReport mergeReport = MergeEngine.merge(merge, targetRoot,
+                    MergeEngine.defaultSidecarDir(targetRoot), charset);
+            for (GenRunReport.FileReport f : mergeReport.getFiles()) {
+                report.add(f);
+            }
+        }
+        lastRunReport = report;
+        return report;
+    }
+
+    /**
+     * Legacy write with one explicit mode for all artifacts. WHOLESALE clears the target root and
+     * writes plainly (deterministic, no merge). MERGE is routed to the {@link MergeEngine} — a MERGE
+     * write NEVER overwrites a file plainly (guard: user-editable M1a files are never silently
+     * overwritten).
+     *
+     * @param artifacts the artifacts from {@link #generate}
+     * @param targetRoot the output root directory
+     * @param encoding the file encoding
+     * @param overwrite the overwrite mode
+     * @return the run report (one entry per file)
+     * @throws IOException on write errors
+     */
+    public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding, OverwriteMode overwrite) throws IOException {
+        final Charset charset = Charset.forName(encoding == null ? "UTF-8" : encoding);
+        if (overwrite == OverwriteMode.MERGE) {
+            lastRunReport = MergeEngine.merge(artifacts, targetRoot, MergeEngine.defaultSidecarDir(targetRoot), charset);
+            return lastRunReport;
+        }
+        final Path root = targetRoot.toPath().normalize();
+        final GenRunReport report = new GenRunReport();
         if (overwrite == OverwriteMode.WHOLESALE && Files.isDirectory(root)) {
             try (var stream = Files.walk(root)) {
                 for (Path p : stream.sorted(Comparator.reverseOrder()).toList()) {
@@ -254,7 +348,11 @@ public class GeneratorEngine {
             }
             Files.createDirectories(out.getParent());
             Files.writeString(out, artifact.getContent(), charset);
+            report.add(new GenRunReport.FileReport(artifact.getRelativePath(), OverwriteMode.WHOLESALE,
+                    GenRunReport.Status.OK, List.of(), false, "wholesale"));
         }
+        lastRunReport = report;
+        return report;
     }
 
     // ------------------------------------------------------------------

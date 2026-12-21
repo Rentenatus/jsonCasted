@@ -1,0 +1,195 @@
+/* <copyright>
+ * Copyright (C) 2026, Janusch Rentenatus. This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v2.0 which accompanies this distribution, and is available at
+ * http://www.eclipse.org/legal/epl-v20.html
+ * </copyright>
+ */
+package de.jare.javaparser.lite;
+
+import java.util.List;
+import static org.testng.Assert.*;
+import org.testng.annotations.Test;
+
+/**
+ * Tests of the Java Lite parser (jc docs/concepts/lite-parse-model.md §4): Layer-1 literal/comment
+ * masking + brace matching, Layer-2 signature scanning, comment attachment, ERROR recovery into
+ * partial models.
+ *
+ * @author Janusch Rentenatus
+ */
+public class JavaLiteParserNGTest {
+
+    @Test
+    public void parsesClassWithFieldAndMethodSignatures() {
+        final String src = """
+                package de.jare.demo;
+
+                import java.util.List;
+                import static java.util.Objects.requireNonNull;
+
+                // demo class
+                @Deprecated
+                public class Demo extends Base implements Serializable {
+                    private int count = 42;
+
+                    public int getCount() {
+                        return count;
+                    }
+
+                    public <T> T echo(T input) throws IllegalStateException {
+                        return input;
+                    }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean parse: " + unit.getErrors());
+        assertEquals(unit.getPackageName(), "de.jare.demo");
+        assertEquals(unit.getImports().size(), 2);
+        assertEquals(unit.getImports().get(0).getName(), "java.util.List");
+        assertTrue(unit.getImports().get(1).isStaticImport());
+        assertEquals(unit.getImports().get(1).getName(), "java.util.Objects.requireNonNull");
+
+        assertEquals(unit.getTypes().size(), 1);
+        final TypeDecl t = unit.getTypes().get(0);
+        assertEquals(t.getKind(), TypeKind.CLASS);
+        assertEquals(t.getName(), "Demo");
+        assertEquals(t.getModifiers(), List.of("public"));
+        assertEquals(t.getAnnotations(), List.of("@Deprecated"));
+        assertEquals(t.getLeadingComments(), List.of("// demo class"));
+        assertEquals(t.getExtendsName(), "Base");
+        assertEquals(t.getImplementsNames(), List.of("Serializable"));
+        assertTrue(t.getBodyStart() > 0 && t.getBodyEnd() > t.getBodyStart(), "brace extent recorded");
+
+        assertEquals(t.getFields().size(), 1);
+        final FieldDecl f = t.getFields().get(0);
+        assertEquals(f.getType(), "int");
+        assertEquals(f.getName(), "count");
+        assertEquals(f.getInitializerRaw(), "42");
+
+        assertEquals(t.getMethods().size(), 2);
+        final MethodDecl m0 = t.getMethods().get(0);
+        assertEquals(m0.getReturnType(), "int");
+        assertEquals(m0.getName(), "getCount");
+        assertTrue(m0.getParams().isEmpty());
+        assertEquals(m0.getBodyRaw().trim(), "return count;");
+        assertTrue(m0.getBodyStart() > 0 && m0.getBodyEnd() > m0.getBodyStart(), "method brace extent");
+        final MethodDecl m1 = t.getMethods().get(1);
+        assertEquals(m1.getTypeParameters(), "<T>");
+        assertEquals(m1.getReturnType(), "T");
+        assertEquals(m1.getParams().get(0).getType(), "T");
+        assertEquals(m1.getParams().get(0).getName(), "input");
+        assertEquals(m1.getThrowsNames(), List.of("IllegalStateException"));
+    }
+
+    @Test
+    public void bracesInsideStringsCharsAndTextBlocksDoNotBreakLayer1() {
+        final String src = """
+                class Tricky {
+                    String s = "}{{";
+                    char c = '}';
+                    String tb = \"\"\"
+                        { "nested": [1,2] }
+                        \"\"\";
+                    void m() {
+                        if (s.isEmpty()) { System.out.println("{"); }
+                    }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean parse despite literal braces: " + unit.getErrors());
+        final TypeDecl t = unit.getTypes().get(0);
+        assertEquals(t.getFields().size(), 3);
+        assertEquals(t.getMethods().size(), 1);
+        assertEquals(t.getMethods().get(0).getBodyRaw().trim(), "if (s.isEmpty()) { System.out.println(\"{\"); }");
+        assertTrue(t.getBodyEnd() > t.getBodyStart() && t.getBodyEnd() <= src.length(), "type body ends at the last closing brace");
+    }
+
+    @Test
+    public void parsesInterfaceWithAbstractAndDefaultMethodsAndNestedType() {
+        final String src = """
+                interface Shape {
+                    double area();
+                    default String describe() { return "shape"; }
+                    class Helper { int x; }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean: " + unit.getErrors());
+        final TypeDecl t = unit.getTypes().get(0);
+        assertEquals(t.getKind(), TypeKind.INTERFACE);
+        assertEquals(t.getMethods().size(), 2);
+        assertNull(t.getMethods().get(0).getBodyRaw(), "abstract method has no body");
+        assertEquals(t.getMethods().get(1).getBodyRaw().trim(), "return \"shape\";");
+        assertEquals(t.getNestedTypes().size(), 1);
+        assertEquals(t.getNestedTypes().get(0).getName(), "Helper");
+    }
+
+    @Test
+    public void parsesEnumConstantsAndRecordHeader() {
+        final String src = """
+                enum Color { RED, GREEN, BLUE }
+                record Point(int x, int y) { }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean: " + unit.getErrors());
+        final TypeDecl en = unit.getTypes().get(0);
+        assertEquals(en.getKind(), TypeKind.ENUM);
+        assertEquals(en.getFields().size(), 3);
+        assertNull(en.getFields().get(0).getType(), "enum constant has no type");
+        assertEquals(en.getFields().get(0).getName(), "RED");
+        final TypeDecl rec = unit.getTypes().get(1);
+        assertEquals(rec.getKind(), TypeKind.RECORD);
+        assertEquals(rec.getHeaderParamsRaw(), "(int x, int y)");
+    }
+
+    @Test
+    public void annotationArgumentsWithParensAreCapturedRaw() {
+        final String src = """
+                @SuppressWarnings({"unchecked", "raw"})
+                @Anno(x = 1, y = foo(2))
+                class A { }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean: " + unit.getErrors());
+        assertEquals(unit.getTypes().get(0).getAnnotations(),
+                List.of("@SuppressWarnings({\"unchecked\", \"raw\"})", "@Anno(x = 1, y = foo(2))"));
+    }
+
+    @Test
+    public void brokenSourceRecoversIntoErrorNodesWithPartialModel() {
+        final String src = """
+                package p;
+                class Good {
+                    int a;
+                    void m( { // broken parameter list
+                    int b;
+                }
+                }
+                class AlsoGood { int c; }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertEquals(unit.getPackageName(), "p");
+        assertEquals(unit.getTypes().size(), 2, "both types recovered: " + unit.getErrors());
+        final TypeDecl good = unit.getTypes().get(0);
+        assertEquals(good.getName(), "Good");
+        assertFalse(good.getErrors().isEmpty(), "broken member became an ErrorNode in the type");
+        final ErrorNode err = good.getErrors().get(0);
+        assertTrue(err.getMessage() != null && !err.getMessage().isBlank());
+        assertTrue(err.getRawText() != null && err.getRawText().contains("{"), "raw text of the defective section: "
+                + err.getRawText());
+        assertEquals(good.getFields().stream().filter(f -> "a".equals(f.getName())).count(), 1L,
+                "member before the broken one parsed");
+        assertTrue(err.getRawText().contains("int b"), "the defective section incl. the swallowed member is in the raw text");
+        assertEquals(unit.getTypes().get(1).getName(), "AlsoGood");
+    }
+
+    @Test
+    public void unclosedBraceYieldsErrorNodeNotException() {
+        final String src = "class A { void m() { int x; ";
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        // parser must not throw; the partial type is kept and the unclosed braces surface as error nodes
+        assertEquals(unit.getTypes().size(), 1, "partial type kept: " + unit.getErrors());
+        assertEquals(unit.getTypes().get(0).getName(), "A");
+        assertFalse(unit.getTypes().get(0).getErrors().isEmpty(), "unclosed brace recovered as error node on the type");
+    }
+}

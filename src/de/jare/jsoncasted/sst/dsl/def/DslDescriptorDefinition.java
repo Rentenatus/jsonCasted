@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.sst.dsl.def;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.model.JsonCollectionType;
@@ -58,14 +59,14 @@ public class DslDescriptorDefinition implements JsonItemDefinition {
         dslComparatorDef = model.newJsonReflect(DslComparatorDef.class)
                 .withSkippingNulls(true)
                 .withSkippingEmpty(true);
-        dslComparatorDef.addField("name", asString, "getName", "setName").withSortKey(10000);
-        dslComparatorDef.addField("spec", asString, "getSpec", "setSpec").withSortKey(11000);
-        dslComparatorDef.addField("params", asString, JsonCollectionType.LIST).withSortKey(12000);
+        dslComparatorDef.addField(JsonTerms.TERM_NAME, asString, "getName", "setName").withSortKey(10000);
+        dslComparatorDef.addField(JsonTerms.TERM_SPEC, asString, "getSpec", "setSpec").withSortKey(11000);
+        dslComparatorDef.addField(JsonTerms.TERM_PARAMS, asString, JsonCollectionType.LIST).withSortKey(12000);
 
         dslComparatorList = model.newJsonReflect(DslComparatorList.class)
                 .withSkippingNulls(true)
                 .withSkippingEmpty(true);
-        dslComparatorList.addField("comparators", dslComparatorDef, JsonCollectionType.LIST);
+        dslComparatorList.addField(JsonTerms.TERM_COMPARATORS, dslComparatorDef, JsonCollectionType.LIST);
 
         model.setRootNodeCast(dslComparatorList.getcName());
     }

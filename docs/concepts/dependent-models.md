@@ -152,3 +152,12 @@ public JsonModel importPublics(JsonModel other) {
 - **Freeze problem solved:** `describe()` runs only on explicit call and sees all model changes. (The descriptor cache itself remains — accepted for build-time models; optional `describe(boolean force)`/invalidation can be added later.)
 
 **UI/Swing layer (wjj) checked (independent of the import mechanism):** the `DefaultMutableTreeNode` wraps the live `EditNode` instance (`JackTreeModel.buildSubtree`: `new DefaultMutableTreeNode(editNode)`), no copy in the add path; the birth id lands during `cmd.execute`, wjj applies the `CommandResult` afterwards — Swing sees the ID immediately; undo/redo stable via snapshot. All wjj consumers read `getObjektId()` live.
+
+## References (research, 2025–2026) — model composition / megamodeling / reuse
+
+- "Megamodeling in a Broad Sense" (ACM/IEEE MODELS 2026): https://dl.acm.org/doi/10.1145/3837062.3839062
+- "Towards Model Product Lines: Composition of EMF Models" (MODELS 2024): https://dl.acm.org/doi/10.1145/3652620.3688345
+- "Model projection relative to submetamodeling dimensions" (HAL 2025): https://hal.science/hal-04160281v1/document
+- "Fragmenta: A theory of fragmentation for MDE": https://researchgate.net/publication/308569224_Fragmenta_A_theory_of_fragmentation_for_MDE
+- "EMF Splitter: A Structured Approach to EMF Modularity" (XM 2014): https://ceur-ws.org/Vol-1239/xm14_submission_3.pdf
+- "EMF-Kaizen: an intelligent assistant for domain-specific modelling and meta-modelling" (JOT 2026): https://www.jot.fm/issues/issue_2026_03/a8.pdf
