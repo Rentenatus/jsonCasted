@@ -1,6 +1,6 @@
 # Concept: Java Lite Parse Model (`de.jare.javaparser.lite`) — signature-level, fault-tolerant Java parsing
 
-**Status:** decided (2026-12-20). Implementation steps 1–9 done on `feature/repo-split-four-levels` (uncommitted at the moment) — see §8 for the step table and §9 for open items. jc suite 407/407.
+**Status:** decided (2026-12-20). Implementation steps 1–9 done on `feature/repo-split-four-levels`, committed as `723b7c1` — see §8 for the step table and §9 for open items. jc suite 433/433.
 Origin: rewisp `docs/ANFORDERUNG-rewisp-lite-parse-model.md` (REWRITE Lite, Layers 1–3 from
 `Downloads/rewrite-lite-architektur.md`). The open point "which edit tools survive the signature
 cut" is owned by the rewisp team and deliberately out of scope here.
@@ -113,7 +113,7 @@ MERGE engine implemented (sidecar `.gen/*.base` + lite-parser 3-way,
 - rewisp `docs/ANFORDERUNG-rewisp-lite-parse-model.md` — the originating requirement.
 - wjj `docs/concepts/generator-as-model.md` §6.2–6.3 — MERGE engine (implemented) consuming brace extents.
 
-## 8. Implementation status (steps 1–9, all on `feature/repo-split-four-levels`, uncommitted)
+## 8. Implementation status (steps 1–9, all on `feature/repo-split-four-levels`, committed as `723b7c1`)
 
 | Step | What | Key classes | Tests |
 |---|---|---|---|
