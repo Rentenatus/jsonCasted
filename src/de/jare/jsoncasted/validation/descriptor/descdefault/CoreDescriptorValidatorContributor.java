@@ -25,6 +25,7 @@ public class CoreDescriptorValidatorContributor implements DescriptorValidatorCo
         registry.addModelValidator(new BlankModelNameValidator());
         registry.addModelValidator(new DescriptorKeyMismatchValidator());
         registry.addModelValidator(new RepoTreeConsistencyValidator());
+        registry.addModelValidator(new GeneratorLevelRulesValidator());
 
         // type level
         registry.addTypeValidator(new BlankTypeNameValidator());

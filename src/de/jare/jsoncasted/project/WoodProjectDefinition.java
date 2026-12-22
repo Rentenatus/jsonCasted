@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.project;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.model.JsonModel;
@@ -43,7 +44,7 @@ public class WoodProjectDefinition implements JsonItemDefinition {
         JsonClass partitionType = model.newJsonEnumByName(PartitionType.class);
 
         JsonClass partition = model.newJsonReflect(Partition.class, true);
-        partition.addField("name", asString).addAnnotation(JsonAnnotation.doc("Virtual label of the partition, also the virtual path segment."));
+        partition.addField(JsonTerms.TERM_NAME, asString).addAnnotation(JsonAnnotation.doc("Virtual label of the partition, also the virtual path segment."));
         partition.addField("type", partitionType).addAnnotation(JsonAnnotation.doc("Semantic role of the partition: src, test, assets, json, gen or target."));
         partition.addField("path", asString).addAnnotation(JsonAnnotation.doc("Physical location, relative to the project root or absolute for external mounts."));
         partition.addField("readonly", asBoolean).addAnnotation(JsonAnnotation.doc("Optional: files render, but no editor action saves into this mount."));
@@ -53,21 +54,22 @@ public class WoodProjectDefinition implements JsonItemDefinition {
         JsonClass bundleImport = model.newJsonReflect(BundleImport.class, true);
         bundleImport.addField("bundle", asString).addAnnotation(JsonAnnotation.doc("Name of the imported bundle - the identity of the link, never a path."));
         bundleImport.addField("item", asString).addAnnotation(JsonAnnotation.doc("Optional: the resource inside the imported bundle (a file of its descriptor files); default is the imported bundle's main."));
+        bundleImport.addField("key", asString).addAnnotation(JsonAnnotation.doc("Optional: link namespace alias of this import (default the imported bundle's name) - stabilizes <ns>::id links across renames and allows importing the same bundle twice under different keys."));
         bundleImport.addField("path", asString).addAnnotation(JsonAnnotation.doc("Reactor import: relative path inside the project, live reference."));
         bundleImport.addField("version", asString).addAnnotation(JsonAnnotation.doc("Dependency import: pinned version from the local bundle repository."));
         bundleImport.addAnnotation(JsonAnnotation.doc("One import of the bundle, either path (reactor) or version (dependency); item optionally selects the imported resource."));
 
         bundleRoot = model.newJsonReflect(BundleDescriptor.class, true);
-        bundleRoot.addField("name", asString).addAnnotation(JsonAnnotation.doc("Display and import identity within the project, defaults to the folder name."));
+        bundleRoot.addField(JsonTerms.TERM_NAME, asString).addAnnotation(JsonAnnotation.doc("Display and import identity within the project, defaults to the folder name."));
         bundleRoot.addField("main", asString).addAnnotation(JsonAnnotation.doc("The entry point file a double-click opens."));
         bundleRoot.addField("files", asString, LIST).addAnnotation(JsonAnnotation.doc("The JSON files of this bundle, relative names only."));
         bundleRoot.addField("protected", asString, LIST).addAnnotation(JsonAnnotation.doc("Protected files of this bundle: temporary read-only fence per declared file, opens as a read-only view until removed."));
-        bundleRoot.addField("imports", bundleImport, LIST).addAnnotation(JsonAnnotation.doc("Imports of this bundle, path or version based."));
+        bundleRoot.addField(JsonTerms.TERM_IMPORTS, bundleImport, LIST).addAnnotation(JsonAnnotation.doc("Imports of this bundle, path or version based."));
         bundleRoot.addAnnotation(JsonAnnotation.doc("Bundle descriptor: a folder of JSON files with one identity."));
         bundleRoot.addAnnotation(JsonAnnotation.editString("${name}"));
 
         projectRoot = model.newJsonReflect(ProjectDocument.class, true);
-        projectRoot.addField("name", asString).addAnnotation(JsonAnnotation.doc("Name of the project."));
+        projectRoot.addField(JsonTerms.TERM_NAME, asString).addAnnotation(JsonAnnotation.doc("Name of the project."));
         projectRoot.addField("roots", partition, LIST).addAnnotation(JsonAnnotation.doc("The partitions (level-1 mounts) of the project."));
         projectRoot.addAnnotation(JsonAnnotation.doc("Root of a wood project document."));
         projectRoot.addAnnotation(JsonAnnotation.editString("project ${name}"));

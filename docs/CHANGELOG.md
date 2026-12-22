@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Provider Model Lookup**: Implemented provider model lookup by synonym for proper resource resolution. (Commit: cd1f8d5, 2026-05-02)
 - **JsonRepoModel Validation**: Added validation with English error messages for `JsonRepoModel.addClass()` method. (Commit: 3c7ea71, 2026-05-02)
 
+### Changed
+- **Persisted model-description shape C5 (package tree)**: the single legacy `rootRepo` tree is replaced by four level repos, 1:1 with the model maps — `classesRepo`, `interfacesRepo`, `enumsRepo`, `strategiesRepo` (`JsonModelDescriptor` fields + meta-model fields). The generation level is structural (a leaf's repo decides M2-OVERWRITE vs M1a-MERGE); no `genKind` leaf attribute, no file-level `level`, and `rootRepo` is removed entirely (no legacy field; flat-map files without repo keys still load and get the four repos built in-memory). Own enums (primitive-flagged, `permittedValues`) are classified into `enumsRepo`; EXTERNAL/DEEP_EXTERNAL clones and basic/primitive types stay in the flat `describedTypes` map. `JsonModel` gains the `strategies` map; `renameRepoSegment(path, newSegment)` propagates a package-segment rename across all four repos. Engine REPO/PACKAGE scope iterates all four repos (PACKAGE deduplicated by package path, empty level repos skipped); the import side channel imports own enums cross-package. Branch `feature/repo-split-four-levels`. (Commits: 0f2b895, 5d78f85, 1aeece2, b9adf7a, 3c7e1af, 2026-12)
+
 ---
 
 ## [0.1.0-SNAPSHOT] - 2026-05-02

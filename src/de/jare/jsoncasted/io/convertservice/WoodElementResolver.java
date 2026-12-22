@@ -407,7 +407,7 @@ public final class WoodElementResolver {
                 return;
             }
             fileNameNode = modelValues.get(TERM_FILE_NAME);
-            modelNameNode = modelValues.get("modelName");
+            modelNameNode = modelValues.get(JsonTerms.TERM_MODEL_NAME);
             if (fileNameNode == null || modelNameNode == null) {
                 return;
             }

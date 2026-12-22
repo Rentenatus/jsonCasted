@@ -449,3 +449,14 @@ overturning it.
    detail question: the extended-hash form — 128-bit mixer over the canonical
    serialization vs. a full serialization digest? (Both validated; the
    registry makes the choice low-risk.)
+
+## References (research, 2025–2026) — structured 3-way merge / AST diff
+
+- GumTree (canonical AST diff/matching, Falleri 2014): https://github.com/GumTreeDiff/gumtree (paper DOI 10.1145/2658761.2658767)
+- Spork (Java tree-based 3-way merge, 3DM-Merge + GumTree): https://github.com/spork-merge/spork
+- Mergiraf (tree-sitter-based, language-agnostic structured merge, 2024–26): https://github.com/mergestat/mergiraf
+- "Mastery: Shifted-Code-Aware Structured Merging" (SETTA 2022): https://feihe.github.io/materials/setta22a.pdf
+- "On the Correctness of Software Merge" (2026): https://arxiv.org/abs/2607.07987
+- "On the methodology of three-way structured merge in version control systems" (JSA 2023): https://www.sciencedirect.com/science/article/abs/pii/S138376212300190X
+- "LastMerge: a language-agnostic structured tool for code integration" (2025): https://arxiv.org/abs/2507.19687
+- "Evaluation of Version Control Merge Tools" (ASE 2024): https://homes.cs.washington.edu/~mernst/pubs/merge-evaluation-ase2024.pdf

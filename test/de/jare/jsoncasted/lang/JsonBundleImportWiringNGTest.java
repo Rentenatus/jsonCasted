@@ -243,15 +243,69 @@ public class JsonBundleImportWiringNGTest {
     /**
      * A bundle folder with a descriptor and the given files (name/content pairs, main first).
      */
+    /**
+     * The import key aliases the link namespace: with {@code key} set, the imported bundle answers
+     * to {@code key::id} (not {@code bundleName::id}), the key is persisted in the descriptor, and
+     * the wiring is otherwise unchanged.
+     */
+    @Test
+    public void testImportKeyAliasesTheLinkNamespace() throws Exception {
+        newBundle("myproject/json/profiles/base", "base", null, "base.json",
+                "{\"shared\": {\"_woodObjectId\": \"7\", \"text\": \"B\"}}");
+        final File app = newBundle("myproject/json/profiles/app", "app",
+                new BundleImport("base", null, "json/profiles/base", null, "alias"),
+                "app.json", "{\"_woodObjectId\": \"1\", \"ref\": {\"_woodLink\": \"alias::7\"}}");
+
+        bundle = JsonBundle.open(new File(app, "app.json"), resolver, DEBUG);
+
+        assertNotNull(bundle.findBySynonym("alias", "alias"), "the import answers under the key");
+        assertNull(bundle.findBySynonym("base", "base"), "the bundle name is NOT the namespace when a key is set");
+        assertTrue(bundle.getWarnings().isEmpty(), "no warnings on a clean keyed wiring: " + bundle.getWarnings());
+        assertTrue(Files.readString(new File(app, ".woodbundle.json").toPath()).contains("\"key\""),
+                "the key is persisted in .woodbundle.json");
+    }
+
+    /**
+     * Two bundles with the SAME descriptor name imported side by side under different keys — the
+     * case the key exists for (dual version). The namespaces are the keys; the Wood ID collision
+     * rule is untouched (distinct ids per namespace, RerollID as remedy).
+     */
+    @Test
+    public void testSameBundleNameImportedTwiceUnderDifferentKeys() throws Exception {
+        newBundle("myproject/json/profiles/basev1", "base", null, "base.json",
+                "{\"shared\": {\"_woodObjectId\": \"7\", \"text\": \"V1\"}}");
+        newBundle("myproject/json/profiles/basev2", "base", null, "base.json",
+                "{\"shared\": {\"_woodObjectId\": \"8\", \"text\": \"V2\"}}");
+        final File app = newBundleWithImports("myproject/json/profiles/app", "app",
+                java.util.List.of(
+                        new BundleImport("base", null, "json/profiles/basev1", null, "v1"),
+                        new BundleImport("base", null, "json/profiles/basev2", null, "v2")),
+                "app.json", "{\"_woodObjectId\": \"1\", \"r1\": {\"_woodLink\": \"v1::7\"}, \"r2\": {\"_woodLink\": \"v2::8\"}}");
+
+        bundle = JsonBundle.open(new File(app, "app.json"), resolver, DEBUG);
+
+        assertNotNull(bundle.findBySynonym("v1", "v1"), "first import under key v1");
+        assertNotNull(bundle.findBySynonym("v2", "v2"), "second import under key v2");
+        assertTrue(bundle.getWarnings().isEmpty(), "no warnings: " + bundle.getWarnings());
+        final JsonSystem sys = bundle.toSystem(bundle.getMainResource());
+        assertTrue(sys.getResources().contains(bundle.findBySynonym("v1", "v1")));
+        assertTrue(sys.getResources().contains(bundle.findBySynonym("v2", "v2")));
+    }
+
     private File newBundle(String relativePath, String name, BundleImport importEntry,
+            String mainFile, String mainContent, String... moreFiles) throws IOException {
+        return newBundleWithImports(relativePath, name,
+                importEntry == null ? java.util.List.of() : java.util.List.of(importEntry),
+                mainFile, mainContent, moreFiles);
+    }
+
+    private File newBundleWithImports(String relativePath, String name, java.util.List<BundleImport> importEntries,
             String mainFile, String mainContent, String... moreFiles) throws IOException {
         final File folder = tempRoot.resolve(relativePath).toFile();
         assertTrue(folder.mkdirs(), "fixture folder: " + relativePath);
         write(relativePath + "/" + mainFile, mainContent);
         final BundleDescriptor descriptor = new BundleDescriptor(name, mainFile);
-        if (importEntry != null) {
-            descriptor.getImports().add(importEntry);
-        }
+        descriptor.getImports().addAll(importEntries);
         for (int i = 0; i + 1 < moreFiles.length; i += 2) {
             write(relativePath + "/" + moreFiles[i], moreFiles[i + 1]);
             descriptor.getFiles().add(moreFiles[i]);

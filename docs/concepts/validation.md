@@ -168,13 +168,18 @@ can only run code-first because they need the `Class` object.
       marker-only; the model is still used in that case.
 - [ ] RuleSet loading per bundle (Validator-RK, §9): `.woodbundle.json` `"validation"` entries as data
       references — not yet wired.
-- [ ] **Generation-level rules** (`generation-levels.md` §3, concept decided, implementation open) —
-      hard ERRORs, checked bundle-wide on the descriptor + `generators` assignments:
-      `generators[].key` resolves inside the bundle; a key assigned to CLASSES/INTERFACES must map to
-      a `mode=OVERWRITE` generator with scope ending in TYPE/CLASS; a key assigned to
-      STRATEGIES/ENUMS must map to `mode=MERGE` with scope ending in STRATEGY/ENUM; one generator key
-      must not serve both an M2 and an M1a target (one file, one owner); strategy `implements` must
-      reference OWN M2 types only (no EXTERNAL clones).
+- [x] **Generation-level rules** (`generation-levels.md` §3, package-tree.md C5) on
+      `feature/repo-split-four-levels`: Lane-C structural rules implemented as
+      `GeneratorLevelRulesValidator` (default contributor): unknown level-repo key → ERROR, blank
+      generator key → ERROR, one generator key serving both an M2 and an M1a repo → ERROR
+      (one file, one owner). Key resolution stays enforced at resolver level (`GeneratorSets.require`
+      throws on unknown keys); `GeneratorEngine.generate(descriptor, keyResolver)` derives the mode
+      from the level repo and tags every artifact (`GenArtifact.mode`) — M1a → MERGE, written by the
+      `MergeEngine` three-way merge. Mode/scope match per key is guaranteed by construction: the mode
+      is derived from the level repo, not annotated on the generator (Scope enum has
+      MODEL/TYPE/PACKAGE/REPO — no STRATEGY/ENUM kinds; REPO + `modeOfRepoKey` covers it). Still open:
+      strategy `implements` referencing OWN M2 types only (needs a cross-model view). The level itself
+      is structural (repo membership, C5) and needs no rule.
 
 ## 9. Decision: Validator-RK — domain validation rules as a JSON rule tree
 
@@ -210,3 +215,11 @@ structured nodes; Lane C (modeling) first, instance rules later.
       are active while editing model files (Lane B).
 - [ ] Concept cross-references: `definitions.md` §Validation (model runner), `validation-markers.md`
       in wjj (markers), `package-tree.md` (descriptor structure Lane C walks).
+
+## References (standards & research, 2025–2026)
+
+- LSP specification — diagnostics, push (`publishDiagnostics`) vs pull (`textDocument/diagnostic`): https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/
+- VS Code Language Server Extension Guide (Problems view): https://code.visualstudio.com/api/language-extensions/language-server-extension-guide
+- EMF Validation Framework (Eclipse): https://eclipse.dev/emf/
+- OMG OCL specification: https://www.omg.org/spec/OCL/
+- "A framework for assessing code generation of constraint DSLs (OCL, Alloy) with LLMs" (2026): https://arxiv.org/abs/2603.05278

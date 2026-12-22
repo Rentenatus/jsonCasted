@@ -243,7 +243,10 @@ resolves every `imports` entry through the `BundleResolver` interface
 
 - the imported item (default the imported main) registers under the imported
   namespace answering to the **bundle name** (`bundleName::id` links), a non-main
-  item to its file base name (`itemBase::id`), plus its provider closure;
+  item to its file base name (`itemBase::id`), plus its provider closure; when the
+  import entry carries a **`key`**, the key is the namespace alias instead of the
+  bundle name (`key::id` links — rename-stable, and the same bundle name can be
+  imported twice under different keys, e.g. two versions);
 - `wire(own, imported)` joins the namespaces — a Wood ID collision across wired
   namespaces refuses the join (explicit RerollID is the remedy, never a silent
   overwrite);

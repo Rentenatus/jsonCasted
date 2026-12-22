@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * What a rule's outer loop iterates (generator-as-model.md §2): MODEL = once per generator set,
- * TYPE = once per own modeled type (default), PACKAGE = once per repo node of the rootRepo tree.
+ * TYPE = once per own modeled type (default), PACKAGE = once per repo node of the four repo trees.
  *
  * @author Janusch Rentenatus
  */

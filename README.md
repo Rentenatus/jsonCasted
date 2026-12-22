@@ -73,6 +73,15 @@ That enables a two-phase workflow:
 
 This is not an EMF clone. It is a tree-first parsing architecture in which model metadata can be external, embedded, or both. The model version stays the same regardless of whether the description is stored outside the file or embedded into the save file as a bootstrap subtree.
 
+### Persisted model-description structure — four level repos (C5)
+
+A `*_model.json` description file persists own modeled types in **four repo trees**, 1:1 with the
+model maps: `classesRepo`, `interfacesRepo`, `enumsRepo`, `strategiesRepo` (each a nested `JsonRepo`
+package tree). The generation level is structural — a leaf under `classesRepo`/`interfacesRepo` is
+M2 (generated OVERWRITE), under `enumsRepo`/`strategiesRepo` it is M1a (generated MERGE); basic,
+primitive and EXTERNAL/DEEP_EXTERNAL types stay in the flat `describedTypes` map. See
+`docs/concepts/package-tree.md` §3.6 and `docs/concepts/generation-levels.md`.
+
 ---
 
 ## Wood JSON structure

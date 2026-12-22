@@ -90,7 +90,7 @@ public class GeneratorEngineNGTest {
 
         final GenArtifact a = artifact(artifacts, "de/jare/demo/A.java");
         assertTrue(a.getContent().startsWith(GeneratorEngine.GENERATED_HEADER), "generated header");
-        assertTrue(a.getContent().contains("package de.jare.demo;"), "package line from rootRepo tree");
+        assertTrue(a.getContent().contains("package de.jare.demo;"), "package line from the repo trees");
         assertTrue(a.getContent().contains("import de.jare.other.B;"), "import side channel for cross-package field type");
         assertTrue(a.getContent().contains("public class A {"), "class declaration via ${simpleName}");
         assertTrue(a.getContent().contains("// optional String title"), "optional field branch (skippingNulls)");
@@ -101,6 +101,68 @@ public class GeneratorEngineNGTest {
         final GenArtifact b = artifact(artifacts, "de/jare/other/B.java");
         assertTrue(b.getContent().contains("package de.jare.other;"));
         assertFalse(b.getContent().contains("import de.jare.demo.A;"), "no import of unused package");
+    }
+
+    /**
+     * C5 regression (review F3): an own enum is primitive-flagged (nodeType STRING) but modeled
+     * (enumsRepo) — a cross-package field referencing it MUST appear in the import side channel,
+     * otherwise the generated class does not compile.
+     */
+    public enum Kind { X }
+
+    @Test
+    public void crossPackageEnumIsImportedNotSkipped() {
+        final JsonModel m = new JsonModel("enumImport");
+        m.addBasicModel();
+        final JsonClass a = m.newJsonReflectIndividually(A.class, "de.jare.demo.A");
+        // own enum in another package (primitive-flagged via nodeType STRING, permittedValues set)
+        final JsonClass kind = m.newJsonEnumByName(Kind.class);
+        a.addField("kind", kind);
+        final JsonModelDescriptor d = m.describe();
+        // model-first enums carry permittedValues in the description (primitive-flagged STRING);
+        // set them here, then normalize classifies the enum into enumsRepo
+        d.getType(Kind.class.getTypeName()).getPermittedValues().put("X", "X");
+        d.normalizeRepoTree();
+        assertTrue(JsonModelDescriptor.repoHasTypes(d.getEnumsRepo()), "enum classified into enumsRepo");
+
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, classRuleSet());
+        final GenArtifact art = artifact(artifacts, "de/jare/demo/A.java");
+        assertTrue(art.getContent().contains("import " + Kind.class.getTypeName() + ";"),
+                "primitive-flagged own enum still imported cross-package: " + art.getContent());
+    }
+
+    /**
+     * R3-1 regression: scope [REPO, TYPE] must NOT dedup repo nodes by package path across the four
+     * level repos — a class and an enum in the SAME package live in classesRepo and enumsRepo as
+     * distinct nodes, and both types must be generated.
+     */
+    @Test
+    public void repoScopeDoesNotDedupAcrossLevelRepos() {
+        final JsonModel m = new JsonModel("repoDedup");
+        m.addBasicModel();
+        m.newJsonReflectIndividually(A.class, "de.jare.demo.A");
+        m.newJsonEnumByNameIndividually(Kind.class, "de.jare.demo.Kind"); // same package, enumsRepo
+        final JsonModelDescriptor d = m.describe();
+        d.getType("de.jare.demo.Kind").getPermittedValues().put("X", "X");
+        d.normalizeRepoTree();
+
+        final GeneratorSet set = new GeneratorSet();
+        set.setName("repoType");
+        final GeneratorRule rule = new GeneratorRule();
+        rule.setKind(TemplateKinds.CLASS);
+        final ScopeSelector scope = new ScopeSelector();
+        scope.setScopes(new java.util.ArrayList<>(List.of(Scope.REPO, Scope.TYPE)));
+        rule.setScope(scope);
+        final Generator gen = new Generator();
+        gen.setName("body");
+        gen.setBody(new EmitNode("// ${simpleName}"));
+        rule.setGenerators(new java.util.ArrayList<>(List.of(gen)));
+        set.setRules(List.of(rule));
+
+        final List<GenArtifact> artifacts = new GeneratorEngine().generate(d, set);
+        assertEquals(artifacts.size(), 2, "class AND enum from the same package, different level repos: " + artifacts);
+        assertNotNull(artifact(artifacts, "de/jare/demo/A.java"));
+        assertNotNull(artifact(artifacts, "de/jare/demo/Kind.java"));
     }
 
     @Test

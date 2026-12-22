@@ -47,7 +47,7 @@ public class SimpleNamePackageWarningNGTest {
         // resilience: describe still works, type lands in the default package (root stays unnamed)
         final JsonModelDescriptor desc = m.describe();
         assertNotNull(desc.getType("SimpleMap"), "flat map keeps the simple name");
-        assertEquals(desc.getRootRepo().getRepoName(), "", "fallback: default package, root unnamed");
+        assertEquals(desc.getClassesRepo().getRepoName(), "", "fallback: default package, root unnamed");
     }
 
     @Test
@@ -56,7 +56,7 @@ public class SimpleNamePackageWarningNGTest {
         m.addBasicModel();
         m.newJsonReflectIndividually(SharedBox.class, "SharedBox"); // builder resolves de.jare.impltest.lib
         assertTrue(warnings(m).isEmpty(), "builder-resolved package: no warning");
-        assertEquals(m.describe().getRootRepo().getRepoName(), "de.jare.impltest.lib");
+        assertEquals(m.describe().getClassesRepo().getRepoName(), "de.jare.impltest.lib");
     }
 
     @Test

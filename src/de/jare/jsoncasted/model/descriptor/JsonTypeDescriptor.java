@@ -78,6 +78,21 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     private JsonTypeOrigin origin;
 
     /**
+     * Transient strategy marker (package-tree.md C5, generation-levels.md §2): marks an M1a
+     * strategy leaf so the four-repo persisted view routes it into {@code strategiesRepo}.
+     * Never serialized (not declared in the meta-model), never read from files.
+     */
+    private transient boolean strategy;
+
+    public boolean isStrategy() {
+        return strategy;
+    }
+
+    public void setStrategy(boolean strategy) {
+        this.strategy = strategy;
+    }
+
+    /**
      * Constructs a type descriptor with the specified type name.
      *
      * @param typeName the name of the type (must not be null).

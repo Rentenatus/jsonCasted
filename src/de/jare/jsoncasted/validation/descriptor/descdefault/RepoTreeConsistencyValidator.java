@@ -12,12 +12,13 @@ import de.jare.jsoncasted.model.descriptor.JsonModelDescriptor;
 import de.jare.jsoncasted.model.descriptor.JsonTypeDescriptor;
 import de.jare.jsoncasted.validation.descriptor.DescriptorValidationContext;
 import de.jare.jsoncasted.validation.descriptor.ModelDescriptorValidator;
+import java.util.List;
 
 /**
- * Model-level rule of the package tree (package-tree.md, variant C4): the persisted
- * {@code rootRepo} tree hosts only OWN modeled types; basic/primitive, the root Object and
- * EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes map. A missing tree means a
- * legacy file — legal, reported as INFO (normalizeRepoTree builds it in-memory on load).
+ * Model-level rule of the package trees (package-tree.md, variant C5): the four level repos
+ * host only OWN modeled types; basic/primitive, the root Object and
+ * EXTERNAL/DEEP_EXTERNAL clones stay in the flat describedTypes map. Missing trees mean a
+ * legacy flat file — legal, reported as INFO (normalizeRepoTree builds them in-memory on load).
  *
  * @author Janusch Rentenatus
  */
@@ -32,13 +33,17 @@ public class RepoTreeConsistencyValidator implements ModelDescriptorValidator {
 
     @Override
     public void validate(JsonModelDescriptor descriptor, DescriptorValidationContext context) {
-        final JsonRepo root = descriptor.getRootRepo();
-        if (root == null) {
+        // C5 (package-tree.md §3.6): the persisted shape is the four level repos; a legacy
+        // only the four C5 repos exist; no legacy rootRepo
+        final List<JsonRepo> roots = descriptor.getAllRepos();
+        if (roots.isEmpty()) {
             context.info(TREE_MISSING_CODE,
-                    "no rootRepo tree (legacy flat file) - normalizeRepoTree builds it on load", descriptor);
+                    "no repo trees (legacy flat file) - normalizeRepoTree builds them on load", descriptor);
             return;
         }
-        checkRepo(root, descriptor, context);
+        for (JsonRepo root : roots) {
+            checkRepo(root, descriptor, context);
+        }
     }
 
     private void checkRepo(JsonRepo repo, JsonModelDescriptor descriptor, DescriptorValidationContext context) {
@@ -46,8 +51,9 @@ public class RepoTreeConsistencyValidator implements ModelDescriptorValidator {
             for (Object content : repo.getContents()) {
                 if (content instanceof JsonTypeDescriptor leaf) {
                     final String name = leaf.getTypeName();
-                    if (JsonTypeOrigin.isExternal(leaf.getOrigin())
-                            || leaf.isPrimitive()
+                    // C5: own enums are primitive-flagged (nodeType STRING) but belong into
+                    // enumsRepo — only basic/external truly-primitive leaves are foreign here
+                    if (JsonModelDescriptor.staysInFlatMap(leaf, name)
                             || DescriptorSupport.BASIC_NAMES.contains(name)) {
                         context.error(TREE_FOREIGN_LEAF_CODE,
                                 "basic/primitive/external type must not be a repo tree leaf: " + name, leaf);

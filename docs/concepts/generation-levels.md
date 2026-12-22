@@ -1,9 +1,15 @@
 # Generation Levels (M2 / M1a / M1b) — model extension with `strategies` + `enums` + `generators` (jc)
 
 **Status:** decided in discussion (Konzeptpapier „Die drei Generierungsebenen im JSON-Projekt",
-2026-12-20), concept only — not yet implemented. Complements `package-tree.md` (repo tree),
+2026-12-20). The model side is **implemented** on `feature/repo-split-four-levels`: `strategies`
+map on `JsonModel`, four level repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
+with structural level, `renameRepoSegment` propagation, engine scope/import handling
+(package-tree.md §3.6). The MERGE engine itself is **implemented** (phase 1, deterministic —
+sidecar base `.gen/<file>.base`, lite-parser 3-way signature merge, abort policy, run report; §4),
+the phase-2 agent (§6) is still open. Complements `package-tree.md`,
 `dependent-models.md` (imports/visibility), `validation.md` (lanes), and feeds wjj
 `docs/concepts/generator-as-model.md` + `docs/concepts/artifact-generation.md`.
+Headless build frontend (mvn) for this engine: `maven-plugin.md` (concept, not yet implemented).
 
 ## 1. Decision — three levels, two generation modes
 
@@ -13,7 +19,7 @@ The instance level M1 splits into two roles with fundamentally different process
 | Level | Role | Processing | Technology |
 |---|---|---|---|
 | **M2** | model generation — define the language/domain | **OVERWRITE** (wholesale) | generator, meta-model → code |
-| **M1a** | strategy modeling — calculators/enums with behavior | **MERGE** (structured, user code preserved) | 3-way AST merge (JavaParser), optional agent |
+| **M1a** | strategy modeling — calculators/enums with behavior | **MERGE** (structured, user code preserved) | 3-way signature merge (jc lite parser), optional agent |
 | **M1b** | setting modeling — products that use strategies | **no generation**, deserialization only | runtime loader (JSON), refs via stable wood ids |
 
 Hard rule: **M2 artifacts are always overwritten; M1a artifacts are always merged.** There is no
@@ -41,87 +47,108 @@ New:
   `addStrategy(...)` / `getJsonStrategy(key)`.
 - `enums` already exists in code (`newJsonEnumByName`, `getJsonEnum`) — now classified as **M1a**
   (enum entries user-editable in the model, enum *methods* user-editable in the generated file).
-- **`generators: LIST<GeneratorAssignment>`** on `JsonModel` (and mirrored on
-  `JsonModelDescriptor`) — the assignment of model maps to generator keys:
+- **`generators` is a plain map repo→generatorKey** on `JsonModel` (mirrored on
+  `JsonModelDescriptor`):
 
 ```json
-"generators": [
-  { "target": "CLASSES",    "key": "m2-pojo" },
-  { "target": "INTERFACES", "key": "m2-pojo" },
-  { "target": "STRATEGIES", "key": "m1a-strategy" },
-  { "target": "ENUMS",      "key": "m1a-enum" }
-]
+"generators": { "classes": "m2-pojo", "interfaces": "m2-pojo",
+                "strategies": "m1a-strategy", "enums": "m1a-enum" }
 ```
 
-`key` resolves to a `GeneratorSet` **within the same bundle** (or an imported generator bundle via
-`_woodLink`, see generator-as-model §4). If `generators` is absent: default assignment —
-classes/interfaces → built-in M2 overwrite generator; strategies/enums → built-in M1a merge
-generator. One GeneratorSet language for both levels; the difference is the `mode` on the
-generator, not the template language.
+The key resolves to a `GeneratorSet` **within the same bundle** (or an imported generator bundle
+via `_woodLink`, see generator-as-model §4). Absent entries get the default: classes/interfaces →
+built-in M2 overwrite generator; strategies/enums → built-in M1a merge generator. One GeneratorSet
+language for both levels; the difference is the `mode` on the generator, not the template language.
 
-### 2.1 Mini example — what is read where (leaf vs. file)
+**Implementation status (jc, `feature/repo-split-four-levels`):** the `generators` map exists on
+`JsonModel` (`addGenerator(repoKey, key)`) and `JsonModelDescriptor` (a `JsonInstance<String>`, so
+it survives the writer's `JsonMap` cast; persisted via `persistedView()` and the meta-model field
+in `JsonModelDescriptorDefinition`, `map[${size}]` display). Keys are **`GeneratorSet.name` values,
+never file names** — resolved by `de.jare.jsoncasted.gen.engine.GeneratorSets`
+(`indexByName`/`resolve`/`require`, duplicate or blank names → `GenException`,
+`loadFromDir` indexes a bundle's `gen` partition). The engine entry point
+`GeneratorEngine.generate(descriptor, keyResolver)` dispatches per level repo
+(`modeOfRepoKey`: classes/interfaces → WHOLESALE, enums/strategies → MERGE), restricts the run to
+the active repo's leaves, and without a `generators` map falls back to the single default set over
+all own types (previous behavior); the mode is tagged onto every artifact
+(`GenArtifact.mode`) and M1a artifacts are written by the MergeEngine three-way merge (§4), so M1a
+files are never silently overwritten. Tests: `GeneratorKeyWiringNGTest` (9).
+
+**Generator imports from a base bundle (generator-as-model.md §4, implemented):** keys also resolve
+against the `gen` partitions of the bundle's `.woodbundle.json` `imports` (via `BundleResolver`,
+see `GeneratorSets.loadForBundle`) — the own bundle's generator document with the same name wins
+(override, warned); unresolved imports warn but never block. `RefNode` fragments resolve across
+bundles via `self::id` / `<bundle>::id` / `<fileBase>::id` registrations. Tests:
+`GeneratorBundleImportNGTest` (5).
+
+`JsonRepo` tree). The **level is structural, not annotated**: a leaf under `classesRepo`/
+`interfacesRepo` is M2 (OVERWRITE), under `enumsRepo`/`strategiesRepo` it is M1a (MERGE). There is
+no `genKind` leaf attribute and no file-level `level` — what a leaf is, is read from the repo it
+sits in. Classification on write (`describe()`): OWN + strategy marker → strategiesRepo; OWN +
+non-empty `permittedValues` → enumsRepo; OWN + `implementors` (interface) → interfacesRepo; else →
+classesRepo. Basic/primitive, root Object and EXTERNAL/DEEP_EXTERNAL entries stay in the flat
+`describedTypes` map as today and are never generated. (The old C4 single-`rootRepo` shape no
+longer exists — develop-phase cleanup removed it without migration.)
+
+### 2.1 Mini example — what is read where (repo vs. file)
 
 ```json
-// M2 model file rk-seed_model.json — leaves carry genKind CLASS/INTERFACE → OVERWRITE
-{ "modelName": "RkSeed", "level": "M2",
-  "rootRepo": { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
-    { "_class": "JsonTypeDescriptor", "typeName": "Calculator", "genKind": "INTERFACE" },
-    { "_class": "JsonTypeDescriptor", "typeName": "Tarif",      "genKind": "CLASS" } ] },
-  "generators": [ { "target": "CLASSES", "key": "m2-pojo" }, { "target": "INTERFACES", "key": "m2-pojo" } ] }
+// model file rk_model.json — four repos, 1:1 with the maps; level read from the repo
+{ "modelName": "Rk",
+  "classesRepo":    { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Tarif" } ] },
+  "interfacesRepo": { "repoName": "de.jare.musterrk.model", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Calculator", "implementors": ["…Beitragskalkulator"] } ] },
+  "enumsRepo":      { "repoName": "de.jare.musterrk.model.def", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Tarifart", "permittedValues": { "BASIS": "BASIS", "KOMFORT": "KOMFORT" } } ] },
+  "strategiesRepo": { "repoName": "de.jare.musterrk.strategy", "subRepos": [], "contents": [
+      { "_class": "JsonTypeDescriptor", "typeName": "Beitragskalkulator",
+        "implements": ["de.jare.musterrk.model.Calculator"] } ] },
+  "generators": { "classes": "m2-pojo", "interfaces": "m2-pojo",
+                  "strategies": "m1a-strategy", "enums": "m1a-enum" } }
 
-// M1a strategy file rk-strategies_model.json (same bundle, imports the M2 file) —
-// leaves genKind STRATEGY/ENUM → MERGE; strategies may declare implements of M2 interfaces
-{ "modelName": "RkStrategies", "level": "M1a", "imports": ["rk-seed_model.json"],
-  "rootRepo": { "repoName": "de.jare.musterrk.strategy", "subRepos": [], "contents": [
-    { "_class": "JsonTypeDescriptor", "typeName": "Beitragskalkulator", "genKind": "STRATEGY",
-      "implements": ["de.jare.musterrk.model.Calculator"] },
-    { "_class": "JsonTypeDescriptor", "typeName": "Tarifart", "genKind": "ENUM",
-      "permittedValues": ["BASIS", "KOMFORT"] } ] },
-  "generators": [ { "target": "STRATEGIES", "key": "m1a-strategy" }, { "target": "ENUMS", "key": "m1a-enum" } ] }
-
-// M1b instance file produkt-42.json — no rootRepo/describedTypes/level, only _woodModel → deserialize only
-{ "_woodModel": "rk-seed_model.json", "_woodObjectId": "42", "produktArt": "KOMFORT",
-  "kalkulator": { "_woodLink": "rk-strategies_model.json::3" } }
+// M1b instance file produkt-42.json — no *Repo/describedTypes keys, only _woodModel → deserialize only
+{ "_woodModel": "rk_model.json", "_woodObjectId": "42", "produktArt": "KOMFORT",
+  "kalkulator": { "_woodLink": "rk_model.json::3" } }
 ```
 
 Reading rules:
 
-- **Leaf** → `genKind`: CLASS/INTERFACE = M2 artifact (OVERWRITE), ENUM/STRATEGY = M1a artifact
-  (MERGE), `origin` EXTERNAL/DEEP_EXTERNAL = referenced only, never generated.
-- **File** → has `rootRepo`/`describedTypes` = model file; `level` = M1a as soon as any OWN leaf is
-  ENUM/STRATEGY, else M2 ("one file, one level" — own leaves of the other kind are a validator
-  ERROR); the persisted `level` must match the leaves. Only `_woodModel` and no descriptor keys →
-  **M1b** instance. Both descriptor keys and `_woodModel` in one file → ERROR (no silent mixing).
-
-**Descriptor / repo tree** (`package-tree.md` C4): strategies and enums are leaves of the same
-`rootRepo` tree as classes, distinguished by a leaf attribute **`genKind: CLASS | INTERFACE | ENUM |
-STRATEGY`**. Flattening routes leaves by `genKind` into the four in-memory maps; `describe()`
-derives `genKind` from the source map. Basic/primitive and EXTERNAL/DEEP_EXTERNAL entries stay in
-the flat map as today and are never generated.
+- **Leaf** → the repo it sits in: `classesRepo`/`interfacesRepo` = M2 artifact (OVERWRITE),
+  `enumsRepo`/`strategiesRepo` = M1a artifact (MERGE), `origin` EXTERNAL/DEEP_EXTERNAL = referenced
+  only, never generated.
+- **File** → has any `*Repo`/`describedTypes` = model file (M2 and M1a repos may coexist — the level
+  is per repo, so no mixing problem). Only `_woodModel` and no descriptor keys → **M1b** instance.
+  Both descriptor keys and `_woodModel` in one file → ERROR (no silent mixing).
 
 ## 3. Mode and scope rules (hard, validator-enforced — see `validation.md` §8 additions)
 
-- An assignment `target = CLASSES|INTERFACES` must reference a generator with `mode = OVERWRITE`
-  and scope path ending in `TYPE`/`CLASS`.
-- An assignment `target = STRATEGIES|ENUMS` must reference a generator with `mode = MERGE` and
-  scope path ending in `STRATEGY` / `ENUM` (new scope kinds, generator-as-model §2).
-- `implements` of a strategy must reference OWN M2 interfaces/classes (EXTERNAL clones forbidden —
-  consistent with the construct guards).
-- `generators[].key` must resolve inside the bundle (unknown key → ERROR).
-- Disjointness: the same generator key must not be assigned to both an M2 and an M1a target
-  (one file, one owner — M2 and M1a never touch the same class).
+- `generators["classes"|"interfaces"]` must reference a generator with `mode = OVERWRITE` and
+  scope path ending in `TYPE`/`CLASS`; `generators["strategies"|"enums"]` must reference
+  `mode = MERGE`; the scope is REPO + `modeOfRepoKey` (the Scope enum has no
+  STRATEGY/ENUM kinds — generator-as-model §9) The level is read from the repo the leaf sits in (§2), so no per-leaf
+  annotation is validated.
+- `implements` of a strategy (leaf in `strategiesRepo`) must reference OWN M2
+  interfaces/classes (EXTERNAL clones forbidden — consistent with the construct guards).
+- Every `generators` value must resolve to a generator set inside the bundle (unknown key → ERROR).
+- Disjointness: the same generator key must not be assigned to both an M2 repo
+  (`classes`/`interfaces`) and an M1a repo (`strategies`/`enums`) — one generated file, one owner;
+  M2 and M1a never touch the same class.
 
 ## 4. Output semantics
 
 - **OVERWRITE (M2):** `targetRoot` (default `src-gen/`) regenerated wholesale — deterministic,
   idempotent, as today (generator-as-model §6).
-- **MERGE (M1a):** per target file, three-way **structured merge**:
+  - **MERGE (M1a):** per target file, three-way **structured merge** (implemented, phase 1 — see
+    `de.jare.jsoncasted.gen.engine.MergeEngine` + `de.jare.javaparser.lite.merge.LiteThreeWayMerger`):
   - `base` = sidecar `.gen/<file>.base` — snapshot of the last generator output for that file
     (stored in the bundle, not in the code; no `@generated` control markers — `@generated` is
     allowed **only as doc notation** in the header, never as merge control);
   - `ours` = newly generated content; `theirs` = current file with user edits;
-  - parse all three with **JavaParser** (AST, member matching by signature, not text position;
-    `LexicalPreservingPrinter` keeps user formatting);
+  - parse all three with the jc **lite Java parser** (`de.jare.javaparser.lite`, AST, member matching
+    by signature, not text position; bodies compare whitespace-insensitively, `bodyRaw` is printed
+    verbatim — deviation from the original JavaParser/`LexicalPreservingPrinter` plan: declaration
+    formatting is normalized by `JavaLitePrinter`, method bodies and leading comments survive);
   - merge: members added by gen → insert; removed by gen and untouched by user → remove;
     signature changed + user body unchanged → take gen; body changed by both → **conflict**:
     default keep-user + report entry, or `OPEN` when `settings.agentMerge = true`;
@@ -137,12 +164,16 @@ the flat map as today and are never generated.
 
 ## 5. Bundle layout
 
-A bundle may carry **two model files**: the M2 model file (classes/interfaces, `mode: "model-first"`
-bundle flag) and the M1a strategy file (enums + strategies + their `generators` assignments) in the
-same bundle — the validator checks the disjointness rules bundle-wide, so "same bundle" is the
-minimum enforcement boundary, "one file in the model" stays the goal. Generator settings can be
-anchored for the whole model in the bundle; the strategy file describes repos with strategies and
-enum entries (e.g. `Tarifierungsart`).
+A model file carries the four repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`,
+C5) — M2 and M1a may coexist in one file, since the level is per repo. A bundle with
+`mode: "model-first"` may alternatively split them into separate M2/M1a model files; the validator
+checks the disjointness rules bundle-wide, so "same bundle" is the minimum enforcement boundary.
+Generator settings can be anchored for the whole model in the bundle (`generators` repo→key map);
+the M1a repos describe strategies and enum entries (e.g. `Tarifierungsart`).
+
+**Read/write asymmetry (F6):** the transient strategy marker exists only on the write path
+(`JsonModel.describe`); a leaf read from a file is classified by the repo it sits in — repo
+membership is authoritative on read, the marker is never serialized.
 
 ## 6. Phase-2 agent (optional)
 
@@ -151,12 +182,13 @@ go to the agent when `settings.agentMerge = true`: a WoodHarness quest (jsonCast
 host-agnostic, depends only on jc) operating on base/ours/theirs with full trace (`calls[]`);
 result is shown as a diff in the existing wjj diff view before writing. Mergiraf/Spork/s3m/
 IntelliMerge (GumTree-based structured merge) are options for the agent's toolbox and as a git
-merge driver for generated files — the deterministic core stays our own JavaParser merge.
+merge driver for generated files — the deterministic core stays our own lite-parser merge.
 
 ## 7. Cross-references
 
-- `package-tree.md` — repo tree hosts `genKind`-marked leaves, classification table extended (§3.3)
+- `package-tree.md` — C5: four repos (`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`)
+  replace the single C4 `rootRepo`; classification table extended (§3.3)
 - `definitions.md` — `JsonModel` maps incl. `strategies`, `generators`
 - `validation.md` — new hard rules (§3 above)
-- wjj `generator-as-model.md` — scope kinds `STRATEGY`/`ENUM`, `mode` OVERWRITE/MERGE, sidecar base
+- wjj `generator-as-model.md` — scope REPO + `modeOfRepoKey`, `mode` OVERWRITE/MERGE, sidecar base, lite-parser 3-way merge
 - wjj `artifact-generation.md` — bundle `mode` flag, two-file bundles, non-goals revised

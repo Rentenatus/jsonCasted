@@ -2,6 +2,11 @@
 
 **Status**: concept decided, not yet implemented. Branch `feature/repo-allowed-type-keys`.
 
+Implementations of this node view: `JsonNode` (JSON parse layer), `EditNode` (jce edit layer), and —
+decided 2026-12-20, see `lite-parse-model.md` — the Java Lite parse model
+(`de.jare.javaparser.lite`, own `LiteNodeKind`, adapted to `DifferableNode`/`SstNode` via a lossy
+kind mapping to `NodeKind.OBJECT`/`VALUE`).
+
 ## Motivation
 
 Comparators (e.g. for sorting array elements in the editor) should be able to run on **one**
@@ -166,3 +171,8 @@ an editor matter. Concretely:
 5. wjj DONE: popup submenu "Sort" on sortable array properties (one entry per whitelisted name with
    spec label), `EDIT_SORT_PREFIX` command in `JackEditTree.sortBy(...)` -> `SortNodesCommand` via UndoManager
    (one undo step). wjj suite 270/270.
+
+## References (research) — one node view for parse and edit layers
+
+- Roslyn red-green trees (immutable green nodes reused across incremental reparses; red = current view): https://ori-lang.com/docs/compiler-design/04-parser/incremental-parsing/
+- tree-sitter concrete syntax trees (CST with error/missing nodes): https://tree-sitter.github.io/tree-sitter/using-parsers/

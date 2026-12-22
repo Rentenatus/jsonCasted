@@ -80,17 +80,32 @@ public class JsonModelDescriptor {
      */
     private List<String> imports;
 
+    /**
+     * Generation-level assignment (generation-levels.md §2, package-tree.md C5): level-repo name
+     * → generator key. Keys are {@code GeneratorSet.name} values of generator documents in the
+     * bundle's gen partition (resolved by name, NOT by file name — see GeneratorSets). Repo keys:
+     * {@code classes}, {@code interfaces}, {@code enums}, {@code strategies}. {@code null}/empty
+     * means: no assignment — the engine falls back to the bundle's default generator set.
+     */
+    // JsonInstance (not a plain HashMap): the writer casts raw map field values to JsonInstance
+    // (JsonMap.keysForWriteIterator) — same as JsonTypeDescriptor.permittedValues
+    private JsonInstance<String> generators;
+
     private JsonDefinitionsDescriptor definitionsRoot;
     private boolean withSelfDescription;
     private String rootNodeCast;
     /**
-     * Persisted package tree (package-tree.md, variant C4): own modeled types grouped into nested
-     * {@link JsonRepo} nodes by package segment; the root repo may have {@code repoName = ""} (default
-     * package). Basic/primitive and EXTERNAL/DEEP_EXTERNAL types are never placed in the tree - they stay
-     * in the flat {@link #describedTypes} map. {@code null} until {@code describe()} builds it; skipped on
-     * write when null (withSkippingNulls).
+     * Persisted package trees (package-tree.md C5): four repos, 1:1 with the level maps —
+     * {@code classesRepo}/{@code interfacesRepo} (M2, generated OVERWRITE) and
+     * {@code enumsRepo}/{@code strategiesRepo} (M1a, generated MERGE, generation-levels.md §2).
+     * The level is structural: a leaf's repo decides its level — no leaf annotation. Legacy files
+    
+     * {@code null} until {@code describe()} builds them; skipped on write when null.
      */
-    private JsonRepo rootRepo;
+    private JsonRepo classesRepo;
+    private JsonRepo interfacesRepo;
+    private JsonRepo enumsRepo;
+    private JsonRepo strategiesRepo;
     private transient volatile Map<String, List<JsonFieldDescriptor>> fieldMap;
     private transient volatile Map<String, List<JsonTypeDescriptor>> typesByField;
     // Lane C result of the last DescriptorValidationRunner run over this descriptor (validation.md §4);
@@ -134,17 +149,111 @@ public class JsonModelDescriptor {
         this.rootNodeCast = rootNodeCast;
     }
 
-    /**
-     * Returns the persisted package tree (package-tree.md, C4), or {@code null} if none was built/loaded.
-     *
-     * @return the root repo of the package tree.
-     */
-    public JsonRepo getRootRepo() {
-        return rootRepo;
+    public JsonRepo getClassesRepo() {
+        return classesRepo;
     }
 
-    public void setRootRepo(JsonRepo rootRepo) {
-        this.rootRepo = rootRepo;
+    public void setClassesRepo(JsonRepo classesRepo) {
+        this.classesRepo = classesRepo;
+    }
+
+    public JsonRepo getInterfacesRepo() {
+        return interfacesRepo;
+    }
+
+    public void setInterfacesRepo(JsonRepo interfacesRepo) {
+        this.interfacesRepo = interfacesRepo;
+    }
+
+    public JsonRepo getEnumsRepo() {
+        return enumsRepo;
+    }
+
+    public void setEnumsRepo(JsonRepo enumsRepo) {
+        this.enumsRepo = enumsRepo;
+    }
+
+    public JsonRepo getStrategiesRepo() {
+        return strategiesRepo;
+    }
+
+    public void setStrategiesRepo(JsonRepo strategiesRepo) {
+        this.strategiesRepo = strategiesRepo;
+    }
+
+    /**
+     * Returns all persisted repo roots (C5: the four level repos)
+     *, never null entries.
+     */
+    public List<JsonRepo> getAllRepos() {
+        final List<JsonRepo> repos = new ArrayList<>();
+        if (classesRepo != null) {
+            repos.add(classesRepo);
+        }
+        if (interfacesRepo != null) {
+            repos.add(interfacesRepo);
+        }
+        if (enumsRepo != null) {
+            repos.add(enumsRepo);
+        }
+        if (strategiesRepo != null) {
+            repos.add(strategiesRepo);
+        }
+        return repos;
+    }
+
+    /**
+     * Level classification of a type for the C5 four-repo persisted view (package-tree.md §3.6):
+     * strategy marker → strategies, non-empty {@code permittedValues} → enums, non-empty
+     * {@code implementors} (interface) → interfaces, else classes.
+     *
+     * @return 0 = classes, 1 = interfaces, 2 = enums, 3 = strategies
+     */
+    public static int repoKindOf(JsonTypeDescriptor type) {
+        if (type.isStrategy()) {
+            return 3;
+        }
+        if (type.getPermittedValues() != null && !type.getPermittedValues().isEmpty()) {
+            return 2;
+        }
+        if (!type.getImplementors().isEmpty()) {
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * True for types that stay in the flat {@code describedTypes} map and never enter a repo tree
+     * (package-tree.md §3.3/§3.6): EXTERNAL/DEEP_EXTERNAL clones, the root Object, and basic/primitive
+     * types. An own enum (non-empty {@code permittedValues}) is primitive-flagged (nodeType STRING)
+     * but still a modeled type — under C5 it belongs into the {@code enumsRepo}, so it does NOT stay
+     * in the flat map.
+     */
+    public static boolean staysInFlatMap(JsonTypeDescriptor type, String typeName) {
+        if (JsonTypeOrigin.isExternal(type.getOrigin()) || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
+            return true;
+        }
+        return type.isPrimitive()
+                && (type.getPermittedValues() == null || type.getPermittedValues().isEmpty())
+                && !type.isStrategy();
+    }
+
+    private JsonRepo repoForKind(int kind) {
+        return switch (kind) {
+            case 1 -> interfacesRepo;
+            case 2 -> enumsRepo;
+            case 3 -> strategiesRepo;
+            default -> classesRepo;
+        };
+    }
+
+    private void setRepoForKind(int kind, JsonRepo repo) {
+        switch (kind) {
+            case 1 -> interfacesRepo = repo;
+            case 2 -> enumsRepo = repo;
+            case 3 -> strategiesRepo = repo;
+            default -> classesRepo = repo;
+        }
     }
 
     /**
@@ -162,14 +271,14 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Flattens the {@link #rootRepo} tree back into the flat {@link #describedTypes} map (read transform,
+     * Flattens the repo trees back into the flat {@link #describedTypes} map (read transform,
      * package-tree.md §3.2): every {@link JsonTypeDescriptor} leaf is registered by its type name.
      * Existing map entries win (putIfAbsent), so a complete flat map stays authoritative and the tree is
      * an additional structure.
      */
-    public void flattenRootRepoTypes() {
-        if (rootRepo != null) {
-            flattenRepo(rootRepo);
+    public void flattenRepoTrees() {
+        for (JsonRepo repo : getAllRepos()) {
+            flattenRepo(repo);
         }
     }
 
@@ -192,14 +301,14 @@ public class JsonModelDescriptor {
      * Normalizes the descriptor after loading a description file (package-tree.md §3.2, step 2): the tree
      * leaves are flattened into the flat map, and if the file had no tree (legacy flat-map format), the tree
      * is built from the own types of the map. After this call the in-memory invariant holds: the map is
-     * complete (persisted non-modeled entries + own types from the tree) and {@link #rootRepo} is set.
+     * complete (persisted non-modeled entries + own types from the tree).
      */
     public void normalizeRepoTree() {
         syncRepoTreeWithMap();
     }
 
     /**
-     * Two-way sync between the flat {@code describedTypes} map and the {@link #rootRepo} tree after
+     * Two-way sync between the flat {@code describedTypes} map and the repo trees after
      * loading a description file (package-tree.md §3.2): tree leaves are flattened into the map, and
      * own modeled types that exist only in the map (hand-edited file, added to the flat map but not
      * the tree) are inserted into the tree at their package path — and vice versa. So after this call
@@ -208,21 +317,21 @@ public class JsonModelDescriptor {
      * get one built from the map.
      */
     public void syncRepoTreeWithMap() {
-        flattenRootRepoTypes();
-        if (rootRepo == null) {
-            rootRepo = buildRepoTree(this);
-            return;
+        flattenRepoTrees();
+        for (int kind = 0; kind < 4; kind++) {
+            if (repoForKind(kind) == null) {
+                setRepoForKind(kind, new JsonRepo(""));
+            }
         }
         for (String typeName : getTypeNames()) {
             final JsonTypeDescriptor type = getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
-                continue; // same classification as buildRepoTree: basic/primitive/foreign never enter the tree
+            if (type == null || staysInFlatMap(type, typeName)) {
+                continue; // same classification as buildRepoTrees: basic/primitive/foreign never enter the trees
             }
-            if (treeContainsType(rootRepo, typeName)) {
+            if (treeContainsAnyType(typeName)) {
                 continue;
             }
-            JsonRepo node = rootRepo;
+            JsonRepo node = repoForKind(repoKindOf(type));
             final int dot = typeName.lastIndexOf('.');
             if (dot > 0) {
                 for (String segment : typeName.substring(0, dot).split("\\.")) {
@@ -231,6 +340,15 @@ public class JsonModelDescriptor {
             }
             node.getContents().add(type);
         }
+    }
+
+    private boolean treeContainsAnyType(String typeName) {
+        for (JsonRepo repo : getAllRepos()) {
+            if (treeContainsType(repo, typeName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean treeContainsType(JsonRepo repo, String typeName) {
@@ -252,47 +370,30 @@ public class JsonModelDescriptor {
     }
 
     /**
-     * Builds the package tree (package-tree.md, C4) from the types of this descriptor: every type that is
-     * neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is placed into the nested {@link JsonRepo}
-     * structure by the package prefix of its (fully qualified) type name; types without a package land in
-     * the root repo ({@code repoName = ""}). The tree leaves reference the same {@link JsonTypeDescriptor}
-     * objects as the flat map.
-     *
-     * @param context the descriptor whose types are grouped
-     * @return the root repo of the package tree
-     */
-    public static JsonRepo buildRepoTree(JsonModelDescriptor context) {
-        return buildRepoTree(context, null);
-    }
-
-    /**
-     * Builds the package tree, optionally with a package resolver (package-tree.md, C4): when a type
-     * name has no package of its own (registered under a simple name), the resolver — fed by the
-     * builder, i.e. the real Java class behind the JsonClass — supplies the full package, so the tree
-     * path matches what the builder resolves at runtime. The type name itself stays untouched (flat
-     * map key and link target), only the tree placement uses the resolved package.
+     * Builds the four C5 package trees (package-tree.md §3.6) from the types of this descriptor:
+     * every type that is neither primitive/basic nor an EXTERNAL/DEEP_EXTERNAL clone is classified
+     * by {@link #repoKindOf} into its level repo (classes/interfaces/enums/strategies) and placed
+     * into that repo's nested {@link JsonRepo} structure by package prefix, with the same
+     * builder-resolved-package rule and per-repo common-prefix collapse as {@link #buildRepoTree}.
+     * Sets the four repos on the context.
      *
      * @param context         the descriptor whose types are grouped
      * @param packageResolver maps a type name to its package ("" = default package); may be null
-     * @return the root repo of the package tree
      */
-    public static JsonRepo buildRepoTree(JsonModelDescriptor context, java.util.function.Function<String, String> packageResolver) {
-        JsonRepo root = new JsonRepo("");
+    public static void buildRepoTrees(JsonModelDescriptor context, java.util.function.Function<String, String> packageResolver) {
+        final JsonRepo[] roots = new JsonRepo[]{new JsonRepo(""), new JsonRepo(""), new JsonRepo(""), new JsonRepo("")};
         for (String typeName : context.getTypeNames()) {
             final JsonTypeDescriptor type = context.getType(typeName);
-            if (type == null || type.isPrimitive() || JsonTypeOrigin.isExternal(type.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(typeName)) {
-                continue; // basic/primitive, root Object and foreign clones stay in the flat map (package-tree.md §3.3)
+            if (type == null || staysInFlatMap(type, typeName)) {
+                continue; // basic/primitive, root Object and foreign clones stay in the flat map
             }
             final int dot = typeName.lastIndexOf('.');
-            // an explicit FQN in the type name always wins; the builder-resolved package only
-            // applies to types registered under a simple name (no package of their own)
             String pkg = dot > 0 ? typeName.substring(0, dot)
                     : packageResolver == null ? "" : packageResolver.apply(typeName);
             if (pkg == null || pkg.isBlank()) {
                 pkg = "";
             }
-            JsonRepo node = root;
+            JsonRepo node = roots[repoKindOf(type)];
             if (!pkg.isEmpty()) {
                 for (String segment : pkg.split("\\.")) {
                     node = childRepo(node, segment);
@@ -300,8 +401,15 @@ public class JsonModelDescriptor {
             }
             node.getContents().add(type);
         }
-        collapseCommonPrefixIntoRoot(root);
-        return root;
+        for (int kind = 0; kind < 4; kind++) {
+            collapseCommonPrefixIntoRoot(roots[kind]);
+            switch (kind) {
+                case 1 -> context.setInterfacesRepo(roots[kind]);
+                case 2 -> context.setEnumsRepo(roots[kind]);
+                case 3 -> context.setStrategiesRepo(roots[kind]);
+                default -> context.setClassesRepo(roots[kind]);
+            }
+        }
     }
 
     /**
@@ -343,8 +451,8 @@ public class JsonModelDescriptor {
     /**
      * Returns the persisted view of this descriptor (package-tree.md §3.2, step 2): same model data, but
      * the flat {@code describedTypes} map holds only the non-modeled types (basic/primitive, root Object,
-     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the {@link #rootRepo}
-     * tree. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
+     * EXTERNAL/DEEP_EXTERNAL clones) — own modeled types are persisted only inside the four repo
+     * trees. All write entry points ({@link #saveAs}) write this view, so every type id occurs only once
      * in the file; readers merge the tree back via {@link #normalizeRepoTree()}.
      *
      * @return the write view of this descriptor
@@ -356,12 +464,16 @@ public class JsonModelDescriptor {
         if (imports != null) {
             view.setImports(new ArrayList<>(imports));
         }
+        if (generators != null) {
+            final JsonInstance<String> copy = new JsonInstance<>();
+            copy.putAll(generators);
+            view.setGenerators(copy);
+        }
         view.setDefinitionsRoot(definitionsRoot);
         final JsonInstance<JsonTypeDescriptor> persisted = new JsonInstance<>();
         for (Map.Entry<String, JsonTypeDescriptor> e : describedTypes.entrySet()) {
             final JsonTypeDescriptor t = e.getValue();
-            if (t == null || t.isPrimitive() || JsonTypeOrigin.isExternal(t.getOrigin())
-                    || JsonTerms.ROOT_OBJECT_TYPE.equals(e.getKey())) {
+            if (t == null || staysInFlatMap(t, e.getKey())) {
                 persisted.put(e.getKey(), t);
             }
         }
@@ -369,8 +481,83 @@ public class JsonModelDescriptor {
         if (repoDescriptors != null) {
             repoDescriptors.forEach(view::addRepoDescriptor);
         }
-        view.setRootRepo(rootRepo);
+        // C5: the four level repos are the ONLY persisted shape (no legacy rootRepo).
+        // Empty level repos are skipped, so class-only models don't carry enumsRepo:{} noise.
+        if (repoHasTypes(classesRepo)) {
+            view.setClassesRepo(classesRepo);
+        }
+        if (repoHasTypes(interfacesRepo)) {
+            view.setInterfacesRepo(interfacesRepo);
+        }
+        if (repoHasTypes(enumsRepo)) {
+            view.setEnumsRepo(enumsRepo);
+        }
+        if (repoHasTypes(strategiesRepo)) {
+            view.setStrategiesRepo(strategiesRepo);
+        }
         return view;
+    }
+
+    /**
+     * Renames one package segment at {@code path} (dot-separated repo names, without the root's own
+     * name) to {@code newSegment} in **all four level repos** (C5, package-tree.md §3.5): the same
+     * package path may exist in several repos (class + enum in one package), so a segment rename must
+     * propagate everywhere or the package paths diverge. Returns the number of renamed segments.
+     *
+     * @param path       the package path whose last segment is renamed (e.g. {@code "de.jare.model"})
+     * @param newSegment the new segment name (must be a valid Java identifier, non-empty)
+     * @return how many repo nodes across the four repos were renamed
+     */
+    public int renameRepoSegment(String path, String newSegment) {
+        if (path == null || newSegment == null || newSegment.isBlank()
+                || !newSegment.matches("[A-Za-z_$][A-Za-z0-9_$]*")) {
+            throw new IllegalArgumentException("bad package segment rename: " + path + " -> " + newSegment);
+        }
+        int renamed = 0;
+        for (JsonRepo root : getAllRepos()) {
+            final List<JsonRepo> hits = new ArrayList<>();
+            collectByPath(root, "", path, hits);
+            for (JsonRepo hit : hits) {
+                hit.setRepoName(newSegment);
+                renamed++;
+            }
+        }
+        return renamed;
+    }
+
+    private static void collectByPath(JsonRepo node, String currentPath, String targetPath, List<JsonRepo> out) {
+        final String name = node.getRepoName() == null ? "" : node.getRepoName();
+        final String here = currentPath.isEmpty() ? name : currentPath + "." + name;
+        if (here.equals(targetPath)) {
+            out.add(node);
+        }
+        if (node.getSubRepos() != null) {
+            for (JsonRepo sub : node.getSubRepos()) {
+                collectByPath(sub, here, targetPath, out);
+            }
+        }
+    }
+
+    /** True when the repo tree hosts at least one type leaf anywhere below. */
+    public static boolean repoHasTypes(JsonRepo repo) {
+        if (repo == null) {
+            return false;
+        }
+        if (repo.getContents() != null) {
+            for (Object c : repo.getContents()) {
+                if (c instanceof JsonTypeDescriptor) {
+                    return true;
+                }
+            }
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                if (repoHasTypes(sub)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public JsonDefinitionsDescriptor getDefinitionsRoot() {
@@ -584,6 +771,49 @@ public class JsonModelDescriptor {
     }
 
     /**
+     * Returns the level-repo → generator-key assignment (generation-levels.md §2), or {@code null}
+     * when unassigned (null default keeps the field out of description files, withSkippingNulls).
+     */
+    public Map<String, String> getGenerators() {
+        return generators;
+    }
+
+    public void setGenerators(Map<String, String> generators) {
+        if (generators == null) {
+            this.generators = null;
+        } else {
+            final JsonInstance<String> copy = new JsonInstance<>();
+            copy.putAll(generators);
+            this.generators = copy;
+        }
+    }
+
+    /** The generator key assigned to the given level repo ("classes"/"interfaces"/"enums"/"strategies"), or null. */
+    public String generatorKeyOf(String repoKey) {
+        return generators == null ? null : generators.get(repoKey);
+    }
+
+    /**
+     * Maps a repo root object back to its level key ("classes"/"interfaces"/"enums"/"strategies"),
+     * or null when the repo is not one of the four level repos.
+     */
+    public String repoKeyOf(JsonRepo repo) {
+        if (repo == classesRepo) {
+            return "classes";
+        }
+        if (repo == interfacesRepo) {
+            return "interfaces";
+        }
+        if (repo == enumsRepo) {
+            return "enums";
+        }
+        if (repo == strategiesRepo) {
+            return "strategies";
+        }
+        return null;
+    }
+
+    /**
      * Records a model reference as imported.
      *
      * @param modelRef the model reference (name/path), analog to a bundle import
@@ -694,7 +924,11 @@ public class JsonModelDescriptor {
         if (typeName == null) {
             return null;
         }
-        return describedTypes.remove(typeName);
+        final JsonTypeDescriptor removed = describedTypes.remove(typeName);
+        if (removed != null) {
+            removeLeafFromRepos(typeName); // R3-2: also out of the four repo trees, else TREE_UNKNOWN_LEAF
+        }
+        return removed;
     }
 
     /**
@@ -707,7 +941,11 @@ public class JsonModelDescriptor {
         if (type == null) {
             return false;
         }
-        return describedTypes.remove(type.getTypeName(), type);
+        final boolean removed = describedTypes.remove(type.getTypeName(), type);
+        if (removed) {
+            removeLeafFromRepos(type.getTypeName()); // R3-2
+        }
+        return removed;
     }
 
     /**
@@ -715,6 +953,40 @@ public class JsonModelDescriptor {
      */
     public void clear() {
         describedTypes.clear();
+        for (JsonRepo root : getAllRepos()) {
+            clearRepoLeaves(root);
+        }
+    }
+
+    private void removeLeafFromRepos(String typeName) {
+        for (JsonRepo root : getAllRepos()) {
+            removeLeafFromRepo(root, typeName);
+        }
+    }
+
+    private static boolean removeLeafFromRepo(JsonRepo repo, String typeName) {
+        boolean removed = false;
+        if (repo.getContents() != null) {
+            removed = repo.getContents().removeIf(c -> c instanceof JsonTypeDescriptor t
+                    && typeName.equals(t.getTypeName()));
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                removed |= removeLeafFromRepo(sub, typeName);
+            }
+        }
+        return removed;
+    }
+
+    private static void clearRepoLeaves(JsonRepo repo) {
+        if (repo.getContents() != null) {
+            repo.getContents().clear();
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                clearRepoLeaves(sub);
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -792,29 +1064,31 @@ public class JsonModelDescriptor {
             return 0;
         }
         int adopted = 0;
-        final JsonNode describedTypes = rawDescription.asObjectValues().get("describedTypes");
+        final JsonNode describedTypes = rawDescription.asObjectValues().get(JsonTerms.TERM_DESCRIBED_TYPES);
         if (describedTypes != null && describedTypes.isObject()) {
             for (Map.Entry<String, JsonNode> entry : describedTypes.asObjectValues().entrySet()) {
                 adopted += adoptTypeEntry(entry.getKey(), entry.getValue());
             }
         }
-        // package-tree.md step 2: own types live in the rootRepo tree - their @ keys ride on the tree leaves
-        final JsonNode rootRepo = rawDescription.asObjectValues().get("rootRepo");
-        if (rootRepo != null && rootRepo.isObject()) {
-            adopted += adoptRepoValues(rootRepo);
+        // package-tree.md step 2 / C5: own types live in the repo trees - their @ keys ride on the tree leaves
+        for (String repoField : new String[]{JsonTerms.TERM_CLASSES_REPO, JsonTerms.TERM_INTERFACES_REPO, JsonTerms.TERM_ENUMS_REPO, JsonTerms.TERM_STRATEGIES_REPO}) {
+            final JsonNode repo = rawDescription.asObjectValues().get(repoField);
+            if (repo != null && repo.isObject()) {
+                adopted += adoptRepoValues(repo);
+            }
         }
         return adopted;
     }
 
     private int adoptRepoValues(JsonNode repoNode) {
         int adopted = 0;
-        final JsonNode contents = repoNode.asObjectValues().get("contents");
+        final JsonNode contents = repoNode.asObjectValues().get(JsonTerms.TERM_CONTENTS);
         if (contents != null && contents.isArray()) {
             for (JsonNode entry : contents.asArray()) {
                 adopted += adoptTypeEntry(null, entry);
             }
         }
-        final JsonNode subRepos = repoNode.asObjectValues().get("subRepos");
+        final JsonNode subRepos = repoNode.asObjectValues().get(JsonTerms.TERM_SUB_REPOS);
         if (subRepos != null && subRepos.isArray()) {
             for (JsonNode sub : subRepos.asArray()) {
                 if (sub != null && sub.isObject()) {
@@ -834,7 +1108,7 @@ public class JsonModelDescriptor {
             return 0;
         }
         int adopted = adoptValuesOf(type, typeEntry);
-        for (String listName : new String[]{"constructorParams", "fields"}) {
+        for (String listName : new String[]{JsonTerms.TERM_CONSTRUCTOR_PARAMS, JsonTerms.TERM_FIELDS}) {
             final JsonNode fieldEntries = typeEntry.asObjectValues().get(listName);
             if (fieldEntries == null || !fieldEntries.isArray()) {
                 continue;
@@ -918,7 +1192,7 @@ public class JsonModelDescriptor {
      * @return the field name, or {@code null} when the entry carries none
      */
     private static String fieldNameOf(JsonNode fieldEntry) {
-        final JsonNode name = fieldEntry.asObjectValues().get("fieldName");
+        final JsonNode name = fieldEntry.asObjectValues().get(JsonTerms.TERM_FIELD_NAME);
         return name == null ? null : name.asText();
     }
 
@@ -941,7 +1215,7 @@ public class JsonModelDescriptor {
      * @return the type name for the descriptor lookup
      */
     private static String typeNameOf(String mapKey, JsonNode typeEntry) {
-        final JsonNode name = typeEntry.asObjectValues().get("typeName");
+        final JsonNode name = typeEntry.asObjectValues().get(JsonTerms.TERM_TYPE_NAME);
         final String text = name == null ? null : name.asText();
         return text == null || text.isBlank() ? mapKey : text;
     }
@@ -1096,7 +1370,7 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        // package-tree.md C5: persist the view with the reduced flat map - own types live only in the four repo trees
         JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel());
     }
 
@@ -1111,7 +1385,7 @@ public class JsonModelDescriptor {
      */
     public void saveAs(String filename, JsonDebugLevel debugLevel) throws JsonParseException, JsonWriteException, IOException {
         File file = new File(filename);
-        // package-tree.md step 2: persist the view with the reduced flat map - own types live only in rootRepo
+        // package-tree.md C5: persist the view with the reduced flat map - own types live only in the four repo trees
         JsonObjectWriter.write(persistedView(), file, JsonModelDescriptorDefinition.INSTANCE, JsonModelDescriptorDefinition.getInstance().getDescriptModel(), debugLevel);
     }
 
