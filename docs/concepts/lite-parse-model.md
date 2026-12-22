@@ -195,14 +195,17 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   printer-idempotent, 10 anonymous-class fields, usage query finds 298 class declarations. Unit tests:
   `JavaLiteParserNGTest.emptyMemberDeclarationsAreSkipped` /
   `commentsInsideConstantOrAnonArgsDoNotDuplicateOnReparse`. jc suite 468/468.
-- **External corpus guards (2026-12-21):** besides our own sources (JavaLiteBigRoundtripNGTest),
-  three sibling repos are guarded — `JavaLiteOaggCorpusNGTest` (git_oagg/src: 383 units),
-  `JavaLiteSupplyCorpusNGTest` (git_supply, all src/test roots: 346 units),
-  `JavaLiteMcpServerCorpusNGTest` (git_java-mcp-server_original/src: 45 units). All parse with ZERO
-  recovery errors and every unit is printer-idempotent. The tests locate the sibling repos only via
-  RELATIVE paths (`../git_xxx`, `../../git_xxx`, `.`) and skip with a SkipException when absent — no
-  machine-specific absolute paths are committed, so the suite stays green on any machine.
-  jc suite 471/471.
+- **External corpora → committed mirror fixtures (2026-12-21):** the external source trees
+  (git_oagg/src: 383 units, git_supply all src/test roots: 346 units,
+  git_java-mcp-server_original/src: 45 units) were probed locally and all parse with ZERO recovery
+  errors and full printer idempotence — but they are NOT referenced by any committed test (they do
+  not exist on other machines, so the tests would only skip there). Instead, every error pattern
+  found in them is committed as a minimal mirror fixture under `test_assets/assets/lite_mirrors/`
+  (7 files: C-style array declarators, generic-ctor-comma in multi-declarations, comments inside
+  array initializers / enum-constant args / anon-class args, empty member declarations, stray closers)
+  and guarded portably by `JavaLiteMirrorCorpusNGTest` — expected error counts per file
+  (only ReviewStrayClosers carries 2, by design), structural asserts, and print→reparse→print
+  idempotence on all clean mirrors. Runs identically on every machine. jc suite 465/465.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia
