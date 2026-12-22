@@ -153,8 +153,7 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
 - **rewisp-side edit-tool selection** (which tools survive the signature cut) — owned by rewisp.
 - **mvn v2:** reactor aggregation over `<modules>`, `dependencyManagement` version resolution,
   parent-POM inheritance from the repo.
-- **Layer 3 usages** as a query service over `LiteProject` (regex over raw texts, signature-table
-  negative list) — deliberately not part of the parse model.
+- **Layer 3 usages (done 2026-12-22):** `LiteUsageQuery.search(LiteProject, Pattern, typeImportFilter)` — regex over raw texts with comments/literals masked via `JavaLiteTokenizer` (offsets preserved), optional import/same-package filter; `UsageHit(file, line, offset, matchedText)`. Fallback only, not typed references. Requirement: `docs/requirements/2026-12-22-requirement-lite-usage-query-fallback.md`; tests `LiteUsageQueryNGTest`.
 
 ## 10. Consumer view for rewisp: structure + JSON example
 

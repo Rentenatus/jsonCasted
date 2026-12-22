@@ -1,7 +1,7 @@
 # Requirement: Layer-3 usage query as a fallback service over `LiteProject` (regex over masked raw texts)
 
 - **Date:** 2026-12-22
-- **Status:** open (newly requested by rewisp)
+- **Status:** done in jc 2026-12-22 (`LiteUsageQuery` + `LiteCompilationUnit.sourceText`, tests `LiteUsageQueryNGTest`, suite 438/438)
 - **Priority:** low/medium — fallback only, not a replacement for typed references
 - **Source:** rewisp `docs/JC-NACHBESTELLUNGEN.md` item 5 (requested 2026-12-21, specified 2026-12-22)
 

@@ -23,6 +23,7 @@ public class LiteCompilationUnit {
     private List<TypeDecl> types = new ArrayList<>();
     private List<ErrorNode> errors = new ArrayList<>();
     private String sourceFile; // path relative to the project source root, null for ad-hoc parses
+    private String sourceText; // raw source of this unit, set by JavaLiteParserService.parse; enables raw-text queries
     private int startOffset;
     private int endOffset;
 
@@ -68,6 +69,18 @@ public class LiteCompilationUnit {
 
     public void setSourceFile(String sourceFile) {
         this.sourceFile = sourceFile;
+    }
+
+    /**
+     * @return the raw source text of this unit (set by {@code JavaLiteParserService.parse}),
+     *         or null when the unit was built without source (e.g. from a class file)
+     */
+    public String getSourceText() {
+        return sourceText;
+    }
+
+    public void setSourceText(String sourceText) {
+        this.sourceText = sourceText;
     }
 
     public int getStartOffset() {

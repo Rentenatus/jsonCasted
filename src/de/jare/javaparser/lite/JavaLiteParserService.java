@@ -221,6 +221,7 @@ public final class JavaLiteParserService {
 
         LiteCompilationUnit parseUnit() {
             final LiteCompilationUnit unit = new LiteCompilationUnit();
+            unit.setSourceText(src);
             unit.setStartOffset(0);
             unit.setEndOffset(src.length());
             try {
