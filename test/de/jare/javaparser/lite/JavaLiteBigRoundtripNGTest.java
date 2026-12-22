@@ -109,6 +109,89 @@ public class JavaLiteBigRoundtripNGTest {
         }
     }
 
+    /**
+     * Round 2: the TEST source trees of all three repos (more exotic code: text blocks, lambdas,
+     * switch expressions) roundtrip the same way, plus a 3-way merge smoke on real units
+     * (base = printed original, ours = reparse of printed, theirs = same with one method renamed —
+     * the merge must succeed and keep the rename).
+     */
+    @Test
+    public void testSourcesRoundtripAndMergeSmokeOnRealUnits() throws Exception {
+        final List<LiteProject> projects = new ArrayList<>();
+        int units = 0;
+        int errors = 0;
+        for (String[] cfg : new String[][]{{"jc", "."}, {"jce", "git_jsonCasted_edit"}, {"wjj", "git_WoodJsonJack"}}) {
+            for (String sub : new String[]{"src", "test"}) {
+                final Path dir = repoRoot(cfg[1]).resolve(sub);
+                if (!Files.isDirectory(dir)) {
+                    continue;
+                }
+                final LiteProject lp = JavaLiteProjectService.loadProject(dir, cfg[0] + "-" + sub);
+                projects.add(lp);
+                units += lp.getUnits().size();
+                errors += lp.totalErrors();
+            }
+        }
+        System.out.println("[big-roundtrip-2] units=" + units + " recoveryErrors=" + errors);
+        assertTrue(units > 100, "test trees add a meaningful second corpus: " + units);
+        assertTrue(errors < units / 5, "recovery errors stay a small minority in test sources: " + errors + " of " + units);
+
+        int clean = 0;
+        final List<String> nonIdempotent = new ArrayList<>();
+        for (LiteProject p : projects) {
+            for (LiteCompilationUnit u : p.getUnits()) {
+                if (unitErrorCount(u) != 0) {
+                    continue;
+                }
+                clean++;
+                final String p1 = JavaLitePrinter.print(u);
+                final String p2 = JavaLitePrinter.print(JavaLiteParserService.parse(p1));
+                if (!p1.equals(p2)) {
+                    nonIdempotent.add(p.getName() + ":" + u.getSourceFile());
+                }
+            }
+        }
+        System.out.println("[big-roundtrip-2] cleanUnits=" + clean + " nonIdempotent=" + nonIdempotent.size()
+                + (nonIdempotent.isEmpty() ? "" : " e.g. " + nonIdempotent.subList(0, Math.min(5, nonIdempotent.size()))));
+        assertTrue(nonIdempotent.isEmpty() || nonIdempotent.size() < clean / 50,
+                "test sources idempotent too: " + nonIdempotent);
+
+        // merge smoke on a few clean units with a method rename on the theirs side
+        int merged = 0;
+        for (LiteProject p : projects) {
+            for (LiteCompilationUnit u : p.getUnits()) {
+                if (unitErrorCount(u) != 0 || merged >= 25) {
+                    continue;
+                }
+                final TypeDecl t = u.getTypes().isEmpty() ? null : u.getTypes().get(0);
+                if (t == null || t.getMethods().isEmpty()) {
+                    continue;
+                }
+                final LiteCompilationUnit base = JavaLiteParserService.parse(JavaLitePrinter.print(u));
+                final LiteCompilationUnit ours = JavaLiteParserService.parse(JavaLitePrinter.print(u));
+                final LiteCompilationUnit theirs = JavaLiteParserService.parse(JavaLitePrinter.print(u));
+                final MethodDecl tm = theirs.getTypes().get(0).getMethods().get(0);
+                tm.setName(tm.getName() + "Renamed");
+                final var result = de.jare.javaparser.lite.merge.LiteThreeWayMerger.merge(base, ours, theirs);
+                final String out = JavaLitePrinter.print(result.getMerged());
+                assertTrue(out.contains(tm.getName()), "rename from theirs survives the merge: " + u.getSourceFile());
+                merged++;
+            }
+        }
+        System.out.println("[big-roundtrip-2] mergeSmokeUnits=" + merged);
+        assertTrue(merged >= 10, "merge smoke covered enough real units: " + merged);
+    }
+
+    private static Path repoRoot(String repoDir) {
+        for (String base : new String[]{".", "..", "../.."}) {
+            final Path d = Path.of(base, repoDir);
+            if (Files.isDirectory(d)) {
+                return d;
+            }
+        }
+        throw new SkipException("repo not reachable: " + repoDir);
+    }
+
     private static int unitErrorCount(LiteCompilationUnit u) {
         int n = u.getErrors().size();
         for (TypeDecl t : allTypes(u)) {
