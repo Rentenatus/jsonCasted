@@ -420,6 +420,69 @@ public class JavaLiteParserNGTest {
         assertEquals(p2, p1, "print idempotent despite comments inside the initializer");
     }
 
+    /**
+     * Regression (supply corpus, OrthoCam___bak___): an empty member declaration — a stray ';'
+     * after a method body ({@code void m() { ... };}) — is legal Java (JLS) and must be skipped at
+     * member level and between top-level types, not become an ERROR node.
+     */
+    @Test
+    public void emptyMemberDeclarationsAreSkipped() {
+        final String src = """
+                class A {
+                    void m() { };
+                    ;
+                    int x;
+                }
+                ;
+                class B { }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "no errors: " + unit.getErrors());
+        assertEquals(unit.getTypes().stream().map(TypeDecl::getName).toList(), List.of("A", "B"));
+        final TypeDecl a = unit.getTypes().get(0);
+        assertTrue(a.getErrors().isEmpty(), "no member errors: " + a.getErrors());
+        assertEquals(a.getMethods().stream().map(MethodDecl::getName).toList(), List.of("m"));
+        assertEquals(a.getFields().stream().map(FieldDecl::getName).toList(), List.of("x"));
+    }
+
+    /**
+     * Regression (supply corpus, TerrainCalcStepBarsTemplate): a comment inside enum-constant args
+     * ({@code Z(/* deep *&#47;) { ... }}) or anonymous-class args stays in the raw args only and must not
+     * re-attach as leading comment of the first body member — otherwise print → reparse → print drifts.
+     */
+    @Test
+    public void commentsInsideConstantOrAnonArgsDoNotDuplicateOnReparse() {
+        final String src = """
+                enum E {
+                    X(/* wide */) {
+                        @Override public String toString() { return "x"; }
+                    },
+                    Z(/* deep */) {
+                        public boolean isX() { return false; }
+                    };
+                }
+                class C {
+                    Runnable r = new Runnable(/* why */) {
+                        public void run() { }
+                    };
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "no unit errors: " + unit.getErrors());
+        final TypeDecl e = unit.getTypes().get(0);
+        assertTrue(e.getErrors().isEmpty(), "no enum errors: " + e.getErrors());
+        final String p1 = JavaLitePrinter.print(unit);
+        final String p2 = JavaLitePrinter.print(JavaLiteParserService.parse(p1));
+        assertEquals(p2, p1, "print idempotent despite comments inside constant/anon args");
+        final TypeDecl c = unit.getTypes().get(1);
+        final TypeDecl anon = c.getFields().get(0).getAnonymousClass();
+        assertNotNull(anon);
+        assertEquals(anon.getHeaderParamsRaw(), "/* why */");
+        assertTrue(anon.getMethods().get(0).getLeadingComments().isEmpty(),
+                "the args comment must not attach to the first anon member: "
+                        + anon.getMethods().get(0).getLeadingComments());
+    }
+
     @Test
     public void multiDeclarationFieldsSurvivePrintRoundtrip() {
         final String src = "class C { int x, y; String s = \"a\", t; }";

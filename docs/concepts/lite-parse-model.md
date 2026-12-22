@@ -184,6 +184,17 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   `JavaLiteParserNGTest.genericConstructorArgsDoNotSplitMultiDeclaration` /
   `cStyleArrayDeclaratorsNormalizeToJavaStyle` / `commentsInsideInitializerDoNotDuplicateOnReparse`.
   jc suite 463/463.
+- **supply corpus fixes (2026-12-21, external corpus `git_supply` src+src_earth+src_jme+src_world+test+test_jme,
+  346 units):** (1) empty member declarations — a stray ';' after a method body (`void m() { ... };`,
+  legal JLS) — are skipped at member level and between top-level types instead of becoming ERROR nodes
+  (found in `OrthoCam___bak___.java`). (2) Comments inside enum-constant args (`Z(/* deep */) { ... }`)
+  or anonymous-class args (`new Runnable(/* why */) { ... }`) stay in the raw args only
+  (`skipCommentsBefore` right after the arg parens) and no longer re-attach as leading comments of the
+  first body member — fixes the last non-idempotent unit (`TerrainCalcStepBarsTemplate.java`).
+  Corpus guard `JavaLiteSupplyCorpusNGTest`: 346/346 units, ZERO recovery errors, all units
+  printer-idempotent, 10 anonymous-class fields, usage query finds 298 class declarations. Unit tests:
+  `JavaLiteParserNGTest.emptyMemberDeclarationsAreSkipped` /
+  `commentsInsideConstantOrAnonArgsDoNotDuplicateOnReparse`. jc suite 468/468.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia

@@ -243,6 +243,10 @@ public final class JavaLiteParserService {
                     unit.getImports().add(imp);
                 }
                 while (peek().kind() != Kind.EOF) {
+                    if (at(";")) { // stray ';' between top-level types — skip
+                        next();
+                        continue;
+                    }
                     try {
                         unit.getTypes().add(parseTypeDecl());
                     } catch (ParseFailure f) {
@@ -461,6 +465,10 @@ public final class JavaLiteParserService {
         private void parseMembers(TypeDecl type) {
             boolean enumConstantsAllowed = type.getKind() == TypeKind.ENUM;
             while (!at("}") && peek().kind() != Kind.EOF) {
+                if (at(";")) { // empty member declaration ('};' after a method) is legal Java — skip
+                    next();
+                    continue;
+                }
                 final int memberStart = peek().start();
                 try {
                     if (isTypeStart()) {
@@ -478,6 +486,9 @@ public final class JavaLiteParserService {
                         constant.setName(expectIdent());
                         if (at("(")) {
                             constant.setInitializerRaw(balanced("(", ")"));
+                            // comments inside the args stay in the raw text only — they must not
+                            // re-attach as leading comments of the first body member
+                            skipCommentsBefore(tokens.get(pos - 1).end());
                         }
                         if (at("{")) {
                             // enum constant with class body: A(args) { ... } — structured like an
@@ -700,6 +711,8 @@ public final class JavaLiteParserService {
             if (at("(")) {
                 final String args = balanced("(", ")");
                 argsRaw = args.substring(1, args.length() - 1);
+                // comments inside the args stay in argsRaw only — not as leading comments of the first body member
+                skipCommentsBefore(tokens.get(pos - 1).end());
             }
             // 'new X[]{...}' / 'new X[5]' is an ARRAY creation, not an anonymous class — the '{'
             // after a bracketed type is the array initializer (readType consumed the brackets)
