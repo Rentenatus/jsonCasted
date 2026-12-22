@@ -483,6 +483,26 @@ public class JavaLiteParserNGTest {
                         + anon.getMethods().get(0).getLeadingComments());
     }
 
+    /**
+     * Regression (whitebox refactor 2026-12-22): readUntilSemicolonAtDepthZero (annotation default
+     * values) shares the clamped-closer semantics with the other depth-zero scanners — a stray ')'
+     * in a default value must not swallow the following members.
+     */
+    @Test
+    public void strayCloserInAnnotationDefaultDoesNotSwallowFollowingMembers() {
+        final String src = """
+                @interface A {
+                    int x() default f(1));
+                    int y();
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl a = unit.getTypes().get(0);
+        assertTrue(a.getErrors().isEmpty(), "no errors: " + a.getErrors());
+        assertEquals(a.getMethods().stream().map(MethodDecl::getName).toList(), List.of("x", "y"));
+        assertEquals(a.getMethods().get(0).getBodyRaw(), "f(1))");
+    }
+
     @Test
     public void multiDeclarationFieldsSurvivePrintRoundtrip() {
         final String src = "class C { int x, y; String s = \"a\", t; }";

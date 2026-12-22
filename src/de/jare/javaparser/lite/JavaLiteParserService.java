@@ -148,16 +148,25 @@ public final class JavaLiteParserService {
          */
         private List<String> takeLeadingComments(int offset, int prevEnd, Object prevMember) {
             final List<String> result = new ArrayList<>();
+            consumeCommentsUpTo(offset, prevEnd, prevMember, result);
+            return result;
+        }
+
+        /**
+         * Consumes all comments ending at or before {@code offset}. A comment starting on the same
+         * line as {@code prevEnd} (after it) is a trailing comment of {@code prevMember} and is stored
+         * there as the raw slice incl. the gap; all others go to {@code sink} as leading/closing comments.
+         */
+        private void consumeCommentsUpTo(int offset, int prevEnd, Object prevMember, List<String> sink) {
             while (consumedComments < comments.size() && comments.get(consumedComments).end() <= offset) {
                 final Comment c = comments.get(consumedComments);
                 if (prevMember != null && prevEnd >= 0 && c.start() >= prevEnd && sameLine(prevEnd, c.start())) {
                     setTrailingComment(prevMember, src.substring(prevEnd, c.end()));
                 } else {
-                    result.add(c.text(src));
+                    sink.add(c.text(src));
                 }
                 consumedComments++;
             }
-            return result;
         }
 
         private boolean sameLine(int a, int b) {
@@ -190,27 +199,7 @@ public final class JavaLiteParserService {
 
         /** Skips a balanced {@code <...>} group starting at the current '<'; returns raw text. */
         private String balancedAngles() {
-            expectSymbol("<");
-            int depth = 1;
-            final int from = pos - 1;
-            while (depth > 0) {
-                final Token t = peek();
-                if (t.kind() == Kind.EOF) {
-                    throw new ParseFailure("unbalanced '<'");
-                }
-                final String s = text(t);
-                if (t.kind() == Kind.SYMBOL && s.equals("<")) {
-                    depth++;
-                } else if (t.kind() == Kind.SYMBOL && s.equals(">")) {
-                    depth--;
-                    if (depth == 0) {
-                        next();
-                        break;
-                    }
-                }
-                next();
-            }
-            return raw(from, pos);
+            return balanced("<", ">"); // generic path of balanced(): nesting '<'/'>' — same semantics
         }
 
         /** Skips a balanced group starting at the current opening symbol; returns raw text incl. both ends. */
@@ -285,23 +274,11 @@ public final class JavaLiteParserService {
                         lastType = parseTypeDecl(lastType, prevEnd);
                         unit.getTypes().add((TypeDecl) lastType);
                     } catch (ParseFailure f) {
-                        final int start = peek().start();
-                        final int before = pos;
-                        skipToSync();
-                        if (pos == before) {
-                            next(); // guarantee progress, never spin on the same token
-                        }
-                        unit.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                        recoverFrom(f, peek().start(), unit.getErrors());
                     }
                 }
             } catch (ParseFailure f) {
-                final int start = peek().start();
-                final int before = pos;
-                skipToSync();
-                if (pos == before && peek().kind() != Kind.EOF) {
-                    next();
-                }
-                unit.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                recoverFrom(f, peek().start(), unit.getErrors());
             }
             // Layer-1 brace mismatches (unmatched/unclosed braces) surface as unit-level ERROR nodes
             for (BraceMatcher.Mismatch m : brace.mismatches()) {
@@ -339,6 +316,14 @@ public final class JavaLiteParserService {
          * the '}' that closes a brace opened inside the defective region; a '}' at outer depth is the
          * enclosing body's own closer and is left for the body loop.
          */
+        private static boolean isOpenSymbol(String s) {
+            return s.equals("(") || s.equals("{") || s.equals("[");
+        }
+
+        private static boolean isCloseSymbol(String s) {
+            return s.equals(")") || s.equals("}") || s.equals("]");
+        }
+
         private void skipToSync() {
             int all = 0;
             int braces = 0;
@@ -371,6 +356,21 @@ public final class JavaLiteParserService {
                 }
                 next();
             }
+        }
+
+        /**
+         * Shared recovery for a failed parse step: syncs past the defective region (skipToSync),
+         * guarantees progress, and records an ErrorNode with the raw text on the given sink.
+         */
+        private ErrorNode recoverFrom(ParseFailure f, int start, List<ErrorNode> sink) {
+            final int before = pos;
+            skipToSync();
+            if (pos == before && peek().kind() != Kind.EOF) {
+                next(); // guarantee progress, never spin on the same token
+            }
+            final ErrorNode e = new ErrorNode(start, f.getMessage(), rawTextSince(start));
+            sink.add(e);
+            return e;
         }
 
         private String rawTextSince(int startOffset) {
@@ -471,7 +471,9 @@ public final class JavaLiteParserService {
                     modifiers.add(text(next()));
                 }
             }
-            while (at("@")) {
+            while (at("@") && !(peek(1).kind() == Kind.IDENT && text(peek(1)).equals("interface"))) {
+                // '@interface' is the annotation-TYPE declaration keyword, handled by parseTypeDecl —
+                // not an annotation usage
                 final int from = pos;
                 next(); // '@'
                 expectIdent();
@@ -563,28 +565,14 @@ public final class JavaLiteParserService {
                     }
                     lastMember = parseMember(type, lastMember, prevEnd);
                 } catch (ParseFailure f) {
-                    final int start = memberStart;
-                    final int before = pos;
-                    skipToSync();
-                    if (pos == before && peek().kind() != Kind.EOF) {
-                        next(); // guarantee progress
-                    }
-                    type.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
+                    recoverFrom(f, memberStart, type.getErrors());
                 }
             }
             // comments between the last member and the closing '}' (or EOF): a same-line comment
             // becomes the trailing comment of the last member, own-line comments become closing comments
             final int closeStart = peek().kind() == Kind.EOF ? src.length() : peek().start();
             final int lastEnd = pos > 0 ? tokens.get(pos - 1).end() : -1;
-            while (consumedComments < comments.size() && comments.get(consumedComments).end() <= closeStart) {
-                final Comment c = comments.get(consumedComments);
-                if (lastMember != null && c.start() >= lastEnd && sameLine(lastEnd, c.start())) {
-                    setTrailingComment(lastMember, src.substring(lastEnd, c.end()));
-                } else {
-                    type.getClosingComments().add(c.text(src));
-                }
-                consumedComments++;
-            }
+            consumeCommentsUpTo(closeStart, lastEnd, lastMember, type.getClosingComments());
         }
 
         private boolean isTypeStart() {
@@ -794,12 +782,7 @@ public final class JavaLiteParserService {
                     parseMember(anon, null, -1); // anon body comments stay in the raw initializer only
                 } catch (ParseFailure f) {
                     // keep the anonymous class structured: recover per member, like parseMembers
-                    final int before = pos;
-                    skipToSync();
-                    if (pos == before && peek().kind() != Kind.EOF) {
-                        next();
-                    }
-                    anon.getErrors().add(new ErrorNode(memberStart, f.getMessage(), rawTextSince(memberStart)));
+                    recoverFrom(f, memberStart, anon.getErrors());
                 }
             }
             expectSymbol("}");
@@ -877,8 +860,8 @@ public final class JavaLiteParserService {
                 skipCommentsBefore(m.getBodyEnd()); // comments inside the body stay in bodyRaw only
             } else if (atIdent("default")) {
                 next();
+                // readUntilSemicolonAtDepthZero consumes the terminating ';' itself
                 m.setBodyRaw(readUntilSemicolonAtDepthZero());
-                expectSymbol(";");
             } else {
                 expectSymbol(";"); // abstract / interface method: no body
             }
@@ -941,7 +924,7 @@ public final class JavaLiteParserService {
                 final Token t = peek();
                 final String s = text(t);
                 if (t.kind() == Kind.SYMBOL) {
-                    if (s.equals("(") || s.equals("{") || s.equals("[")) {
+                    if (isOpenSymbol(s)) {
                         depth++;
                     } else if (s.equals("<") && (angle > 0 || looksLikeGenericArgsAhead())) {
                         angle++;
@@ -1005,9 +988,14 @@ public final class JavaLiteParserService {
                 final Token t = peek();
                 final String s = text(t);
                 if (t.kind() == Kind.SYMBOL) {
-                    if (s.equals("(") || s.equals("{") || s.equals("[")) {
+                    if (isOpenSymbol(s)) {
                         depth++;
-                    } else if (s.equals(")") || s.equals("}") || s.equals("]")) {
+                    } else if (s.equals(")") || s.equals("]")) {
+                        depth = Math.max(0, depth - 1); // stray closer must not push depth below 0
+                    } else if (s.equals("}")) {
+                        if (depth == 0) {
+                            return raw(from, pos); // enclosing body's closer — not part of the value
+                        }
                         depth--;
                     } else if (s.equals(";") && depth == 0) {
                         final String r = raw(from, pos);

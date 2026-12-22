@@ -38,7 +38,8 @@ public class JavaLiteMirrorCorpusNGTest {
             "SupplyEnumConstantWithCommentArgs.java", 0,
             "SupplyAnonClassWithCommentArgs.java", 0,
             "ReviewStrayClosers.java", 2,
-            "TrailingCommentOnMember.java", 0);
+            "TrailingCommentOnMember.java", 0,
+            "AnnotationTypeWithDefault.java", 0);
 
     private static Path mirrorDir() {
         for (String base : new String[]{".", "test_assets"}) {

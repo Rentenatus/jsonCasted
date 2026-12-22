@@ -216,6 +216,21 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   as `LiteCompilationUnit.closingComments`. Regression:
   `JavaLitePrinterNGTest.trailingCommentStaysOnItsLineWhenMemberIsInserted`, mirror fixture
   `TrailingCommentOnMember.java`. jc suite 466/466.
+- **Parser refactor (2026-12-22, review): common service methods extracted inside the parser inner
+  class — `recoverFrom(f, start, sink)` replaces the 4 identical skipToSync+progress-guard+ErrorNode
+  catch blocks (unit loop, outer unit catch, parseMembers, anon body); `consumeCommentsUpTo(offset,
+  prevEnd, prevMember, sink)` is the shared comment consumer behind `takeLeadingComments` and the
+  closing-comment block before '}'; `isOpenSymbol`/`isCloseSymbol` classify symbols for all
+  depth-zero scanners; `balancedAngles()` now delegates to `balanced("<", ">")`. Side fix:
+  `readUntilSemicolonAtDepthZero` (annotation default values) now clamps stray closers at depth 0 and
+  stops at an enclosing '}' like the initializer scanner — regression test
+  `JavaLiteParserNGTest.strayCloserInAnnotationDefaultDoesNotSwallowFollowingMembers`. jc suite 467/467.
+- **Annotation types in source (fixed 2026-12-22, found by the refactor review):** '@interface'
+  was consumed as an annotation usage, so annotation-type declarations never parsed;
+  `readModifiersAndAnnotations` now leaves '@interface' to `parseTypeDecl`. Side fix: the
+  `default <value>;` branch of annotation methods expected a second ';' after
+  `readUntilSemicolonAtDepthZero` (which already consumes it) — removed. Mirror fixture
+  `AnnotationTypeWithDefault.java`.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia
