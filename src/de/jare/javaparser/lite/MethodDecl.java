@@ -27,6 +27,7 @@ public class MethodDecl {
     private List<ParamDecl> params = new ArrayList<>();
     private List<String> throwsNames = new ArrayList<>();
     private List<String> leadingComments = new ArrayList<>();
+    private String trailingComment;
     private String bodyRaw;        // opaque method body without braces, null for abstract/interface methods
     private int signatureStart;
     private int bodyStart = -1;    // offset of '{'
@@ -106,6 +107,19 @@ public class MethodDecl {
 
     public void setLeadingComments(List<String> leadingComments) {
         this.leadingComments = leadingComments;
+    }
+
+    /**
+     * Raw slice (incl. the gap) of a trailing comment on the same line as this member's end,
+     * e.g. {@code "   // note"} — printed verbatim after the member so it stays on its line even
+     * when a new member is inserted after this one.
+     */
+    public String getTrailingComment() {
+        return trailingComment;
+    }
+
+    public void setTrailingComment(String trailingComment) {
+        this.trailingComment = trailingComment;
     }
 
     public String getBodyRaw() {

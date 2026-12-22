@@ -137,12 +137,44 @@ public final class JavaLiteParserService {
 
         /** Attaches all comments ending at or before the given offset as leading comments. */
         private List<String> takeLeadingComments(int offset) {
+            return takeLeadingComments(offset, -1, null);
+        }
+
+        /**
+         * Attaches comments ending at or before the given offset as leading comments — EXCEPT a
+         * comment starting on the same line as {@code prevEnd} (after it): that is a trailing comment
+         * of {@code prevMember} and is stored there as the raw slice incl. the gap, so the printer can
+         * keep it on its original line even when a member is inserted after prevMember.
+         */
+        private List<String> takeLeadingComments(int offset, int prevEnd, Object prevMember) {
             final List<String> result = new ArrayList<>();
             while (consumedComments < comments.size() && comments.get(consumedComments).end() <= offset) {
-                result.add(comments.get(consumedComments).text(src));
+                final Comment c = comments.get(consumedComments);
+                if (prevMember != null && prevEnd >= 0 && c.start() >= prevEnd && sameLine(prevEnd, c.start())) {
+                    setTrailingComment(prevMember, src.substring(prevEnd, c.end()));
+                } else {
+                    result.add(c.text(src));
+                }
                 consumedComments++;
             }
             return result;
+        }
+
+        private boolean sameLine(int a, int b) {
+            final int lo = Math.min(a, b);
+            final int hi = Math.max(a, b);
+            final int nlx = src.indexOf('\n', lo);
+            return nlx == -1 || nlx >= hi;
+        }
+
+        private static void setTrailingComment(Object member, String rawSlice) {
+            if (member instanceof FieldDecl f) {
+                f.setTrailingComment(rawSlice);
+            } else if (member instanceof MethodDecl m) {
+                m.setTrailingComment(rawSlice);
+            } else if (member instanceof TypeDecl t) {
+                t.setTrailingComment(rawSlice);
+            }
         }
 
         /**
@@ -242,13 +274,16 @@ public final class JavaLiteParserService {
                     expectSymbol(";");
                     unit.getImports().add(imp);
                 }
+                Object lastType = null;
                 while (peek().kind() != Kind.EOF) {
                     if (at(";")) { // stray ';' between top-level types — skip
                         next();
                         continue;
                     }
+                    final int prevEnd = pos > 0 ? tokens.get(pos - 1).end() : -1;
                     try {
-                        unit.getTypes().add(parseTypeDecl());
+                        lastType = parseTypeDecl(lastType, prevEnd);
+                        unit.getTypes().add((TypeDecl) lastType);
                     } catch (ParseFailure f) {
                         final int start = peek().start();
                         final int before = pos;
@@ -346,11 +381,11 @@ public final class JavaLiteParserService {
 
         // ------------------------------------------------------------------ type level
 
-        private TypeDecl parseTypeDecl() {
+        private TypeDecl parseTypeDecl(Object lastMember, int prevEnd) {
             final int startOffset = peek().start();
             final TypeDecl type = new TypeDecl();
             type.setStartOffset(startOffset);
-            type.setLeadingComments(takeLeadingComments(startOffset));
+            type.setLeadingComments(takeLeadingComments(startOffset, prevEnd, lastMember));
             readModifiersAndAnnotations(type.getModifiers(), type.getAnnotations());
 
             if (at("@") && peek(1).kind() == Kind.IDENT && text(peek(1)).equals("interface")) {
@@ -464,15 +499,18 @@ public final class JavaLiteParserService {
 
         private void parseMembers(TypeDecl type) {
             boolean enumConstantsAllowed = type.getKind() == TypeKind.ENUM;
+            Object lastMember = null;
             while (!at("}") && peek().kind() != Kind.EOF) {
                 if (at(";")) { // empty member declaration ('};' after a method) is legal Java — skip
                     next();
                     continue;
                 }
                 final int memberStart = peek().start();
+                final int prevEnd = pos > 0 ? tokens.get(pos - 1).end() : -1;
                 try {
                     if (isTypeStart()) {
-                        type.getNestedTypes().add(parseTypeDecl());
+                        lastMember = parseTypeDecl(lastMember, prevEnd);
+                        type.getNestedTypes().add((TypeDecl) lastMember);
                         continue;
                     }
                     if (enumConstantsAllowed && peek().kind() == Kind.IDENT && !MODIFIERS.contains(text(peek()))
@@ -482,13 +520,13 @@ public final class JavaLiteParserService {
                         // enum constant: NAME or NAME(args)
                         final FieldDecl constant = new FieldDecl();
                         constant.setOffset(memberStart);
-                        constant.setLeadingComments(takeLeadingComments(memberStart));
+                        constant.setLeadingComments(takeLeadingComments(memberStart, prevEnd, lastMember));
                         constant.setName(expectIdent());
                         if (at("(")) {
                             constant.setInitializerRaw(balanced("(", ")"));
                             // comments inside the args stay in the raw text only — they must not
                             // re-attach as leading comments of the first body member
-                            skipCommentsBefore(tokens.get(pos - 1).end());
+                            skipCommentsBefore(tokens.get(pos - 1).start());
                         }
                         if (at("{")) {
                             // enum constant with class body: A(args) { ... } — structured like an
@@ -499,15 +537,16 @@ public final class JavaLiteParserService {
                             next(); // '{'
                             body.setBodyStart(tokens.get(pos - 1).start());
                             while (!at("}") && peek().kind() != Kind.EOF) {
-                                parseMember(body);
+                                parseMember(body, null, -1);
                             }
                             expectSymbol("}");
                             body.setBodyEnd(tokens.get(pos - 1).end());
                             constant.setAnonymousClass(body);
                         }
                         // comments inside constant args/body stay in the raw text only
-                        skipCommentsBefore(tokens.get(pos - 1).end());
+                        skipCommentsBefore(tokens.get(pos - 1).start());
                         type.getFields().add(constant);
+                        lastMember = constant;
                         if (at(",")) {
                             next();
                             continue;
@@ -522,7 +561,7 @@ public final class JavaLiteParserService {
                         }
                         throw new ParseFailure("expected ',' or ';' after enum constant");
                     }
-                    parseMember(type);
+                    lastMember = parseMember(type, lastMember, prevEnd);
                 } catch (ParseFailure f) {
                     final int start = memberStart;
                     final int before = pos;
@@ -532,6 +571,19 @@ public final class JavaLiteParserService {
                     }
                     type.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
                 }
+            }
+            // comments between the last member and the closing '}' (or EOF): a same-line comment
+            // becomes the trailing comment of the last member, own-line comments become closing comments
+            final int closeStart = peek().kind() == Kind.EOF ? src.length() : peek().start();
+            final int lastEnd = pos > 0 ? tokens.get(pos - 1).end() : -1;
+            while (consumedComments < comments.size() && comments.get(consumedComments).end() <= closeStart) {
+                final Comment c = comments.get(consumedComments);
+                if (lastMember != null && c.start() >= lastEnd && sameLine(lastEnd, c.start())) {
+                    setTrailingComment(lastMember, src.substring(lastEnd, c.end()));
+                } else {
+                    type.getClosingComments().add(c.text(src));
+                }
+                consumedComments++;
             }
         }
 
@@ -609,7 +661,7 @@ public final class JavaLiteParserService {
             return t.kind() == Kind.SYMBOL && src.substring(t.start(), t.end()).equals(s);
         }
 
-        private void parseMember(TypeDecl type) {
+        private Object parseMember(TypeDecl type, Object lastMember, int prevEnd) {
             final int startOffset = peek().start();
             final List<String> modifiers = new ArrayList<>();
             final List<String> annotations = new ArrayList<>();
@@ -619,7 +671,7 @@ public final class JavaLiteParserService {
             if (at("{")) {
                 final FieldDecl init = new FieldDecl();
                 init.setOffset(startOffset);
-                init.setLeadingComments(takeLeadingComments(startOffset));
+                init.setLeadingComments(takeLeadingComments(startOffset, prevEnd, lastMember));
                 init.setModifiers(modifiers);
                 init.setName(modifiers.contains("static") ? "<static-init>" : "<init>");
                 final int bodyStart = peek().start();
@@ -628,7 +680,7 @@ public final class JavaLiteParserService {
                 init.setOffset(bodyStart);
                 skipCommentsBefore(tokens.get(pos - 1).end());
                 type.getFields().add(init);
-                return;
+                return init;
             }
 
             // generic method: <T> ... — capture type params raw, then continue
@@ -643,20 +695,24 @@ public final class JavaLiteParserService {
             // isMethodAhead() would not fire; detect it by name == enclosing type + '{'
             if (type.getName() != null && peek().kind() == Kind.IDENT && text(peek()).equals(type.getName())
                     && at2("{", 1)) {
-                type.getMethods().add(parseCompactConstructor(startOffset, modifiers, annotations));
-                return;
+                final MethodDecl mc = parseCompactConstructor(startOffset, modifiers, annotations, lastMember, prevEnd);
+                type.getMethods().add(mc);
+                return mc;
             }
 
             if (isMethodAhead()) {
                 final boolean ctor = peek().kind() == Kind.IDENT && at2("(", 1);
-                type.getMethods().add(parseMethod(startOffset, modifiers, annotations, typeParamsRaw, ctor));
-                return;
+                final MethodDecl mm = parseMethod(startOffset, modifiers, annotations, typeParamsRaw, ctor,
+                        lastMember, prevEnd);
+                type.getMethods().add(mm);
+                return mm;
             }
 
             // otherwise: field — read the type once (idents, dots, generics, arrays), then one or
             // more declarators: name (= init)? (',' name (= init)?)* ';'  (multi declarations int x, y;)
             final String fieldType = readType();
             boolean firstDeclarator = true;
+            FieldDecl lastField = null;
             while (true) {
                 final int nameOffset = peek().start();
                 final String fieldName = expectIdent();
@@ -667,7 +723,8 @@ public final class JavaLiteParserService {
                 }
                 final FieldDecl field = new FieldDecl();
                 field.setOffset(firstDeclarator ? startOffset : nameOffset);
-                field.setLeadingComments(firstDeclarator ? takeLeadingComments(startOffset) : new ArrayList<>());
+                field.setLeadingComments(firstDeclarator ? takeLeadingComments(startOffset, prevEnd, lastMember)
+                        : new ArrayList<>());
                 field.setModifiers(new ArrayList<>(modifiers));
                 field.setAnnotations(new ArrayList<>(annotations));
                 field.setType(declaratorType);
@@ -682,17 +739,19 @@ public final class JavaLiteParserService {
                     }
                 }
                 type.getFields().add(field);
+                lastField = field;
                 firstDeclarator = false;
                 if (at(",")) {
                     next();
                     continue;
                 }
+                skipCommentsBefore(peek().start()); // comments before the ';' (inside the initializer/anon
+                // body) stay in the raw text only; a trailing comment AFTER the ';' is attached as this
+                // field's trailing comment by the next member's takeLeadingComments
                 expectSymbol(";");
-                // comments inside an initializer/anon body stay in the raw text only —
-                // they must not re-attach as leading comments of the next member on reparse
-                skipCommentsBefore(tokens.get(pos - 1).end());
                 break;
             }
+            return lastField;
         }
 
         /**
@@ -712,7 +771,7 @@ public final class JavaLiteParserService {
                 final String args = balanced("(", ")");
                 argsRaw = args.substring(1, args.length() - 1);
                 // comments inside the args stay in argsRaw only — not as leading comments of the first body member
-                skipCommentsBefore(tokens.get(pos - 1).end());
+                skipCommentsBefore(tokens.get(pos - 1).start());
             }
             // 'new X[]{...}' / 'new X[5]' is an ARRAY creation, not an anonymous class — the '{'
             // after a bracketed type is the array initializer (readType consumed the brackets)
@@ -732,7 +791,7 @@ public final class JavaLiteParserService {
             while (!at("}") && peek().kind() != Kind.EOF) {
                 final int memberStart = peek().start();
                 try {
-                    parseMember(anon);
+                    parseMember(anon, null, -1); // anon body comments stay in the raw initializer only
                 } catch (ParseFailure f) {
                     // keep the anonymous class structured: recover per member, like parseMembers
                     final int before = pos;
@@ -763,10 +822,11 @@ public final class JavaLiteParserService {
         }
 
         /** Compact record constructor: {@code public Name { ... }} — name already consumed by caller check. */
-        private MethodDecl parseCompactConstructor(int startOffset, List<String> modifiers, List<String> annotations) {
+        private MethodDecl parseCompactConstructor(int startOffset, List<String> modifiers, List<String> annotations,
+                Object lastMember, int prevEnd) {
             final MethodDecl m = new MethodDecl();
             m.setSignatureStart(startOffset);
-            m.setLeadingComments(takeLeadingComments(startOffset));
+            m.setLeadingComments(takeLeadingComments(startOffset, prevEnd, lastMember));
             m.setModifiers(modifiers);
             m.setAnnotations(annotations);
             m.setConstructor(true);
@@ -782,10 +842,10 @@ public final class JavaLiteParserService {
         }
 
         private MethodDecl parseMethod(int startOffset, List<String> modifiers, List<String> annotations,
-                String typeParamsRaw, boolean constructor) {
+                String typeParamsRaw, boolean constructor, Object lastMember, int prevEnd) {
             final MethodDecl m = new MethodDecl();
             m.setSignatureStart(startOffset);
-            m.setLeadingComments(takeLeadingComments(startOffset));
+            m.setLeadingComments(takeLeadingComments(startOffset, prevEnd, lastMember));
             m.setModifiers(modifiers);
             m.setAnnotations(annotations);
             m.setTypeParameters(typeParamsRaw);

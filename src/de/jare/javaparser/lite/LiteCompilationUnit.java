@@ -22,6 +22,7 @@ public class LiteCompilationUnit {
     private List<ImportDecl> imports = new ArrayList<>();
     private List<TypeDecl> types = new ArrayList<>();
     private List<ErrorNode> errors = new ArrayList<>();
+    private List<String> closingComments = new ArrayList<>();
     private String sourceFile; // path relative to the project source root, null for ad-hoc parses
     private String sourceText; // raw source of this unit, set by JavaLiteParserService.parse; enables raw-text queries
     private int startOffset;
@@ -53,6 +54,15 @@ public class LiteCompilationUnit {
 
     public void setTypes(List<TypeDecl> types) {
         this.types = types;
+    }
+
+    /** Own-line comments after the last top-level type (EOF) — printed at the end of the unit. */
+    public List<String> getClosingComments() {
+        return closingComments;
+    }
+
+    public void setClosingComments(List<String> closingComments) {
+        this.closingComments = closingComments;
     }
 
     public List<ErrorNode> getErrors() {

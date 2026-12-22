@@ -206,6 +206,16 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   and guarded portably by `JavaLiteMirrorCorpusNGTest` — expected error counts per file
   (only ReviewStrayClosers carries 2, by design), structural asserts, and print→reparse→print
   idempotence on all clean mirrors. Runs identically on every machine. jc suite 465/465.
+- **Trailing comments (fixed 2026-12-22, rewisp bug N131):** a comment starting on the same line as
+  the end of the previous member is a TRAILING comment, not a leading comment of the next member. The
+  parser stores it on the previous member as the raw slice incl. the gap
+  (`FieldDecl`/`MethodDecl`/`TypeDecl.trailingComment`), and the printer emits it verbatim after the
+  member — so it stays byte-exact on its original line even when a member is inserted after it
+  (previously it moved to its own line below the inserted member, or was dropped when the member was
+  last). Own-line comments before the closing '}' are kept as `TypeDecl.closingComments`, EOF leftovers
+  as `LiteCompilationUnit.closingComments`. Regression:
+  `JavaLitePrinterNGTest.trailingCommentStaysOnItsLineWhenMemberIsInserted`, mirror fixture
+  `TrailingCommentOnMember.java`. jc suite 466/466.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia

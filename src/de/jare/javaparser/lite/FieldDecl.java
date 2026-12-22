@@ -23,6 +23,7 @@ public class FieldDecl {
     private String name;
     private String initializerRaw; // opaque, null when absent
     private List<String> leadingComments = new ArrayList<>();
+    private String trailingComment;
     private int offset;
     private TypeDecl anonymousClass; // structured body of a "new X() { ... }" initializer, null otherwise
 
@@ -76,6 +77,19 @@ public class FieldDecl {
 
     public void setLeadingComments(List<String> leadingComments) {
         this.leadingComments = leadingComments;
+    }
+
+    /**
+     * Raw slice (incl. the gap) of a trailing comment on the same line as this member's end,
+     * e.g. {@code "   // note"} — printed verbatim after the member so it stays on its line even
+     * when a new member is inserted after this one.
+     */
+    public String getTrailingComment() {
+        return trailingComment;
+    }
+
+    public void setTrailingComment(String trailingComment) {
+        this.trailingComment = trailingComment;
     }
 
     public int getOffset() {
