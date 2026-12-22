@@ -6,6 +6,7 @@
  */
 package de.jare.javaparser.lite;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -75,8 +76,38 @@ public final class JavaLitePrinter {
             sb.append(" implements ").append(String.join(", ", t.getImplementsNames()));
         }
         sb.append(" {\n");
-        for (FieldDecl f : t.getFields()) {
-            printField(sb, f, depth + 1);
+        if (t.getKind() == TypeKind.ENUM) {
+            // enum constants (fields with type == null) print as a comma-separated list
+            // terminated by ';' — printing them as `NAME = (...);` fields would not reparse
+            // (the enum-constant syntax expects NAME followed by ',', ';', '(' or '}')
+            final List<FieldDecl> constants = new ArrayList<>();
+            final List<FieldDecl> rest = new ArrayList<>();
+            for (FieldDecl f : t.getFields()) {
+                (f.getType() == null ? constants : rest).add(f);
+            }
+            for (int i = 0; i < constants.size(); i++) {
+                final FieldDecl c = constants.get(i);
+                for (String cm : c.getLeadingComments()) {
+                    sb.append(INDENT.repeat(depth + 1)).append(cm).append('\n');
+                }
+                sb.append(INDENT.repeat(depth + 1)).append(c.getName());
+                if (c.getInitializerRaw() != null) {
+                    sb.append(c.getInitializerRaw()); // includes the parens: NAME(args)
+                }
+                if (c.getAnonymousClass() != null) {
+                    sb.append(" {\n");
+                    printAnonymousMembers(sb, c.getAnonymousClass(), depth + 1);
+                    sb.append(INDENT.repeat(depth + 1)).append('}');
+                }
+                sb.append(i < constants.size() - 1 ? ",\n" : ";\n");
+            }
+            for (FieldDecl f : rest) {
+                printField(sb, f, depth + 1);
+            }
+        } else {
+            for (FieldDecl f : t.getFields()) {
+                printField(sb, f, depth + 1);
+            }
         }
         for (MethodDecl m : t.getMethods()) {
             if ("<clinit>".equals(m.getName())) {
@@ -175,21 +206,17 @@ public final class JavaLitePrinter {
         sb.append(f.getName());
         if (f.getAnonymousClass() != null) {
             printAnonymousInitializer(sb, f.getAnonymousClass(), depth);
+        } else if (f.getType() == null && f.getInitializerRaw() != null) {
+            // enum constant with arguments: initializerRaw already includes the parens
+            sb.append(f.getInitializerRaw());
         } else if (f.getInitializerRaw() != null) {
             sb.append(" = ").append(f.getInitializerRaw());
         }
         sb.append(";\n");
     }
 
-    /**
-     * Prints a {@code new X(args) { ...members... }} initializer from its structured TypeDecl
-     * (kind ANONYMOUS), so signature edits inside the anonymous class are reflected in the print.
-     */
-    private static void printAnonymousInitializer(StringBuilder sb, TypeDecl anon, int depth) {
-        final String ind = INDENT.repeat(depth);
-        sb.append(" = new ").append(anon.getExtendsName() == null ? "?" : anon.getExtendsName());
-        sb.append('(').append(anon.getHeaderParamsRaw() == null ? "" : anon.getHeaderParamsRaw()).append(')');
-        sb.append(" {\n");
+    /** Prints the members of an anonymous class body (fields, methods, nested types, errors). */
+    private static void printAnonymousMembers(StringBuilder sb, TypeDecl anon, int depth) {
         for (FieldDecl f : anon.getFields()) {
             printField(sb, f, depth + 1);
         }
@@ -202,6 +229,18 @@ public final class JavaLitePrinter {
         for (ErrorNode e : anon.getErrors()) {
             printError(sb, e, depth + 1);
         }
+    }
+
+    /**
+     * Prints a {@code new X(args) { ...members... }} initializer from its structured TypeDecl
+     * (kind ANONYMOUS), so signature edits inside the anonymous class are reflected in the print.
+     */
+    private static void printAnonymousInitializer(StringBuilder sb, TypeDecl anon, int depth) {
+        final String ind = INDENT.repeat(depth);
+        sb.append(" = new ").append(anon.getExtendsName() == null ? "?" : anon.getExtendsName());
+        sb.append('(').append(anon.getHeaderParamsRaw() == null ? "" : anon.getHeaderParamsRaw()).append(')');
+        sb.append(" {\n");
+        printAnonymousMembers(sb, anon, depth);
         sb.append(ind).append('}');
     }
 

@@ -39,9 +39,12 @@ public class JavaLiteBraceRecoveryNGTest {
     }
 
     @Test
-    public void forgottenCloseBraceMidIfIsLocatedByIndentation() {
-        // the '}' at indent 4 was meant to close m(), but the if's '}' is forgotten:
-        // indent matching assigns the '}' to m's block and reports the if-block as implicitly closed
+    public void forgottenCloseBraceMidIfIsReportedAndRecovered() {
+        // the '}' at indent 4 was meant to close m(), but the if's '}' is forgotten.
+        // Brace matching is pure nesting (token stream is exact): the class block stays unclosed
+        // at EOF and the missing '}' is reported there; the method itself still recovers.
+        // (The old indent-equal search misfired on wrapped header lines and produced hundreds of
+        // phantom errors on real code — see JavaLiteBigRoundtripNGTest.)
         final String src = """
                 class A {
                     void m() {
@@ -57,7 +60,6 @@ public class JavaLiteBraceRecoveryNGTest {
         assertEquals(u.getTypes().get(0).getMethods().size(), 1, "method signature still parsed");
         final String all = errMsgs(u);
         assertTrue(all.contains("suspected missing '}'"), "missing-} reported: " + all);
-        assertTrue(all.contains("implicitly closed"), "the if-block is named as implicitly closed: " + all);
     }
 
     @Test

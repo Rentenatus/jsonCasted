@@ -465,6 +465,21 @@ public final class JavaLiteParserService {
                         if (at("(")) {
                             constant.setInitializerRaw(balanced("(", ")"));
                         }
+                        if (at("{")) {
+                            // enum constant with class body: A(args) { ... } — structured like an
+                            // anonymous class (kind ANONYMOUS, name = constant name)
+                            final TypeDecl body = new TypeDecl();
+                            body.setKind(TypeKind.ANONYMOUS);
+                            body.setName(constant.getName());
+                            next(); // '{'
+                            body.setBodyStart(tokens.get(pos - 1).start());
+                            while (!at("}") && peek().kind() != Kind.EOF) {
+                                parseMember(body);
+                            }
+                            expectSymbol("}");
+                            body.setBodyEnd(tokens.get(pos - 1).end());
+                            constant.setAnonymousClass(body);
+                        }
                         type.getFields().add(constant);
                         if (at(",")) {
                             next();

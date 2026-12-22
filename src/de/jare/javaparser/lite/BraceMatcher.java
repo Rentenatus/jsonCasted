@@ -57,32 +57,14 @@ final class BraceMatcher {
                             + " (line indent " + indentAt(src, lineStarts, t.start()) + ")"));
                     continue;
                 }
-                final int curIndent = indentAt(src, lineStarts, t.start());
-                int chosen = -1;
-                for (int open : stack) { // iteration order: top first
-                    if (indentAt(src, lineStarts, tokens.get(open).start()) == curIndent) {
-                        chosen = open;
-                        break;
-                    }
-                }
-                if (chosen == -1) {
-                    // fallback: stack top. Silent on purpose — a wrapped header line
-                    // (`if (a &&\n    b) {`) legitimately has a deeper opener indent, so an
-                    // indent difference alone is NOT a reliable error signal here; real problems
-                    // surface via the exact-match phantom closes or the EOF unclosed check
-                    chosen = stack.peek();
-                }
-                while (!stack.isEmpty()) {
-                    final int open = stack.pop();
-                    match[open] = i;
-                    if (open == chosen) {
-                        match[i] = open;
-                        break;
-                    }
-                    mismatches.add(new Mismatch(open, i, "block opened at offset " + tokens.get(open).start()
-                            + " (line indent " + indentAt(src, lineStarts, tokens.get(open).start())
-                            + ") implicitly closed by '}' at offset " + t.start() + " — suspected missing '}'"));
-                }
+                // Pure nesting match: the token stream is exact (strings/chars/comments are
+                // already tokenized out), so the stack top is ALWAYS the correct partner.
+                // An indent-based search misfires on wrapped header lines (`if (a &&\n    b) {`):
+                // the '{' then sits on a deeper continuation line and a same-indent close would
+                // wrongly match an outer block (seen on real code: 200+ phantom errors in wjj).
+                final int open = stack.pop();
+                match[open] = i;
+                match[i] = open;
             }
         }
         while (!stack.isEmpty()) {
