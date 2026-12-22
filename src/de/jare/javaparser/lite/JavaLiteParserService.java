@@ -494,6 +494,8 @@ public final class JavaLiteParserService {
                             body.setBodyEnd(tokens.get(pos - 1).end());
                             constant.setAnonymousClass(body);
                         }
+                        // comments inside constant args/body stay in the raw text only
+                        skipCommentsBefore(tokens.get(pos - 1).end());
                         type.getFields().add(constant);
                         if (at(",")) {
                             next();
@@ -647,12 +649,17 @@ public final class JavaLiteParserService {
             while (true) {
                 final int nameOffset = peek().start();
                 final String fieldName = expectIdent();
+                String declaratorType = fieldType;
+                while (at("[")) { // C-style array declarator: 'int array[]' → type 'int[]'
+                    balanced("[", "]");
+                    declaratorType += "[]";
+                }
                 final FieldDecl field = new FieldDecl();
                 field.setOffset(firstDeclarator ? startOffset : nameOffset);
                 field.setLeadingComments(firstDeclarator ? takeLeadingComments(startOffset) : new ArrayList<>());
                 field.setModifiers(new ArrayList<>(modifiers));
                 field.setAnnotations(new ArrayList<>(annotations));
-                field.setType(fieldType);
+                field.setType(declaratorType);
                 field.setName(fieldName);
                 if (at("=")) {
                     next();
@@ -670,6 +677,9 @@ public final class JavaLiteParserService {
                     continue;
                 }
                 expectSymbol(";");
+                // comments inside an initializer/anon body stay in the raw text only —
+                // they must not re-attach as leading comments of the next member on reparse
+                skipCommentsBefore(tokens.get(pos - 1).end());
                 break;
             }
         }
@@ -818,8 +828,13 @@ public final class JavaLiteParserService {
                 p.setVarargs(true);
                 type = type + "...";
             }
+            final String name = expectIdent();
+            while (at("[")) { // C-style array declarator: 'int array[]' param → type 'int[]'
+                balanced("[", "]");
+                type += "[]";
+            }
             p.setType(type);
-            p.setName(expectIdent());
+            p.setName(name);
             return p;
         }
 
@@ -848,12 +863,17 @@ public final class JavaLiteParserService {
         private String readInitializerAtDepthZero() {
             final int from = pos;
             int depth = 0;
+            int angle = 0; // generic type arguments of 'new X<A, B>(...)' — commas inside must not terminate
             while (peek().kind() != Kind.EOF) {
                 final Token t = peek();
                 final String s = text(t);
                 if (t.kind() == Kind.SYMBOL) {
                     if (s.equals("(") || s.equals("{") || s.equals("[")) {
                         depth++;
+                    } else if (s.equals("<") && (angle > 0 || looksLikeGenericArgsAhead())) {
+                        angle++;
+                    } else if (s.equals(">") && angle > 0) {
+                        angle--;
                     } else if (s.equals(")") || s.equals("]")) {
                         depth = Math.max(0, depth - 1); // stray closer must not push depth below 0
                     } else if (s.equals("}")) {
@@ -861,13 +881,47 @@ public final class JavaLiteParserService {
                             return raw(from, pos); // enclosing body's closer — not part of the initializer
                         }
                         depth--;
-                    } else if (depth == 0 && (s.equals(";") || s.equals(","))) {
+                    } else if (depth == 0 && angle == 0 && (s.equals(";") || s.equals(","))) {
                         return raw(from, pos);
                     }
                 }
                 next();
             }
             return pos > from ? raw(from, pos) : "";
+        }
+
+        /**
+         * At a '&lt;' at the current position: true when a matching '&gt;' exists ahead (angle nesting)
+         * and a '(' follows it — i.e. this is a generic constructor/method call {@code X&lt;A, B&gt;(...)},
+         * not a comparison. Comparison operators bail out via ';', '{', '}', '=' or EOF.
+         */
+        private boolean looksLikeGenericArgsAhead() {
+            int a = 0;
+            for (int j = pos; j < tokens.size(); j++) {
+                final Token t = tokens.get(j);
+                if (t.kind() == Kind.EOF) {
+                    return false;
+                }
+                if (t.kind() != Kind.SYMBOL) {
+                    continue;
+                }
+                final String s = text(t);
+                if (s.equals("<")) {
+                    a++;
+                } else if (s.equals(">")) {
+                    a--;
+                    if (a == 0) {
+                        return j + 1 < tokens.size() && tokens.get(j + 1).kind() == Kind.SYMBOL
+                                && text(tokens.get(j + 1)).equals("(");
+                    }
+                    if (a < 0) {
+                        return false;
+                    }
+                } else if (s.equals(";") || s.equals("{") || s.equals("}") || s.equals("=")) {
+                    return false;
+                }
+            }
+            return false;
         }
 
         /** Reads raw text until a ';' at depth 0 (parens/braces/brackets tracked); consumes the ';'. */

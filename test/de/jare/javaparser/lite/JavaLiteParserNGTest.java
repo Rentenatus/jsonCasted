@@ -333,6 +333,93 @@ public class JavaLiteParserNGTest {
         assertEquals(a.getMethods().stream().map(MethodDecl::getName).toList(), List.of("m"));
     }
 
+    /**
+     * Regression (oagg corpus): the ',' inside generic constructor arguments
+     * {@code new HashMap<String, Integer>()} must not split a multi-declaration — the initializer
+     * scanner tracks angle depth (a '&lt;' counts only when a matching '&gt;' followed by '(' is
+     * ahead, so comparisons like {@code a < b} still split normally).
+     */
+    @Test
+    public void genericConstructorArgsDoNotSplitMultiDeclaration() {
+        final String src = """
+                import java.util.HashMap;
+                import java.util.Map;
+                class F {
+                    final HashMap<String, Integer> m = new HashMap<String, Integer>(), n = new HashMap<>();
+                    final Map<String, java.util.HashSet<Object>> deep = new HashMap<String, java.util.HashSet<Object>>();
+                    int x = a < b, y = 2 > 1 ? 3 : 4;
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl f = unit.getTypes().get(0);
+        assertTrue(f.getErrors().isEmpty(), "no errors: " + f.getErrors());
+        assertEquals(f.getFields().stream().map(FieldDecl::getName).toList(), List.of("m", "n", "deep", "x", "y"));
+        assertEquals(f.getFields().get(0).getType(), "HashMap<String, Integer>");
+        assertEquals(f.getFields().get(0).getInitializerRaw(), "new HashMap<String, Integer>()");
+        assertEquals(f.getFields().get(2).getType(), "Map<String, java.util.HashSet<Object>>");
+        assertEquals(f.getFields().get(3).getInitializerRaw(), "a < b", "comparison is not mistaken for generics");
+        assertEquals(f.getFields().get(4).getInitializerRaw(), "2 > 1 ? 3 : 4");
+    }
+
+    /**
+     * Regression (oagg corpus): C-style array declarators {@code int array[]} / {@code Class<?> p[]}
+     * parse as Java-style array types {@code int[]} / {@code Class<?>[]} (fields and params), and the
+     * normalized form roundtrips through print + reparse.
+     */
+    @Test
+    public void cStyleArrayDeclaratorsNormalizeToJavaStyle() {
+        final String src = """
+                class F {
+                    int array[];
+                    static protected String msgTexts[] = new String[20];
+                    public IntArray(int array[]) { }
+                    static Method getMethod(Class<?> clazz, Class<?> paramTypes[]) { return null; }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl f = unit.getTypes().get(0);
+        assertTrue(f.getErrors().isEmpty(), "no errors: " + f.getErrors());
+        assertEquals(f.getFields().get(0).getType(), "int[]");
+        assertEquals(f.getFields().get(0).getName(), "array");
+        assertEquals(f.getFields().get(1).getType(), "String[]");
+        assertEquals(f.getMethods().get(0).getParams().get(0).getType(), "int[]");
+        assertEquals(f.getMethods().get(1).getParams().get(1).getType(), "Class<?>[]");
+        final String printed = JavaLitePrinter.print(unit);
+        assertTrue(printed.contains("int[] array;"), "normalized print: " + printed);
+        final LiteCompilationUnit reparsed = JavaLiteParserService.parse(printed);
+        assertTrue(reparsed.getErrors().isEmpty(), "reparse clean: " + reparsed.getErrors());
+        assertTrue(JavaLitePrinter.print(reparsed).equals(printed), "print idempotent after normalization");
+    }
+
+    /**
+     * Regression (oagg corpus, AvailableHandlers): comments inside a field initializer stay in the
+     * raw initializer only and must not re-attach as leading comments of the next member — otherwise
+     * print → reparse → print is not idempotent.
+     */
+    @Test
+    public void commentsInsideInitializerDoNotDuplicateOnReparse() {
+        final String src = """
+                class F {
+                    protected static String nameList[] = {"a", // first comment
+                // second comment
+                };
+                    /** javadoc of m */
+                    void m() { }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl f = unit.getTypes().get(0);
+        assertTrue(f.getErrors().isEmpty(), "no errors: " + f.getErrors());
+        assertEquals(f.getFields().get(0).getType(), "String[]");
+        assertTrue(f.getFields().get(0).getInitializerRaw().contains("// first comment"));
+        assertEquals(f.getMethods().get(0).getLeadingComments().size(), 1,
+                "only the javadoc attaches to m, not the initializer comments: "
+                        + f.getMethods().get(0).getLeadingComments());
+        final String p1 = JavaLitePrinter.print(unit);
+        final String p2 = JavaLitePrinter.print(JavaLiteParserService.parse(p1));
+        assertEquals(p2, p1, "print idempotent despite comments inside the initializer");
+    }
+
     @Test
     public void multiDeclarationFieldsSurvivePrintRoundtrip() {
         final String src = "class C { int x, y; String s = \"a\", t; }";

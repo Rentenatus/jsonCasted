@@ -170,6 +170,20 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   `JavaLiteAnonClassNGTest.anonClassWithOneBrokenMemberKeepsStructure`,
   `JavaLiteJarNGTest.corruptClassEntryIsSkippedWithWarning` / `duplicateClassEntryAcrossJarsWarns`.
   jc suite 457/457.
+- **oagg corpus fixes (2026-12-21, external corpus `git_oagg/src`, 383 units):** three constructs of
+  old-style Java broke the parser and are now handled. (1) The ',' inside generic constructor args
+  (`new HashMap<String, Integer>()`) split multi-declarations — `readInitializerAtDepthZero` now tracks
+  angle depth; a '<' counts only when a matching '>' followed by '(' is ahead
+  (`looksLikeGenericArgsAhead`), so comparisons (`a < b`) still split. (2) C-style array declarators
+  (`int array[]`, `Class<?> paramTypes[]`) normalize to Java-style types (`int[]`, `Class<?>[]`) in
+  fields AND params — print emits the normalized form and reparses idempotently. (3) Comments inside a
+  field initializer / enum constant body no longer re-attach as leading comments of the next member
+  (`skipCommentsBefore` after the field ';'/enum constant) — print→reparse→print is idempotent.
+  Corpus guard `JavaLiteOaggCorpusNGTest`: 383/383 units, ZERO recovery errors, all clean units
+  printer-idempotent, usage query finds 331 class declarations. Unit tests:
+  `JavaLiteParserNGTest.genericConstructorArgsDoNotSplitMultiDeclaration` /
+  `cStyleArrayDeclaratorsNormalizeToJavaStyle` / `commentsInsideInitializerDoNotDuplicateOnReparse`.
+  jc suite 463/463.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia
