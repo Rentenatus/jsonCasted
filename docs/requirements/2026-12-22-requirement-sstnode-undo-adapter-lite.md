@@ -1,7 +1,7 @@
 # Requirement: SstNode/undo adapter for lite trees (TX undo on lite edits)
 
 - **Date:** 2026-12-22
-- **Status:** open (newly requested by rewisp)
+- **Status:** done in jc 2026-12-22 (`LiteUndoHistory` + `LiteCopy`, lite-native undo with member snapshots; tests `LiteUndoHistoryNGTest`)
 - **Priority:** medium
 - **Source:** rewisp `docs/JC-NACHBESTELLUNGEN.md` item 2; jce concept §9 (SstNode/undo)
 

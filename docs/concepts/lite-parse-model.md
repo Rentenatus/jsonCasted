@@ -138,10 +138,14 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   vorher ERROR-Knoten bzw. Initializer fraß `, t`. Tests
   `JavaLiteParserNGTest.multiDeclarationFields*`; Bug-Report rewisp
   `docs/bugs/2026-12-21-lite-parser-multi-field-declarations-become-error-node.md`.
-- **Diff/edit adapter (done for diff):** `javaparser.lite.merge.LiteDiffNode`/`LiteDiffTrees` wrap lite
+- **Diff adapter (done):** `javaparser.lite.merge.LiteDiffNode`/`LiteDiffTrees` wrap lite
   nodes as `DifferableNode` (OBJECT/VALUE, signature keys as member keys, whitespace-normalized values),
-  so `TreeDiffer`/`ThreeWayDiffer` run on lite trees; wjj renders them via `LiteJavaDiff`. Still open for
-  undo/edit: an `SstNode`-side adapter (lossy kind mapping per §2).
+  so `TreeDiffer`/`ThreeWayDiffer` run on lite trees; wjj renders them via `LiteJavaDiff`.
+- **Undo/TX adapter (done 2026-12-22, lite-native — no SstNode embedding needed, jc stays free of
+  jce):** `LiteUndoHistory` with member snapshots (`LiteCopy` deep copies, `LiteNorm` merge keys),
+  `begin/record/commit/rollback/undoLastCommitted`; 3-way diff against a base stays with
+  `LiteThreeWayMerger`. Requirement: `docs/requirements/2026-12-22-requirement-sstnode-undo-adapter-lite.md`;
+  tests `LiteUndoHistoryNGTest`.
 - **Merge consumer (done):** `de.jare.javaparser.lite.merge.LiteThreeWayMerger`/`LiteStructuralDiff`
   implement the generator phase-1 MERGE on lite trees (wjj generator-as-model.md §6.2), used by
   `gen.engine.MergeEngine` — matching by signature key, no `DifferableNode` needed there. The
