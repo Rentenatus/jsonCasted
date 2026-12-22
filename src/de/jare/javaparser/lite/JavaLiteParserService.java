@@ -403,11 +403,13 @@ public final class JavaLiteParserService {
         }
 
         private List<String> readTypeList() {
+            // readType (not readDottedName): implements/extends/throws entries may be generic
+            // (e.g. implements Iterator<JsonItem>) — readDottedName would stop before '<'
             final List<String> result = new ArrayList<>();
-            result.add(readDottedName());
+            result.add(readType());
             while (at(",")) {
                 next();
-                result.add(readDottedName());
+                result.add(readType());
             }
             return result;
         }
@@ -420,8 +422,15 @@ public final class JavaLiteParserService {
 
         /** Reads modifiers and annotations into the given lists until the declaration proper starts. */
         private void readModifiersAndAnnotations(List<String> modifiers, List<String> annotations) {
-            while (peek().kind() == Kind.IDENT && MODIFIERS.contains(text(peek()))) {
-                modifiers.add(text(next()));
+            while (peek().kind() == Kind.IDENT && (MODIFIERS.contains(text(peek())) || isNonSealedAt(0))) {
+                if (isNonSealedAt(0)) {
+                    next(); // 'non'
+                    next(); // '-'
+                    next(); // 'sealed'
+                    modifiers.add("non-sealed");
+                } else {
+                    modifiers.add(text(next()));
+                }
             }
             while (at("@")) {
                 final int from = pos;
@@ -437,8 +446,13 @@ public final class JavaLiteParserService {
                 annotations.add(raw(from, pos));
             }
             // modifiers may follow annotations (e.g. @A public ...) — one more pass
-            while (peek().kind() == Kind.IDENT && MODIFIERS.contains(text(peek()))) {
-                modifiers.add(text(next()));
+            while (peek().kind() == Kind.IDENT && (MODIFIERS.contains(text(peek())) || isNonSealedAt(0))) {
+                if (isNonSealedAt(0)) {
+                    next(); next(); next();
+                    modifiers.add("non-sealed");
+                } else {
+                    modifiers.add(text(next()));
+                }
             }
         }
 
@@ -514,13 +528,14 @@ public final class JavaLiteParserService {
             }
             // modifiers/annotations may precede the keyword — look past them
             int i = 0;
-            while (peek(i).kind() == Kind.IDENT && MODIFIERS.contains(text(peek(i)))) {
-                i++;
+            while (peek(i).kind() == Kind.IDENT && (MODIFIERS.contains(text(peek(i))) || isNonSealedAt(i))) {
+                i += isNonSealedAt(i) ? 3 : 1;
             }
             if (at2("@", i)) {
                 i++; // '@'
-                while (peek(i).kind() == Kind.IDENT || at2(".", i)) {
-                    i++;
+                i++; // annotation name (single ident)
+                while (at2(".", i)) { // dotted annotation name: '.' ident
+                    i += 2;
                 }
                 if (at2("(", i)) {
                     // skip balanced parens in lookahead
@@ -536,8 +551,8 @@ public final class JavaLiteParserService {
                     } while (depth > 0 && peek(j).kind() != Kind.EOF);
                     i = j;
                 }
-                while (peek(i).kind() == Kind.IDENT && MODIFIERS.contains(text(peek(i)))) {
-                    i++;
+                while (peek(i).kind() == Kind.IDENT && (MODIFIERS.contains(text(peek(i))) || isNonSealedAt(i))) {
+                    i += isNonSealedAt(i) ? 3 : 1;
                 }
             }
             return peek(i).kind() == Kind.IDENT && TYPE_KEYWORDS.contains(text(peek(i)));
@@ -567,6 +582,13 @@ public final class JavaLiteParserService {
                 i++;
             }
             return false;
+        }
+
+        /** True when the token at {@code ahead} starts a {@code non-sealed} modifier (non '-' sealed). */
+        private boolean isNonSealedAt(int ahead) {
+            return peek(ahead).kind() == Kind.IDENT && text(peek(ahead)).equals("non")
+                    && at2("-", ahead + 1)
+                    && peek(ahead + 2).kind() == Kind.IDENT && text(peek(ahead + 2)).equals("sealed");
         }
 
         private boolean at2(String s, int ahead) {
@@ -604,6 +626,14 @@ public final class JavaLiteParserService {
 
             // method vs constructor vs field by lookahead: a '(' at angle-depth 0 before any
             // ';', '=' or '{' means method/constructor (generic return types included)
+            // compact constructor of a record: 'public Name { ... }' — no parens, so
+            // isMethodAhead() would not fire; detect it by name == enclosing type + '{'
+            if (type.getName() != null && peek().kind() == Kind.IDENT && text(peek()).equals(type.getName())
+                    && at2("{", 1)) {
+                type.getMethods().add(parseCompactConstructor(startOffset, modifiers, annotations));
+                return;
+            }
+
             if (isMethodAhead()) {
                 final boolean ctor = peek().kind() == Kind.IDENT && at2("(", 1);
                 type.getMethods().add(parseMethod(startOffset, modifiers, annotations, typeParamsRaw, ctor));
@@ -696,6 +726,25 @@ public final class JavaLiteParserService {
                 simple = simple.substring(0, angle);
             }
             return simple;
+        }
+
+        /** Compact record constructor: {@code public Name { ... }} — name already consumed by caller check. */
+        private MethodDecl parseCompactConstructor(int startOffset, List<String> modifiers, List<String> annotations) {
+            final MethodDecl m = new MethodDecl();
+            m.setSignatureStart(startOffset);
+            m.setLeadingComments(takeLeadingComments(startOffset));
+            m.setModifiers(modifiers);
+            m.setAnnotations(annotations);
+            m.setConstructor(true);
+            m.setName(expectIdent()); // the record's own name
+            // balanced() consumes the opening brace itself — do NOT expectSymbol("{") first
+            final int bodyStart = peek().start();
+            final String block = balanced("{", "}");
+            m.setBodyStart(bodyStart);
+            m.setBodyEnd(tokens.get(pos - 1).end());
+            m.setBodyRaw(block.substring(1, block.length() - 1));
+            skipCommentsBefore(m.getBodyEnd());
+            return m;
         }
 
         private MethodDecl parseMethod(int startOffset, List<String> modifiers, List<String> annotations,

@@ -151,6 +151,10 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   `gen.engine.MergeEngine` — matching by signature key, no `DifferableNode` needed there. The
   `DifferableNode` adapter below is for the wjj diff view over lite trees.
 - **Anonymous classes (done 2026-12-22):** a field initializer `new X(args) { ... }` parses into `FieldDecl.anonymousClass` as its own `TypeDecl` (kind ANONYMOUS, extendsName=X, headerParamsRaw=args) with structurally parsed members; array creations `new X[]{...}` stay raw initializers; the printer reconstructs the anonymous class from the structure (idempotent). Method bodies stay opaque. Requirement: `docs/requirements/2026-12-22-requirement-anonymous-class-typedecl.md`; tests `JavaLiteAnonClassNGTest`.
+- **Header constructs (fixed 2026-12-22, found by the big roundtrip):** generic implements/extends/throws
+  clauses (`readTypeList` now uses `readType`), annotations before nested type keywords (dotted-name-only
+  skip in `isTypeStart`), `non-sealed` modifier, compact record constructors (`public R { ... }`).
+  After these fixes the whole jc+jce+wjj corpus (src+test, 875 units) parses with ZERO recovery errors.
 - **Brace matching (fixed 2026-12-22):** `BraceMatcher` is pure stack nesting now — the old indent-equal search misfired on wrapped header lines (`... ) {` on a deeper continuation line) and produced 200+ phantom recovery errors on wjj sources; only genuinely unmatched/unclosed braces are reported. Enum constants now print comma-separated (`A("x"), B;`) so they reparse. Guard: `JavaLiteBigRoundtripNGTest` (jc+jce+wjj src, 531 src units + 344 test-tree units (round 2): 14+8 recovery errors, all clean units printer-idempotent, anonymous-class fields survive, usage query works, 25 real units pass a 3-way merge smoke (rename survives).)
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).

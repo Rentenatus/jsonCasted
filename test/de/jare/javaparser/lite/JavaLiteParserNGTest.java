@@ -245,6 +245,44 @@ public class JavaLiteParserNGTest {
      * The same multi-declarator statement must survive the print roundtrip as valid Java
      * (the printer normalizes to one declarator per line — deterministic printer, model is truth).
      */
+    /**
+     * Real-code constructs found by the big roundtrip (JavaLiteBigRoundtripNGTest): generic
+     * implements/extends/throws clauses, annotations before nested type keywords, non-sealed,
+     * and compact record constructors all parse without recovery errors.
+     */
+    @Test
+    public void realWorldHeaderConstructsParseClean() {
+        final String src = """
+                package demo;
+
+                public non-sealed class C implements java.util.Iterator<java.lang.String> {
+                    @FunctionalInterface
+                    public interface S { void w() throws java.io.IOException; }
+
+                    record P(int x) {
+                        public P {
+                            if (x < 0) throw new IllegalArgumentException();
+                        }
+                    }
+
+                    @Override
+                    public boolean hasNext() { return false; }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        assertTrue(unit.getErrors().isEmpty(), "clean parse: " + unit.getErrors());
+        final TypeDecl c = unit.getTypes().get(0);
+        assertTrue(c.getErrors().isEmpty(), "no member errors: " + c.getErrors());
+        assertEquals(c.getModifiers(), List.of("public", "non-sealed"));
+        assertEquals(c.getImplementsNames(), List.of("java.util.Iterator<java.lang.String>"));
+        assertEquals(c.getNestedTypes().size(), 2, "interface S + record P");
+        final TypeDecl p = c.getNestedTypes().get(1);
+        assertEquals(p.getKind(), TypeKind.RECORD);
+        assertEquals(p.getMethods().size(), 1, "compact constructor parsed");
+        assertTrue(p.getMethods().get(0).isConstructor());
+        assertTrue(p.getMethods().get(0).getBodyRaw().contains("IllegalArgumentException"));
+    }
+
     @Test
     public void multiDeclarationFieldsSurvivePrintRoundtrip() {
         final String src = "class C { int x, y; String s = \"a\", t; }";
