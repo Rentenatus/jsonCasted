@@ -83,6 +83,7 @@
     <class name="de.jare.javaparser.lite.JavaLiteJarRoundtripNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteOaggCorpusNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteSupplyCorpusNGTest"/>
+    <class name="de.jare.javaparser.lite.JavaLiteMcpServerCorpusNGTest"/>
     <class name="de.jare.javaparser.mvn.JavaLiteMavenNGTest"/>
     <class name="de.jare.jsonconfig.def.JsonConfigFactoryNGTest"/>
         <class name="de.jare.jsoncasted.model.ReservedFieldGuardNGTest"/>

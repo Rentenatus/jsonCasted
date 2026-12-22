@@ -39,8 +39,7 @@ public class JavaLiteSupplyCorpusNGTest {
                 return d;
             }
         }
-        final Path abs = Path.of("/d/git_supply");
-        return Files.isDirectory(abs.resolve("src")) ? abs : null;
+        return null; // sibling repo not checked out here — callers skip
     }
 
     /** All "src..."/"test..." directories under the supply root, sorted for deterministic output. */

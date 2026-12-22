@@ -195,6 +195,14 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   printer-idempotent, 10 anonymous-class fields, usage query finds 298 class declarations. Unit tests:
   `JavaLiteParserNGTest.emptyMemberDeclarationsAreSkipped` /
   `commentsInsideConstantOrAnonArgsDoNotDuplicateOnReparse`. jc suite 468/468.
+- **External corpus guards (2026-12-21):** besides our own sources (JavaLiteBigRoundtripNGTest),
+  three sibling repos are guarded — `JavaLiteOaggCorpusNGTest` (git_oagg/src: 383 units),
+  `JavaLiteSupplyCorpusNGTest` (git_supply, all src/test roots: 346 units),
+  `JavaLiteMcpServerCorpusNGTest` (git_java-mcp-server_original/src: 45 units). All parse with ZERO
+  recovery errors and every unit is printer-idempotent. The tests locate the sibling repos only via
+  RELATIVE paths (`../git_xxx`, `../../git_xxx`, `.`) and skip with a SkipException when absent — no
+  machine-specific absolute paths are committed, so the suite stays green on any machine.
+  jc suite 471/471.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia

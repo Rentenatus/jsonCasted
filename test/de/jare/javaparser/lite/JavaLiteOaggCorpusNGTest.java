@@ -36,8 +36,7 @@ public class JavaLiteOaggCorpusNGTest {
                 return d;
             }
         }
-        final Path abs = Path.of("/d/git_oagg/src");
-        return Files.isDirectory(abs) ? abs : null;
+        return null; // sibling repo not checked out here — callers skip
     }
 
     private static LiteProject loadOagg() throws IOException {
