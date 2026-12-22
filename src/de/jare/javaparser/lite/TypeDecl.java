@@ -28,6 +28,8 @@ public class TypeDecl {
     private String extendsName;      // raw, null when absent
     private List<String> implementsNames = new ArrayList<>();
     private List<String> leadingComments = new ArrayList<>();
+    private String trailingComment;
+    private List<String> closingComments = new ArrayList<>();
     private List<MethodDecl> methods = new ArrayList<>();
     private List<FieldDecl> fields = new ArrayList<>();
     private List<TypeDecl> nestedTypes = new ArrayList<>();
@@ -110,6 +112,26 @@ public class TypeDecl {
 
     public void setLeadingComments(List<String> leadingComments) {
         this.leadingComments = leadingComments;
+    }
+    /**
+     * Raw slice (incl. the gap) of a trailing comment on the same line as this type's closing
+     * '}' — printed verbatim after the '}'.
+     */
+    public String getTrailingComment() {
+        return trailingComment;
+    }
+
+    public void setTrailingComment(String trailingComment) {
+        this.trailingComment = trailingComment;
+    }
+
+    /** Own-line comments between the last member and the closing '}' — printed before the '}'. */
+    public List<String> getClosingComments() {
+        return closingComments;
+    }
+
+    public void setClosingComments(List<String> closingComments) {
+        this.closingComments = closingComments;
     }
 
     public List<MethodDecl> getMethods() {

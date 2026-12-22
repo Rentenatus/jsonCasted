@@ -47,7 +47,17 @@ public final class JavaLitePrinter {
         for (ErrorNode e : unit.getErrors()) {
             printError(sb, e, 0);
         }
+        for (String c : unit.getClosingComments()) {
+            sb.append(c).append('\n');
+        }
         return sb.toString();
+    }
+
+    /** Appends the raw trailing-comment slice (incl. the gap) of a member/type, if present. */
+    private static void appendTrailing(StringBuilder sb, String trailingComment) {
+        if (trailingComment != null && !trailingComment.isEmpty()) {
+            sb.append(trailingComment);
+        }
     }
 
     private static void printType(StringBuilder sb, TypeDecl t, int depth) {
@@ -99,7 +109,9 @@ public final class JavaLitePrinter {
                     printAnonymousMembers(sb, c.getAnonymousClass(), depth + 1);
                     sb.append(INDENT.repeat(depth + 1)).append('}');
                 }
-                sb.append(i < constants.size() - 1 ? ",\n" : ";\n");
+                sb.append(i < constants.size() - 1 ? "," : ";");
+                appendTrailing(sb, c.getTrailingComment());
+                sb.append('\n');
             }
             for (FieldDecl f : rest) {
                 printField(sb, f, depth + 1);
@@ -121,7 +133,12 @@ public final class JavaLitePrinter {
         for (ErrorNode e : t.getErrors()) {
             printError(sb, e, depth + 1);
         }
-        sb.append(ind).append("}\n");
+        for (String c : t.getClosingComments()) {
+            sb.append(INDENT.repeat(depth + 1)).append(c).append('\n');
+        }
+        sb.append(ind).append('}');
+        appendTrailing(sb, t.getTrailingComment());
+        sb.append('\n');
     }
 
     private static void printMethod(StringBuilder sb, MethodDecl m, int depth) {
@@ -152,11 +169,17 @@ public final class JavaLitePrinter {
             // bodyRaw is verbatim (parser preserves the original inner text incl. indentation) —
             // re-indenting here would grow the text on every print∘parse roundtrip
             sb.append(" {").append(m.getBodyRaw() == null ? "" : m.getBodyRaw())
-                    .append("}\n");
+                    .append('}');
+            appendTrailing(sb, m.getTrailingComment());
+            sb.append('\n');
         } else if (m.getBodyRaw() != null) {
-            sb.append(" default ").append(m.getBodyRaw()).append(";\n");
+            sb.append(" default ").append(m.getBodyRaw()).append(';');
+            appendTrailing(sb, m.getTrailingComment());
+            sb.append('\n');
         } else {
-            sb.append(";\n");
+            sb.append(';');
+            appendTrailing(sb, m.getTrailingComment());
+            sb.append('\n');
         }
     }
 
@@ -190,7 +213,9 @@ public final class JavaLitePrinter {
                 sb.append("static ");
             }
             sb.append("{").append(f.getInitializerRaw() == null ? "" : f.getInitializerRaw());
-            sb.append("}\n");
+            sb.append('}');
+            appendTrailing(sb, f.getTrailingComment());
+            sb.append('\n');
             return;
         }
         for (String a : f.getAnnotations()) {
@@ -212,7 +237,9 @@ public final class JavaLitePrinter {
         } else if (f.getInitializerRaw() != null) {
             sb.append(" = ").append(f.getInitializerRaw());
         }
-        sb.append(";\n");
+        sb.append(';');
+        appendTrailing(sb, f.getTrailingComment());
+        sb.append('\n');
     }
 
     /** Prints the members of an anonymous class body (fields, methods, nested types, errors). */

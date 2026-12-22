@@ -206,6 +206,31 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   and guarded portably by `JavaLiteMirrorCorpusNGTest` — expected error counts per file
   (only ReviewStrayClosers carries 2, by design), structural asserts, and print→reparse→print
   idempotence on all clean mirrors. Runs identically on every machine. jc suite 465/465.
+- **Trailing comments (fixed 2026-12-22, rewisp bug N131):** a comment starting on the same line as
+  the end of the previous member is a TRAILING comment, not a leading comment of the next member. The
+  parser stores it on the previous member as the raw slice incl. the gap
+  (`FieldDecl`/`MethodDecl`/`TypeDecl.trailingComment`), and the printer emits it verbatim after the
+  member — so it stays byte-exact on its original line even when a member is inserted after it
+  (previously it moved to its own line below the inserted member, or was dropped when the member was
+  last). Own-line comments before the closing '}' are kept as `TypeDecl.closingComments`, EOF leftovers
+  as `LiteCompilationUnit.closingComments`. Regression:
+  `JavaLitePrinterNGTest.trailingCommentStaysOnItsLineWhenMemberIsInserted`, mirror fixture
+  `TrailingCommentOnMember.java`. jc suite 466/466.
+- **Parser refactor (2026-12-22, review): common service methods extracted inside the parser inner
+  class — `recoverFrom(f, start, sink)` replaces the 4 identical skipToSync+progress-guard+ErrorNode
+  catch blocks (unit loop, outer unit catch, parseMembers, anon body); `consumeCommentsUpTo(offset,
+  prevEnd, prevMember, sink)` is the shared comment consumer behind `takeLeadingComments` and the
+  closing-comment block before '}'; `isOpenSymbol`/`isCloseSymbol` classify symbols for all
+  depth-zero scanners; `balancedAngles()` now delegates to `balanced("<", ">")`. Side fix:
+  `readUntilSemicolonAtDepthZero` (annotation default values) now clamps stray closers at depth 0 and
+  stops at an enclosing '}' like the initializer scanner — regression test
+  `JavaLiteParserNGTest.strayCloserInAnnotationDefaultDoesNotSwallowFollowingMembers`. jc suite 467/467.
+- **Annotation types in source (fixed 2026-12-22, found by the refactor review):** '@interface'
+  was consumed as an annotation usage, so annotation-type declarations never parsed;
+  `readModifiersAndAnnotations` now leaves '@interface' to `parseTypeDecl`. Side fix: the
+  `default <value>;` branch of annotation methods expected a second ';' after
+  `readUntilSemicolonAtDepthZero` (which already consumes it) — removed. Mirror fixture
+  `AnnotationTypeWithDefault.java`.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia
