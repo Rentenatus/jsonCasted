@@ -173,10 +173,36 @@ public final class JavaLitePrinter {
             sb.append(f.getType()).append(' ');
         }
         sb.append(f.getName());
-        if (f.getInitializerRaw() != null) {
+        if (f.getAnonymousClass() != null) {
+            printAnonymousInitializer(sb, f.getAnonymousClass(), depth);
+        } else if (f.getInitializerRaw() != null) {
             sb.append(" = ").append(f.getInitializerRaw());
         }
         sb.append(";\n");
+    }
+
+    /**
+     * Prints a {@code new X(args) { ...members... }} initializer from its structured TypeDecl
+     * (kind ANONYMOUS), so signature edits inside the anonymous class are reflected in the print.
+     */
+    private static void printAnonymousInitializer(StringBuilder sb, TypeDecl anon, int depth) {
+        final String ind = INDENT.repeat(depth);
+        sb.append(" = new ").append(anon.getExtendsName() == null ? "?" : anon.getExtendsName());
+        sb.append('(').append(anon.getHeaderParamsRaw() == null ? "" : anon.getHeaderParamsRaw()).append(')');
+        sb.append(" {\n");
+        for (FieldDecl f : anon.getFields()) {
+            printField(sb, f, depth + 1);
+        }
+        for (MethodDecl m : anon.getMethods()) {
+            printMethod(sb, m, depth + 1);
+        }
+        for (TypeDecl n : anon.getNestedTypes()) {
+            printType(sb, n, depth + 1);
+        }
+        for (ErrorNode e : anon.getErrors()) {
+            printError(sb, e, depth + 1);
+        }
+        sb.append(ind).append('}');
     }
 
     private static void printError(StringBuilder sb, ErrorNode e, int depth) {

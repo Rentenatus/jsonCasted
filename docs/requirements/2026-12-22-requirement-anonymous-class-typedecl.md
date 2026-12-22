@@ -1,7 +1,7 @@
 # Requirement: anonymous classes as their own `TypeDecl` in the lite model
 
 - **Date:** 2026-12-22
-- **Status:** open (newly requested by rewisp)
+- **Status:** done in jc 2026-12-22 (`TypeKind.ANONYMOUS` + `FieldDecl.anonymousClass`, parser + printer, tests `JavaLiteAnonClassNGTest`, suite 449/449)
 - **Priority:** medium
 - **Source:** rewisp `docs/JC-NACHBESTELLUNGEN.md` item 4
 

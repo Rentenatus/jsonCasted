@@ -150,6 +150,7 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   implement the generator phase-1 MERGE on lite trees (wjj generator-as-model.md §6.2), used by
   `gen.engine.MergeEngine` — matching by signature key, no `DifferableNode` needed there. The
   `DifferableNode` adapter below is for the wjj diff view over lite trees.
+- **Anonymous classes (done 2026-12-22):** a field initializer `new X(args) { ... }` parses into `FieldDecl.anonymousClass` as its own `TypeDecl` (kind ANONYMOUS, extendsName=X, headerParamsRaw=args) with structurally parsed members; array creations `new X[]{...}` stay raw initializers; the printer reconstructs the anonymous class from the structure (idempotent). Method bodies stay opaque. Requirement: `docs/requirements/2026-12-22-requirement-anonymous-class-typedecl.md`; tests `JavaLiteAnonClassNGTest`.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia

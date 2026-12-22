@@ -24,6 +24,7 @@ public class FieldDecl {
     private String initializerRaw; // opaque, null when absent
     private List<String> leadingComments = new ArrayList<>();
     private int offset;
+    private TypeDecl anonymousClass; // structured body of a "new X() { ... }" initializer, null otherwise
 
     public LiteNodeKind kind() {
         return LiteNodeKind.FIELD_DECL;
@@ -83,5 +84,17 @@ public class FieldDecl {
 
     public void setOffset(int offset) {
         this.offset = offset;
+    }
+
+    /**
+     * @return the anonymous class body when this field's initializer is a {@code new X() { ... }}
+     *         expression, parsed as its own TypeDecl (kind ANONYMOUS); null for plain initializers
+     */
+    public TypeDecl getAnonymousClass() {
+        return anonymousClass;
+    }
+
+    public void setAnonymousClass(TypeDecl anonymousClass) {
+        this.anonymousClass = anonymousClass;
     }
 }

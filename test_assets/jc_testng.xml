@@ -74,6 +74,7 @@
     <class name="de.jare.javaparser.lite.JavaLiteParserNGTest"/>
     <class name="de.jare.javaparser.lite.LiteUsageQueryNGTest"/>
     <class name="de.jare.javaparser.lite.LiteUndoHistoryNGTest"/>
+    <class name="de.jare.javaparser.lite.JavaLiteAnonClassNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLitePrinterNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteBraceRecoveryNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteProjectNGTest"/>

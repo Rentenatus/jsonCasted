@@ -611,8 +611,12 @@ public final class JavaLiteParserService {
                 field.setName(fieldName);
                 if (at("=")) {
                     next();
-                    // stops at ',' or ';' at depth 0; consumes neither — the loop handles both
-                    field.setInitializerRaw(readInitializerAtDepthZero());
+                    if (atIdent("new")) {
+                        parseAnonymousClassInitializer(field);
+                    } else {
+                        // stops at ',' or ';' at depth 0; consumes neither — the loop handles both
+                        field.setInitializerRaw(readInitializerAtDepthZero());
+                    }
                 }
                 type.getFields().add(field);
                 firstDeclarator = false;
@@ -623,6 +627,60 @@ public final class JavaLiteParserService {
                 expectSymbol(";");
                 break;
             }
+        }
+
+        /**
+         * Parses a field initializer of the form {@code new X(args) { ...members... }} into
+         * {@link FieldDecl#setAnonymousClass(TypeDecl)} — its own TypeDecl with kind ANONYMOUS,
+         * extendsName=X, headerParamsRaw=args, members parsed structurally (recursive parseMember).
+         * Without a class body ({@code new X(args)}) it falls back to the plain raw initializer.
+         * The full raw text of the {@code new ... { ... }} expression stays in initializerRaw.
+         */
+        private void parseAnonymousClassInitializer(FieldDecl field) {
+            final int from = pos;
+            final int mark = pos;
+            next(); // 'new'
+            final String type = readType();
+            String argsRaw = "";
+            if (at("(")) {
+                final String args = balanced("(", ")");
+                argsRaw = args.substring(1, args.length() - 1);
+            }
+            // 'new X[]{...}' / 'new X[5]' is an ARRAY creation, not an anonymous class — the '{'
+            // after a bracketed type is the array initializer (readType consumed the brackets)
+            if (type.endsWith("]") || !at("{")) {
+                pos = mark; // plain 'new X(...)' / array creation without class body — raw initializer
+                field.setInitializerRaw(readInitializerAtDepthZero());
+                return;
+            }
+            final TypeDecl anon = new TypeDecl();
+            anon.setKind(TypeKind.ANONYMOUS);
+            anon.setName(simpleNameOf(type));
+            anon.setExtendsName(type);
+            anon.setHeaderParamsRaw(argsRaw);
+            anon.setStartOffset(tokens.get(from).start());
+            next(); // '{'
+            anon.setBodyStart(tokens.get(pos - 1).start());
+            while (!at("}") && peek().kind() != Kind.EOF) {
+                parseMember(anon);
+            }
+            expectSymbol("}");
+            anon.setBodyEnd(tokens.get(pos - 1).end());
+            field.setAnonymousClass(anon);
+            field.setInitializerRaw(raw(from, pos));
+        }
+
+        private static String simpleNameOf(String type) {
+            String simple = type;
+            final int dot = simple.lastIndexOf('.');
+            if (dot >= 0) {
+                simple = simple.substring(dot + 1);
+            }
+            final int angle = simple.indexOf('<');
+            if (angle >= 0) {
+                simple = simple.substring(0, angle);
+            }
+            return simple;
         }
 
         private MethodDecl parseMethod(int startOffset, List<String> modifiers, List<String> annotations,

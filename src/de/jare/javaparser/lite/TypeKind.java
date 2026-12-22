@@ -19,9 +19,12 @@ public enum TypeKind implements JsonEnumTemplate {
     INTERFACE("interface"),
     ENUM("enum"),
     RECORD("record"),
-    ANNOTATION_TYPE("@interface");
+    ANNOTATION_TYPE("@interface"),
 
-    private static final TypeKind[] VALUES_ARRAY = new TypeKind[]{CLASS, INTERFACE, ENUM, RECORD, ANNOTATION_TYPE};
+    /** Anonymous class body of a {@code new X() { ... }} expression (field initializers). */
+    ANONYMOUS("anonymous");
+
+    private static final TypeKind[] VALUES_ARRAY = new TypeKind[]{CLASS, INTERFACE, ENUM, RECORD, ANNOTATION_TYPE, ANONYMOUS};
 
     public static final java.util.List<TypeKind> VALUES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(VALUES_ARRAY));
 

@@ -107,6 +107,7 @@ public final class LiteCopy {
         c.setInitializerRaw(f.getInitializerRaw());
         c.setLeadingComments(copyStrings(f.getLeadingComments()));
         c.setOffset(f.getOffset());
+        c.setAnonymousClass(type(f.getAnonymousClass()));
         return c;
     }
 

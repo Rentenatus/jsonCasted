@@ -99,6 +99,8 @@ public class LiteParseModelDefinition implements JsonItemDefinition {
         typeDecl.addField(JsonTerms.TERM_FIELDS, fieldDecl, JsonCollectionType.LIST);
         typeDecl.addField("nestedTypes", typeDecl, JsonCollectionType.LIST);
         typeDecl.addField("errors", errorNode, JsonCollectionType.LIST);
+        fieldDecl.addField("anonymousClass", typeDecl, "getAnonymousClass", "setAnonymousClass")
+                .addAnnotation(JsonAnnotation.doc("Structured body of a 'new X() { ... }' field initializer (kind ANONYMOUS) — enables signature edits inside anonymous classes."));
         typeDecl.addField("startOffset", asInt, "getStartOffset", "setStartOffset");
         typeDecl.addField("bodyStart", asInt, "getBodyStart", "setBodyStart");
         typeDecl.addField("bodyEnd", asInt, "getBodyEnd", "setBodyEnd");
