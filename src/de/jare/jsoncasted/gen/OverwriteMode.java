@@ -13,15 +13,19 @@ import java.util.List;
 
 /**
  * Output semantics of a regeneration run (generator-as-model.md §6): WHOLESALE overwrites
- * targetRoot deterministically, no merge, no user-code blocks.
+ * targetRoot deterministically, no merge, no user-code blocks. MERGE (M1a level repos:
+ * strategies/enums, generation-levels.md §4/§6.2) is the structured 3-way merge with sidecar base —
+ * the engine refuses MERGE with a GenException until the merge engine lands, so user-edited M1a
+ * files are never silently overwritten.
  *
  * @author Janusch Rentenatus
  */
 public enum OverwriteMode implements JsonEnumTemplate {
 
-    WHOLESALE(0, "WHOLESALE", "wholesale");
+    WHOLESALE(0, "WHOLESALE", "wholesale"),
+    MERGE(1, "MERGE", "merge");
 
-    private static final OverwriteMode[] VALUES_ARRAY = new OverwriteMode[]{WHOLESALE};
+    private static final OverwriteMode[] VALUES_ARRAY = new OverwriteMode[]{WHOLESALE, MERGE};
 
     public static final List<OverwriteMode> VALUES = Collections.unmodifiableList(Arrays.asList(VALUES_ARRAY));
 

@@ -48,7 +48,7 @@ public class EditStringDeclarationNGTest {
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.item.JsonAnnotation"), "@${name}");
         assertEquals(templateOf(descriptor, "de.jare.jsoncasted.model.descriptor.JsonModelDescriptor"), "${modelName}");
         assertEquals(templateOf(descriptor, "JsonRepo"), "Repository ${repoName}",
-                "the package-tree repo node (rootRepo, package-tree.md) renders as Repository <repoName>");
+                "the package-tree repo node (repo trees, package-tree.md C5) renders as Repository <repoName>");
     }
 
     /**

@@ -164,7 +164,7 @@ public class DescriptorValidationNGTest {
     @Test
     public void foreignLeafInRepoTreeIsError() {
         final JsonModelDescriptor d = describedModel();
-        d.getRootRepo().getContents().add(d.getType("String")); // basic type must never be a tree leaf
+        d.getClassesRepo().getContents().add(d.getType("String")); // basic type must never be a tree leaf
         assertTrue(hasCode(run(d), RepoTreeConsistencyValidator.TREE_FOREIGN_LEAF_CODE),
                 "basic type as tree leaf must be an error");
     }

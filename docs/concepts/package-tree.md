@@ -1,12 +1,13 @@
 # Package Tree Concept (jc) — packages as a persisted repo tree in the model descriptor
 
-**Status:** decided in discussion (variant C4), not yet implemented. Complements
+**Status:** C5 (four level repos) implemented on `feature/repo-split-four-levels`; C4 superseded.  Complements
 `dependent-models.md` (model imports / PUBLIC visibility) and feeds wjj
 `docs/concepts/artifact-generation.md` + `docs/concepts/generator-as-model.md`.
-Tree leaves carry a **`genKind: CLASS | INTERFACE | ENUM | STRATEGY`** attribute (see
-`generation-levels.md` §2): flattening routes them into the in-memory maps
-`classes`/`interfaces`/`enums`/`strategies`; M2 kinds (CLASS/INTERFACE) are generated OVERWRITE,
-M1a kinds (ENUM/STRATEGY) are generated MERGE.
+Variant **C5** (§3.6, supersedes the C4 single-`rootRepo` persisted shape): four repos —
+`classesRepo`/`interfacesRepo`/`enumsRepo`/`strategiesRepo`, 1:1 with the in-memory maps
+`classes`/`interfaces`/`enums`/`strategies` (see `generation-levels.md` §2). M2 repos
+(classes/interfaces) are generated OVERWRITE, M1a repos (enums/strategies) MERGE; the level is
+read from the repo a leaf sits in — no leaf annotation.
 
 ## 1. Problem
 
@@ -41,14 +42,14 @@ hierarchy — in EMF the *container* defines the package, not the class name.
   via `JsonRepoModel.getOrCreateRepo()` — recursion and polymorphic contents are **proven expressible**
   in a meta-model. `@allowedTypeKeys` (`repositories.md`) can restrict `contents` children.
 
-## 3. Decision — variant C4: persisted repo tree, in-memory flat map stays
+## 3. Decision — variant C4 (superseded by C5, §3.6): persisted repo tree, in-memory flat map stays
 
 Options analyzed: A (typeName=FQN convention only), B (explicit `packageName` field), C1 (tree replaces
 map), C2 (map stays, tree is a computed view), C3 (map + tree as dual data), **C4 (chosen)**: the
 persisted descriptor carries a single root repo tree; the flat map remains in-memory as a complete
 cache and keeps the non-modeled types persisted.
 
-### 3.1 Persisted structure
+### 3.1 Persisted structure (C4 — superseded by C5 §3.6: four repos, no rootRepo)
 
 ```json
 {
@@ -123,8 +124,8 @@ cache and keeps the non-modeled types persisted.
 |---|---|---|---|
 | basic / primitive (`String`, `int`, `Double`…) | name in the `addBasicModel()` set, `primitive` flag | **map only — never in the tree** | never |
 | foreign (Swing, AWT, java.lang classes) | **`origin` EXTERNAL/DEEP_EXTERNAL** — imported from a separate model (e.g. a swing/awt model), §3.4 | tree under source package (or map), origin set | never (rule 4, artifact-generation.md) |
-| own modeled types, M2 (`genKind` CLASS/INTERFACE) | `origin` OWN — placed in the `rootRepo` tree | **tree** | yes — **OVERWRITE** (`generation-levels.md`) |
-| own modeled types, M1a (`genKind` ENUM/STRATEGY) | `origin` OWN — tree leaves with `genKind` ENUM/STRATEGY (`generation-levels.md` §2) | **tree** | yes — **MERGE** (structured, user code preserved; `generation-levels.md` §4) |
+| own modeled types, M2 | `origin` OWN — leaves of **`classesRepo` / `interfacesRepo`** (C5, §3.6) | **repo trees** | yes — **OVERWRITE** (`generation-levels.md`) |
+| own modeled types, M1a | `origin` OWN — leaves of **`enumsRepo` / `strategiesRepo`** (C5, §3.6) | **repo trees** | yes — **MERGE** (structured, user code preserved; `generation-levels.md` §4) |
 
 ### 3.4 Ownership decision (decided)
 
@@ -156,6 +157,34 @@ Own vs. foreign is decided by **model imports, not by package heuristics** — t
   `ModelViewController`, python_api export/import) keep working unchanged.
 - Rename semantics: renaming a package segment = change `repoName` (FQN is computed, nothing else to
   rewrite); renaming a type = change the simple name in the tree + the map key, link-aware as today.
+  **C5:** the same package path may exist in several of the four repos — a segment rename must be
+  applied to the same path in ALL four repos (wjj rename handler propagates), otherwise the package
+  paths diverge and `package-info.java` would be emitted twice (engine dedups identical paths only).
+
+### 3.6 Variant C5 — four repos, 1:1 with the level maps (chosen; supersedes the C4 persisted shape)
+
+Decision (see `generation-levels.md` §2): the persisted descriptor carries **four repo fields** —
+`classesRepo`, `interfacesRepo`, `enumsRepo`, `strategiesRepo` — one per in-memory map, 1:1. The
+generation level is **structural**: a leaf under `classesRepo`/`interfacesRepo` is M2 (OVERWRITE),
+under `enumsRepo`/`strategiesRepo` it is M1a (MERGE). No `genKind` leaf attribute, no file-level
+`level` field. This removes the heterogeneous `contents` routing, the leaf-kind sync and the
+mixing risk of the single-tree C4 shape.
+
+- **Write** (`describe()`): classify each OWN non-primitive type — strategy marker →
+  `strategiesRepo`; non-empty `permittedValues` → `enumsRepo`; `implementors` non-empty
+  (interface) → `interfacesRepo`; else → `classesRepo`. Package grouping + common-prefix collapse
+  run **per repo** (each repo root may be `""`).
+- **Read**: each repo flattens into its map; the in-memory `describedTypes` stays the complete
+  cache (all four maps + non-modeled entries). There is **no legacy `rootRepo`** — the C4
+  single-root shape was removed in the develop phase without migration (one-time conversion of
+  the sandbox assets); files without repo keys are treated as flat-map legacy and get the four
+  repos built in-memory on load.
+- **`generators`** on the descriptor is a map `classes|interfaces|enums|strategies → genSetKey`.
+- **Package dedup**: the same package path may occur in several repos (class + enum in one
+  package). `scope = PACKAGE` emits `package-info.java` **once per package** (dedup over the union
+  of all four repo paths; e.g. anchored at `classesRepo`).
+- **wjj model view**: four top-level nodes (Classes / Interfaces / Enums / Strategies), each a
+  repo tree with its level badge.
 
 ## 4. Impact on the generator (wjj `generator-as-model.md`)
 
@@ -176,11 +205,11 @@ re-flattened after each command. This is the main refactoring effort — jc core
       in `JsonModelDescriptorDefinition`, `contents`/`subRepos` definitional lists);
       `JsonModel.describe()` presses OWN non-primitive types into the nested tree by package prefix
       (basic/primitive/root-Object/EXTERNAL clones stay in the flat map; in-memory map stays complete);
-      `JsonModelDescriptor.flattenRootRepoTypes()` is the read helper; roundtrip covered by
+      `JsonModelDescriptor.flattenRepoTrees()` is the read helper; roundtrip covered by
       `RepoTreeDescriptorNGTest` (jc suite 288/288). Field name chosen: `rootRepo`.
 - [x] Field name: **`rootRepo`** (avoids the `repoDescriptors` collision).
-- [ ] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
-      meta-model — writer + reader + wjj hard-mode add menu.
+- [x] Spike: `JsonTypeDescriptor` as `_class`-tagged element of `contents: LIST<Object>` in the
+      meta-model — writer + reader + wjj hard-mode add menu (done with C4 step 1; C5 keeps it per repo)
 - [x] Own/foreign classification: **decided** (§3.4) — via `origin` EXTERNAL/DEEP_EXTERNAL from
       model imports, no `basePackage` needed. Optional: validator warning on OWN `java.*`/`javax.*` types.
 - [x] **Step 2 (done, `feature/generation-repo-tree` jc+jce)**: persisted `describedTypes` drops own
@@ -189,11 +218,20 @@ re-flattened after each command. This is the main refactoring effort — jc core
       (flatten tree into map; builds the tree from the map for legacy flat-map files — both file shapes
       accepted). `adoptAnnotationValues` also walks the `rootRepo` tree. jce hook:
       `JsonTreeConverter.loadDescriptor` calls `normalizeRepoTree()`. jc 289/289, jce 298/298.
-- [ ] Migration of existing `*_model.json` (incl. `sandbox/musterrk`): regenerated on next
-      `describe()`/`saveAs`; legacy files read fine via normalize.
-- [ ] wjj model editor retargeted from flat map to `rootRepo` tree; map re-flattened per command.
-- [ ] `genKind` leaf attribute on tree leaves + routing into `classes`/`interfaces`/`enums`/`strategies`
-      on flatten, `strategies` map + `generators` assignment list on `JsonModel`/`JsonModelDescriptor`
-      (`generation-levels.md` §2) — concept decided, implementation open.
+- [x] Migration of existing `*_model.json`: `rootRepo` removed without legacy support (develop
+      cleanup); the one sandbox asset carrying it was converted once (`rootRepo` → `classesRepo`);
+      flat-map files (no repo keys) still load — the four repos are built in-memory on normalize.
+- [x] wjj model view with C5: the model view is the descriptor file's own EditTree, so the four
+      level repos render as trees directly; `ModelViewController` type index now also indexes
+      repo-`contents` list leaves (was map-key-only) — test `modelViewIndexesTypesFromFourRepoTrees`.
+      Package-segment rename propagation across all four repos: jc
+      `JsonModelDescriptor.renameRepoSegment(path, newSegment)` (test
+      `renameRepoSegmentPropagatesAcrossAllLevelRepos`); the wjj rename-menu wiring onto it is the
+      remaining UI step.
+- [x] **C5 four-repo persisted shape** (`feature/repo-split-four-levels`, done): `classesRepo`/
+      `interfacesRepo`/`enumsRepo`/`strategiesRepo` fields on `JsonModelDescriptor` + meta-model,
+      `describe()` classification per §3.6, `rootRepo` removed entirely (no legacy field),
+      `generators` as repo→key map, PACKAGE-scope dedup in the engine, `strategies` map on
+      `JsonModel` (`generation-levels.md` §2).
 - [x] Roundtrip test: `describe()` → tree file → read → flatten → same FQN map
       (`RepoTreeDescriptorNGTest`, step 1).

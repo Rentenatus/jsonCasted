@@ -281,6 +281,9 @@ public final class JsonBundle {
                 continue;
             }
             final String importedName = bundleNameOf(importedDescriptor, importedFolder);
+            // the import's link namespace: the optional key aliases the bundle name (project-imports
+            // decision: key = namespace alias, default = bundle name) - renames then never touch links
+            final String importedNamespace = entry != null ? entry.effectiveKey(importedName) : importedName;
             final String item = entry.effectiveItem(importedDescriptor.getMain());
             if (!importedDescriptor.hasFile(item)) {
                 warnings.add("Unresolved import '" + wanted + "' item '" + item
@@ -290,9 +293,9 @@ public final class JsonBundle {
             }
             final File itemFile = new File(importedFolder, item);
             final String synonym = item.equals(importedDescriptor.getMain())
-                    ? importedName : baseNameOf(item);
-            loadImportedClosure(importedName, synonym, itemFile, debug);
-            wire(bundleName, importedName);
+                    ? importedNamespace : baseNameOf(item);
+            loadImportedClosure(importedNamespace, synonym, itemFile, debug);
+            wire(bundleName, importedNamespace);
         }
     }
 

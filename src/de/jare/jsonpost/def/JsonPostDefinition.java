@@ -6,6 +6,7 @@
  */
 package de.jare.jsonpost.def;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import static de.jare.jsoncasted.model.JsonCollectionType.LIST;
 
 import de.jare.jsoncasted.io.JsonCastingLevel;
@@ -46,7 +47,7 @@ public class JsonPostDefinition implements JsonItemDefinition {
         final JsonClass asBoolean = model.getJsonClass("Boolean");
 
         JsonClass toolFunctionClass = model.newJsonReflect(PostToolFunction.class).withSkippingNulls(true);
-        toolFunctionClass.addField("name", asString);
+        toolFunctionClass.addField(JsonTerms.TERM_NAME, asString);
         toolFunctionClass.addField("description", asString);
         toolFunctionClass.addField("parameters", asString);
 
@@ -57,7 +58,7 @@ public class JsonPostDefinition implements JsonItemDefinition {
         JsonClass toolCallClass = model.newJsonReflect(PostToolCall.class).withSkippingNulls(true);
         toolCallClass.addField("id", asString);
         toolCallClass.addField("type", asString);
-        toolCallClass.addField("name", asString);
+        toolCallClass.addField(JsonTerms.TERM_NAME, asString);
         toolCallClass.addField("arguments", asString);
 
         messageClass = model.newJsonReflect(PostMessage.class).withSkippingNulls(true);
@@ -67,7 +68,7 @@ public class JsonPostDefinition implements JsonItemDefinition {
         messageClass.add(new de.jare.jsoncasted.model.item.JsonField("tool_calls", toolCallClass, LIST,
                 "getToolCalls", "setToolCalls", de.jare.jsoncasted.io.JsonValidationMethod.NONE));
         messageClass.addField("tool_call_id", asString, "getToolCallId", "setToolCallId");
-        messageClass.addField("name", asString);
+        messageClass.addField(JsonTerms.TERM_NAME, asString);
 
         final JsonClass asDouble = model.getJsonClass("Double");
         final JsonClass asInt = model.getJsonClass("Integer");

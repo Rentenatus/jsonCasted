@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,7 +60,7 @@ import java.util.regex.Pattern;
  * node, TYPE per own modeled type — filtered by the scope selector), per element all matching
  * rules, per (element, rule) one document ({@code openDocument}); inside, the template tree runs
  * with Emit (line list, {@code ${path}} interpolation), ForEach (inner loops, loop variable
- * bound), If and Ref. Packages come from the {@code rootRepo} tree (package-tree.md C4), never
+ * bound), If and Ref. Packages come from the four repo trees (package-tree.md C5), never
  * parsed from the typeName string. Imports are a side channel: every resolved value that is the
  * FQN of another own type in a different package lands in the document's import block.</p>
  *
@@ -84,6 +85,17 @@ public class GeneratorEngine {
     /** Settings of the set currently being generated (set in {@link #generate}); null-safe defaults otherwise. */
     private GeneratorSettings currentSettings;
 
+    /**
+     * When the bundle-level {@link #generate(JsonModelDescriptor, java.util.function.Function)} entry
+     * point dispatches per level repo, this holds the repo whose types the current pass covers;
+     * {@code null} = all own types (single-set legacy behavior).
+     */
+    private JsonRepo activeRepo;
+    /** output mode of the currently generated level repo (null outside the keyResolver loop). */
+    private OverwriteMode activeMode;
+    /** report of the last {@link #write} call (also exposed to templates as the {@code param:genReport} material). */
+    private GenRunReport lastRunReport;
+
     public GeneratorEngine() {
         this(Map.of(), new CalculatorRegistry());
     }
@@ -104,10 +116,101 @@ public class GeneratorEngine {
     /**
      * Runs the generator set over the descriptor and returns the artifacts in deterministic order.
      *
-     * @param descriptor the model descriptor (in-memory; rootRepo tree used for packages)
+     * @param descriptor the model descriptor (in-memory; the four repo trees are used for packages)
      * @param set the generator set document
      * @return the artifacts, never null
      */
+    /**
+     * Bundle-level entry point (generation-levels.md §2): resolves the generator set per level repo
+     * via the descriptor's {@code generators} map (repo → {@code GeneratorSet.name} key; keys resolve
+     * by NAME, never by file name — see {@link GeneratorSets}). Without a {@code generators} map the
+     * resolver is called with a {@code null} key and its set runs over all own types (the previous,
+     * single-set behavior). The output mode is derived from the level repo and tagged onto every
+     * artifact ({@link GenArtifact#setMode}):
+     * classes/interfaces → WHOLESALE, enums/strategies → MERGE — MERGE artifacts are written by
+     * {@link #write} through the {@link MergeEngine} three-way merge, so user-editable M1a files are
+     * never silently overwritten.
+     *
+     * @param descriptor the model descriptor carrying the {@code generators} map
+     * @param keyResolver resolves a generator key (or null for the default) to a set; must not
+     *                    return null for a requested key
+     * @return the artifacts of all level repos, in deterministic order
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor,
+            java.util.function.Function<String, GeneratorSet> keyResolver) {
+        if (descriptor == null || keyResolver == null) {
+            throw new GenException("descriptor and keyResolver must not be null");
+        }
+        final Map<String, String> gens = descriptor.getGenerators();
+        if (gens == null || gens.isEmpty()) {
+            final GeneratorSet fallback = keyResolver.apply(null);
+            if (fallback == null) {
+                throw new GenException("no default generator set: resolver returned null for the null key"
+                        + " and the descriptor has no generators map");
+            }
+            return generate(descriptor, fallback);
+        }
+        final List<GenArtifact> all = new ArrayList<>();
+        for (JsonRepo root : descriptor.getAllRepos()) {
+            if (!JsonModelDescriptor.repoHasTypes(root)) {
+                continue;
+            }
+            final String repoKey = descriptor.repoKeyOf(root);
+            if (repoKey == null) {
+                continue;
+            }
+            final String key = descriptor.generatorKeyOf(repoKey);
+            final GeneratorSet set = keyResolver.apply(key);
+            if (set == null) {
+                throw new GenException("unknown generator key '" + key + "' for level repo '" + repoKey
+                        + "' — keys are GeneratorSet names of the bundle's gen partition");
+            }
+            activeRepo = root;
+            activeMode = modeOfRepoKey(repoKey);
+            try {
+                final List<GenArtifact> repoArtifacts = generate(descriptor, set);
+                for (GenArtifact a : repoArtifacts) {
+                    a.setMode(activeMode); // the level repo decides the mode, not the template (concept §6)
+                }
+                all.addAll(repoArtifacts);
+            } finally {
+                activeRepo = null;
+                activeMode = null;
+            }
+        }
+        return all;
+    }
+
+    /**
+     * Bundle-level entry point with a loaded gen index (generator-as-model.md §4): generator keys
+     * resolve against {@link GeneratorSets.GenIndex#setsByName()} — the own bundle's gen partition plus
+     * its imports — and {@code RefNode} links resolve against the index's fragment map, so fragments
+     * may live in an imported (base) generator bundle ({@code "baseBundle::42"}).
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSets.GenIndex index) {
+        if (index == null) {
+            throw new GenException("gen index must not be null");
+        }
+        return withFragments(index.fragments()).generate(descriptor, index::require);
+    }
+
+    /** A copy of this engine with the given fragment map merged in (RefNode link → fragment). */
+    public GeneratorEngine withFragments(Map<String, TemplateNode> extra) {
+        final Map<String, TemplateNode> merged = new java.util.LinkedHashMap<>(fragments);
+        if (extra != null) {
+            merged.putAll(extra);
+        }
+        return new GeneratorEngine(merged, calculators);
+    }
+
+    /** The output mode of a level repo: classes/interfaces → WHOLESALE (M2), enums/strategies → MERGE (M1a). */
+    public static OverwriteMode modeOfRepoKey(String repoKey) {
+        return switch (repoKey) {
+            case "enums", "strategies" -> OverwriteMode.MERGE;
+            default -> OverwriteMode.WHOLESALE;
+        };
+    }
+
     public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSet set) {
         if (descriptor == null || set == null) {
             throw new GenException("descriptor and generator set must not be null");
@@ -126,22 +229,109 @@ public class GeneratorEngine {
                 runRule(descriptor, rule, hit.element(), hit.repo(), artifacts);
             }
         }
+        final OverwriteMode mode = activeMode != null ? activeMode
+                : currentSettings.getOverwrite() != null ? currentSettings.getOverwrite() : OverwriteMode.WHOLESALE;
+        for (GenArtifact a : artifacts) {
+            a.setMode(mode);
+        }
         return artifacts;
     }
 
     /**
-     * Writes the artifacts below the target root. WHOLESALE (the only mode) clears the target
-     * root's previous content first — deterministic, no merge.
+     * Writes the artifacts below the target root; the mode is taken per artifact
+     * ({@link GenArtifact#getMode()}). WHOLESALE artifacts clear the target root's previous content
+     * first — but never a MERGE target path (M1a files are owned by the merge). MERGE artifacts go
+     * through the {@link MergeEngine} three-way merge with the default sidecar dir
+     * ({@code <targetRoot>/../.gen}).
      *
      * @param artifacts the artifacts from {@link #generate}
      * @param targetRoot the output root directory
      * @param encoding the file encoding
-     * @param overwrite the overwrite mode (WHOLESALE)
+     * @return the run report (one entry per file)
      * @throws IOException on write errors
      */
-    public void write(List<GenArtifact> artifacts, File targetRoot, String encoding, OverwriteMode overwrite) throws IOException {
+    /** the run report of the last {@link #write} call, null before the first write. */
+    public GenRunReport getLastRunReport() {
+        return lastRunReport;
+    }
+
+    public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding) throws IOException {
         final Charset charset = Charset.forName(encoding == null ? "UTF-8" : encoding);
         final Path root = targetRoot.toPath().normalize();
+        final GenRunReport report = new GenRunReport();
+        if (artifacts == null || artifacts.isEmpty()) {
+            lastRunReport = report;
+            return report;
+        }
+        final List<GenArtifact> wholesale = new ArrayList<>();
+        final List<GenArtifact> merge = new ArrayList<>();
+        for (GenArtifact a : artifacts) {
+            (a.getMode() == OverwriteMode.MERGE ? merge : wholesale).add(a);
+        }
+        if (!wholesale.isEmpty() && Files.isDirectory(root)) {
+            final Set<String> mergePaths = merge.stream().map(GenArtifact::getRelativePath)
+                    .collect(Collectors.toSet());
+            try (var stream = Files.walk(root)) {
+                for (Path p : stream.sorted(Comparator.reverseOrder()).toList()) {
+                    if (!p.equals(root)) {
+                        final String rel = root.relativize(p).toString().replace(File.separatorChar, '/');
+                        if (Files.isRegularFile(p) && mergePaths.contains(rel)) {
+                            continue; // merge target: owned by the merge engine, never cleared
+                        }
+                        if (Files.isDirectory(p) && mergePaths.stream().anyMatch(mp -> mp.startsWith(rel + "/"))) {
+                            continue; // directory still holds a merge target
+                        }
+                        try {
+                            Files.deleteIfExists(p);
+                        } catch (java.nio.file.DirectoryNotEmptyException ignored) {
+                            // directory still holds a merge target
+                        }
+                    }
+                }
+            }
+        }
+        for (GenArtifact artifact : wholesale) {
+            final Path out = root.resolve(artifact.getRelativePath()).normalize();
+            if (!out.startsWith(root)) {
+                throw new GenException("artifact path escapes target root: " + artifact.getRelativePath());
+            }
+            Files.createDirectories(out.getParent());
+            Files.writeString(out, artifact.getContent(), charset);
+            report.add(new GenRunReport.FileReport(artifact.getRelativePath(), OverwriteMode.WHOLESALE,
+                    GenRunReport.Status.OK, List.of(), false, "wholesale"));
+        }
+        if (!merge.isEmpty()) {
+            final GenRunReport mergeReport = MergeEngine.merge(merge, targetRoot,
+                    MergeEngine.defaultSidecarDir(targetRoot), charset);
+            for (GenRunReport.FileReport f : mergeReport.getFiles()) {
+                report.add(f);
+            }
+        }
+        lastRunReport = report;
+        return report;
+    }
+
+    /**
+     * Legacy write with one explicit mode for all artifacts. WHOLESALE clears the target root and
+     * writes plainly (deterministic, no merge). MERGE is routed to the {@link MergeEngine} — a MERGE
+     * write NEVER overwrites a file plainly (guard: user-editable M1a files are never silently
+     * overwritten).
+     *
+     * @param artifacts the artifacts from {@link #generate}
+     * @param targetRoot the output root directory
+     * @param encoding the file encoding
+     * @param overwrite the overwrite mode
+     * @return the run report (one entry per file)
+     * @throws IOException on write errors
+     */
+    public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding, OverwriteMode overwrite) throws IOException {
+        final Charset charset = Charset.forName(encoding == null ? "UTF-8" : encoding);
+        if (overwrite == OverwriteMode.MERGE) {
+            lastRunReport = MergeEngine.merge(artifacts, targetRoot, MergeEngine.defaultSidecarDir(targetRoot), charset);
+            return lastRunReport;
+        }
+        final Path root = targetRoot.toPath().normalize();
+        final GenRunReport report = new GenRunReport();
         if (overwrite == OverwriteMode.WHOLESALE && Files.isDirectory(root)) {
             try (var stream = Files.walk(root)) {
                 for (Path p : stream.sorted(Comparator.reverseOrder()).toList()) {
@@ -158,7 +348,11 @@ public class GeneratorEngine {
             }
             Files.createDirectories(out.getParent());
             Files.writeString(out, artifact.getContent(), charset);
+            report.add(new GenRunReport.FileReport(artifact.getRelativePath(), OverwriteMode.WHOLESALE,
+                    GenRunReport.Status.OK, List.of(), false, "wholesale"));
         }
+        lastRunReport = report;
+        return report;
     }
 
     // ------------------------------------------------------------------
@@ -184,11 +378,34 @@ public class GeneratorEngine {
         }
         final List<Object> elements = switch (scope) {
             case MODEL -> List.of(descriptor);
-            case PACKAGE, REPO -> {
+            case PACKAGE -> {
                 final List<Object> nodes = new ArrayList<>();
                 if (repo == null) {
-                    if (descriptor.getRootRepo() != null) {
-                        collectRepos(descriptor.getRootRepo(), nodes); // all repo nodes incl. root
+                    // C5: collect repo nodes of all four level repos; PACKAGE dedups by package path,
+                    // because the same package may occur in several repos (class + enum in one package)
+                    final Set<String> seenPaths = new LinkedHashSet<>();
+                    for (JsonRepo root : activeRepo != null ? List.of(activeRepo) : descriptor.getAllRepos()) {
+                        if (!JsonModelDescriptor.repoHasTypes(root)) {
+                            continue; // C5: an empty level repo (e.g. no strategies modeled) emits no package-info/module-info
+                        }
+                        collectReposDedup(root, nodes, seenPaths, rootPathPrefix(root), new ArrayList<>());
+                    }
+                } else if (repo.getSubRepos() != null) {
+                    nodes.addAll(repo.getSubRepos()); // nested: children of the current repo frame
+                }
+                yield nodes;
+            }
+            case REPO -> {
+                // R3-1: NO path dedup for REPO — the same package path may exist in several level
+                // repos (classesRepo + enumsRepo), and each level repo's node hosts its own types;
+                // dedup would drop the other levels' nodes and their types from the [REPO, TYPE] loop
+                final List<Object> nodes = new ArrayList<>();
+                if (repo == null) {
+                    for (JsonRepo root : activeRepo != null ? List.of(activeRepo) : descriptor.getAllRepos()) {
+                        if (!JsonModelDescriptor.repoHasTypes(root)) {
+                            continue;
+                        }
+                        collectRepos(root, nodes);
                     }
                 } else if (repo.getSubRepos() != null) {
                     nodes.addAll(repo.getSubRepos()); // nested: children of the current repo frame
@@ -212,7 +429,7 @@ public class GeneratorEngine {
     /**
      * Types of the scope loop: when a repo frame is active (scope path {@code [REPO, TYPE]}), only
      * the types hosted directly in that repo; otherwise all own modeled types (primitives and
-     * externals are always excluded — they are not in the rootRepo tree and fail the origin check).
+     * externals are always excluded — they are not in any repo tree and fail the origin check).
      */
     private List<JsonTypeDescriptor> typesOf(JsonModelDescriptor descriptor, JsonRepo repo, ScopeSelector selector) {
         if (repo != null && repo.getContents() != null) {
@@ -236,12 +453,36 @@ public class GeneratorEngine {
         }
     }
 
-    /** Own modeled types: hosted in the rootRepo tree (C4); a legacy flat map falls back to origin/primitive filters. */
+    /** C5: like {@link #collectRepos}, but PACKAGE-scope dedups repo nodes by their package path. */
+    private static void collectReposDedup(JsonRepo repo, List<Object> out, Set<String> seenPaths,
+            List<String> prefix, List<String> path) {
+        final List<String> here = new ArrayList<>(prefix);
+        here.addAll(path);
+        final String pathStr = String.join(".", here);
+        if (seenPaths.add(pathStr)) {
+            out.add(repo);
+        }
+        if (repo.getSubRepos() != null) {
+            for (JsonRepo sub : repo.getSubRepos()) {
+                final List<String> subPath = new ArrayList<>(path);
+                subPath.add(sub.getRepoName());
+                collectReposDedup(sub, out, seenPaths, prefix, subPath);
+            }
+        }
+    }
+
+    /** Own modeled types: hosted in the four repo trees (C5); a legacy flat map falls back to origin/primitive filters. */
     private List<JsonTypeDescriptor> ownTypes(JsonModelDescriptor descriptor, ScopeSelector selector) {
         final List<JsonTypeDescriptor> result = new ArrayList<>();
         final Set<String> inTree = new LinkedHashSet<>();
-        if (descriptor.getRootRepo() != null) {
-            collectTreeTypeNames(descriptor.getRootRepo(), inTree);
+        final List<JsonRepo> repos = descriptor.getAllRepos();
+        if (activeRepo != null) {
+            // bundle-level dispatch: only the types of the currently active level repo
+            collectTreeTypeNames(activeRepo, inTree);
+        } else {
+            for (JsonRepo root : repos) {
+                collectTreeTypeNames(root, inTree);
+            }
         }
         for (String name : descriptor.getTypeNames()) {
             final JsonTypeDescriptor t = descriptor.getType(name);
@@ -249,9 +490,8 @@ public class GeneratorEngine {
                 continue;
             }
             final boolean own = inTree.contains(name)
-                    || (descriptor.getRootRepo() == null
-                        && !JsonTypeOrigin.isExternal(t.getOrigin())
-                        && !t.isPrimitive()
+                    || (repos.isEmpty()
+                        && !JsonModelDescriptor.staysInFlatMap(t, name)
                         && !BASIC_NAMES.contains(name));
             if (own && matches(selector, descriptor, t)) {
                 result.add(t);
@@ -782,7 +1022,9 @@ public class GeneratorEngine {
             return;
         }
         final JsonTypeDescriptor target = descriptor.getType(s);
-        if (target == null || JsonTypeOrigin.isExternal(target.getOrigin()) || target.isPrimitive()) {
+        // own enums are primitive-flagged but modeled (enumsRepo) — they DO need an import;
+        // only basic primitives / root Object / EXTERNAL clones are skipped (staysInFlatMap)
+        if (target == null || JsonModelDescriptor.staysInFlatMap(target, s)) {
             return;
         }
         final String ownPackage = String.valueOf(ctx.resolve("packageDecl"));
@@ -829,12 +1071,12 @@ public class GeneratorEngine {
     }
 
     // ------------------------------------------------------------------
-    // package resolution from the rootRepo tree (package-tree.md C4)
+    // package resolution from the repo trees (package-tree.md C5: four level repos)
     // ------------------------------------------------------------------
 
     private static String packageOf(JsonModelDescriptor descriptor, String typeName) {
-        if (descriptor.getRootRepo() != null) {
-            final String found = findPackage(descriptor.getRootRepo(), typeName, rootPathPrefix(descriptor.getRootRepo()));
+        for (JsonRepo root : descriptor.getAllRepos()) { // C5: search all four level repos
+            final String found = findPackage(root, typeName, rootPathPrefix(root));
             if (found != null) {
                 return found;
             }
@@ -877,9 +1119,13 @@ public class GeneratorEngine {
         if (element instanceof JsonTypeDescriptor td) {
             return packageOf(descriptor, td.getTypeName());
         }
-        if (element instanceof JsonRepo repo && descriptor.getRootRepo() != null) {
-            final String p = findRepoPath(descriptor.getRootRepo(), repo, rootPathPrefix(descriptor.getRootRepo()));
-            return p == null ? "" : p;
+        if (element instanceof JsonRepo repo) {
+            for (JsonRepo root : descriptor.getAllRepos()) { // C5: search all four level repos
+                final String p = findRepoPath(root, repo, rootPathPrefix(root));
+                if (p != null) {
+                    return p;
+                }
+            }
         }
         return "";
     }

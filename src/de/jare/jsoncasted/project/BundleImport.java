@@ -22,6 +22,7 @@ public class BundleImport {
     private String item;
     private String path;
     private String version;
+    private String key;
 
     public BundleImport() {
         // JSON reflect construction.
@@ -32,10 +33,15 @@ public class BundleImport {
     }
 
     public BundleImport(String bundle, String item, String path, String version) {
+        this(bundle, item, path, version, null);
+    }
+
+    public BundleImport(String bundle, String item, String path, String version, String key) {
         this.bundle = bundle;
         this.item = item;
         this.path = path;
         this.version = version;
+        this.key = key;
     }
 
     public String getBundle() {
@@ -80,6 +86,27 @@ public class BundleImport {
 
     public void setVersion(String version) {
         this.version = version;
+    }
+
+    /**
+     * @return the optional link namespace alias of this import — the synonym under which the
+     * imported bundle answers ({@code key::id} links, generator fragment keys, model reference),
+     * or null when the imported bundle's name is used (the default)
+     */
+    public String getKey() {
+        return key;
+    }
+
+    public void setKey(String key) {
+        this.key = key;
+    }
+
+    /**
+     * @param defaultName the imported bundle's name
+     * @return the key when declared, otherwise the bundle name — the link namespace of this import
+     */
+    public String effectiveKey(String defaultName) {
+        return key != null && !key.isBlank() ? key : defaultName;
     }
 
     /**

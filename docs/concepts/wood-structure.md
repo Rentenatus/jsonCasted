@@ -25,6 +25,19 @@ The Wood system uses reserved JSON property names (defined in `JsonTerms.java`) 
 | `TERM_WOOD_PROVIDERS` | `_woodProviders` | Array of external resource provider definitions | `"_woodProviders": [{"synonym": "ext", "filename": "data.json"}]` |
 | `TERM_WOOD_DEFINITIONS` | `_woodDefinitions` | Container for object definitions | `"_woodDefinitions": {"user_42": {...}, "order_7": {...}}` |
 
+### Model descriptor (meta-model) keys
+
+The JSON keys of the descriptor structures (`JsonModelDescriptorDefinition`, `...AsFile`, and the other
+`*Definition` classes) are also centralized in `JsonTerms` as `TERM_*` constants (block "Model descriptor
+(meta-model) keys": `TERM_DESCRIBED_TYPES`, `TERM_FIELDS`, `TERM_CONSTRUCTOR_PARAMS`, `TERM_TYPE_NAME`,
+`TERM_FIELD_NAME`, `TERM_MODEL_NAME`, `TERM_ORIGIN`, `TERM_VISIBILITY`, the four repo keys, `TERM_REPO_NAME`,
+`TERM_CONTENTS`, `TERM_SUB_REPOS`, ...). Both the definitions (`addField`/`addCParam`) and all consumers
+(`JsonModelDescriptor`, `WoodElementResolver`, jce `JsonTreeConverter`, wjj `ModelViewController`,
+`JsonJackTreeCellRenderer`, ...) reference the constants, so a typo in a key is a **compile-time error**
+instead of a silent JSON mismatch — precedent: `"constructParams"` vs `"constructorParams"` in wjj
+`ModelViewController` (fixed 2026-12-21). Display templates (`@editString "${fieldName}: ..."`) intentionally
+keep their literals: they are presentation, not keys. Test JSON keeps literals too (they write raw files).
+
 ---
 
 ## JSON Structure Examples
@@ -1004,3 +1017,9 @@ The Wood system provides a **powerful cross-resource reference mechanism** with 
 - ✅ **Enhanced Error Handling**: Each phase tracks its own exceptions with clear context
 - ✅ **Improved Processing Flow**: Five distinct phases (Parsing → System Creation → Provider Resolution → Element Resolution → Final Conversion)
 - ✅ **Updated Integration API**: Uses `RootParser.parse()` instead of `JsonParserService.parse()`
+
+## References (standards) — canonical JSON & content addressing
+
+- RFC 8785, JSON Canonicalization Scheme (JCS) — deterministic, hashable serialization: https://www.rfc-editor.org/rfc/rfc8785.html
+- Git internals — Merkle DAG, content-addressed objects: https://git-scm.com/book/en/v2/Git-Internals-Git-Objects
+- IPFS content addressing (CID over Merkle DAG): https://docs.ipfs.tech/concepts/content-addressing/

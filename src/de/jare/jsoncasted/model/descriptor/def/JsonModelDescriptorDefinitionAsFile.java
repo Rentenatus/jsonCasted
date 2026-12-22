@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.model.descriptor.def;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.model.JsonModel;
@@ -35,8 +36,8 @@ public class JsonModelDescriptorDefinitionAsFile implements JsonItemDefinition {
         final JsonClass asString = model.getJsonClass("String");
 
         descriptModel = model.newJsonReflect(JsonModelDescriptorAsFile.class);
-        descriptModel.addCParam("modelName", asString);
-        descriptModel.addCParam("fileName", asString);
+        descriptModel.addCParam(JsonTerms.TERM_MODEL_NAME, asString);
+        descriptModel.addCParam(JsonTerms.TERM_FILE_NAME, asString);
 
         model.setRootNodeCast(descriptModel.getcName());
     }

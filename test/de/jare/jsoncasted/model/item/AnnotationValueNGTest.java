@@ -141,7 +141,7 @@ public class AnnotationValueNGTest {
         final WoodResolution resolution = JsonParser.parse(file, definition, definition.getRootClass());
         final JsonModelDescriptor parsed = (JsonModelDescriptor) JsonBuilder.buildInstance(
                 definition.getModel(), false, resolution.getAnswer());
-        parsed.normalizeRepoTree(); // package-tree.md step 2: merge rootRepo tree into the flat map after load
+        parsed.normalizeRepoTree(); // package-tree.md C5: merge the repo trees into the flat map after load
         final JsonResource raw = JsonParserService.parse(file, JsonDebugLevel.SIMPLE);
         parsed.adoptAnnotationValues(raw.getRoot());
 

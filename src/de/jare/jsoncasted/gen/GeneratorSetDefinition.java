@@ -6,6 +6,7 @@
  */
 package de.jare.jsoncasted.gen;
 
+import de.jare.jsoncasted.lang.JsonTerms;
 import de.jare.jsoncasted.io.JsonCastingLevel;
 import de.jare.jsoncasted.io.JsonItemDefinition;
 import de.jare.jsoncasted.io.JsonWoodIdLevel;
@@ -98,7 +99,7 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
         final JsonClass scopeSelector = model.newJsonReflect(ScopeSelector.class, true)
                 .withSkippingNulls(true);
         scopeSelector.addField("scopes", scopeEnum, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("Scope path of the outer loop, e.g. [REPO, TYPE]: iterate repo nodes, then per repo only the types hosted in that repo. Empty = [TYPE] (all own types, default). MODEL once per set, PACKAGE per repo node (package-info/module-info artifacts), REPO as grouping frame. MODEL/TYPE must be last in the path."));
-        scopeSelector.addField("visibility", visibilityEnum).addAnnotation(JsonAnnotation.doc("Optional filter: only types with this visibility, e.g. PUBLIC."));
+        scopeSelector.addField(JsonTerms.TERM_VISIBILITY, visibilityEnum).addAnnotation(JsonAnnotation.doc("Optional filter: only types with this visibility, e.g. PUBLIC."));
         scopeSelector.addField("enumOnly", asBoolean, "isEnumOnly", "setEnumOnly").addAnnotation(JsonAnnotation.doc("Optional filter: only enum types (non-empty permittedValues)."));
         scopeSelector.addField("namePattern", asString).addAnnotation(JsonAnnotation.doc("Optional regex/glob on the simple name."));
         scopeSelector.addField("packagePattern", asString).addAnnotation(JsonAnnotation.doc("Optional: only types under matching repo paths, e.g. de.jare.musterrk.**"));
@@ -106,16 +107,16 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
 
         final JsonClass generator = model.newJsonReflect(Generator.class, true)
                 .withSkippingNulls(true);
-        generator.addField("name", asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Generator name; a project document may override a bundle generator with the same (kind, name)."));
+        generator.addField(JsonTerms.TERM_NAME, asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Generator name; a project document may override a bundle generator with the same (kind, name)."));
         generator.addField("guard", condition).addAnnotation(JsonAnnotation.doc("Fine-grained guard within one (type, kind), e.g. per field."));
-        generator.addField("fileName", asString).addAnnotation(JsonAnnotation.doc("Optional override: emit a separate file instead of a section. Special target 'param:<name>' (e.g. param:userParam88) opens an internal document — the output is appended to the context variable <name>, so later generators can use it as ${name} (e.g. collect a table of contents and feed it to the LLM calculator as prompt)."));
+        generator.addField(JsonTerms.TERM_FILE_NAME, asString).addAnnotation(JsonAnnotation.doc("Optional override: emit a separate file instead of a section. Special target 'param:<name>' (e.g. param:userParam88) opens an internal document — the output is appended to the context variable <name>, so later generators can use it as ${name} (e.g. collect a table of contents and feed it to the LLM calculator as prompt)."));
         generator.addField("allowLlm", asBoolean, "getAllowLlm", "setAllowLlm").addAnnotation(JsonAnnotation.doc("Explicit opt-in for the LLM calculator outside kind=DOC. Default: LLM is only allowed for DOC artifacts (non-deterministic output must not enter code)."));
         generator.addField("body", templateNode).addAnnotation(JsonAnnotation.doc("Template tree: Emit | ForEach | If | Ref."));
         generator.addAnnotation(JsonAnnotation.editString("generator ${name}"));
 
         final JsonClass setDef = model.newJsonReflect(SetDefNode.class, true)
                 .withSkippingNulls(true);
-        setDef.addField("name", asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Custom set name, iterable in ForEach paths, e.g. customSet42."));
+        setDef.addField(JsonTerms.TERM_NAME, asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Custom set name, iterable in ForEach paths, e.g. customSet42."));
         setDef.addField("elementType", asString, "getElementType", "setElementType").addAnnotation(JsonAnnotation.doc("Element type T of the Set<T>: FQN of a described type or a descriptor class name (e.g. JsonFieldDescriptor for fields)."));
         setDef.addField("source", asString, "getSource", "setSource").addAnnotation(JsonAnnotation.doc("Source set path, e.g. fields or another custom set."));
         setDef.addField("op", setOpEnum, "getOp", "setOp").addAnnotation(JsonAnnotation.doc("CALC = registered set calculator, SQL = WHERE clause."));
@@ -124,18 +125,18 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
 
         final JsonClass paramDef = model.newJsonReflect(ParamDefNode.class, true)
                 .withSkippingNulls(true);
-        paramDef.addField("name", asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Parameter name (a plain identifier, e.g. userParam101); the evaluated value is bound as context variable ${name}."));
+        paramDef.addField(JsonTerms.TERM_NAME, asString, "getName", "setName").addAnnotation(JsonAnnotation.doc("Parameter name (a plain identifier, e.g. userParam101); the evaluated value is bound as context variable ${name}."));
         paramDef.addField("value", asString, "getValue", "setValue").addAnnotation(JsonAnnotation.doc("Template string evaluated like an Emit line: literal text + ${...} placeholders, nested calculator calls allowed, e.g. \"get${UpperKebab(Snake(simpleName))}\"."));
         paramDef.addAnnotation(JsonAnnotation.editString("${name} = ${value}"));
 
         final JsonClass rule = model.newJsonReflect(GeneratorRule.class, true)
                 .withSkippingNulls(true);
-        rule.addField("kind", asString, "getKind", "setKind").addAnnotation(JsonAnnotation.doc("Artifact kind switch: CLASS, INTERFACE, IMPL, DELEGATE, BUILDER, TEST, SCHEMA, DOC or custom string."));
+        rule.addField(JsonTerms.TERM_KIND, asString, "getKind", "setKind").addAnnotation(JsonAnnotation.doc("Artifact kind switch: CLASS, INTERFACE, IMPL, DELEGATE, BUILDER, TEST, SCHEMA, DOC or custom string."));
         rule.addField("scope", scopeSelector);
         rule.addField("fileNamePattern", asString).addAnnotation(JsonAnnotation.doc("Optional file name pattern for custom kinds, e.g. {simpleName}Test.java."));
         rule.addField("sets", setDef, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("Custom sets of this rule, evaluated before the generators run; ForEach may iterate them."));
-        rule.addField("params", paramDef, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("User parameters of this rule (userParam101 = \"...\"), evaluated in order after the sets; each value is a template string and the result is bound as ${name}."));
-        rule.addField("generators", generator, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("1..n generators in explicit order; the file is the concatenation of all contributions."));
+        rule.addField(JsonTerms.TERM_PARAMS, paramDef, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("User parameters of this rule (userParam101 = \"...\"), evaluated in order after the sets; each value is a template string and the result is bound as ${name}."));
+        rule.addField(JsonTerms.TERM_GENERATORS, generator, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("1..n generators in explicit order; the file is the concatenation of all contributions."));
         rule.addAnnotation(JsonAnnotation.editString("rule ${kind}"));
 
         final JsonClass llmConfig = model.newJsonReflect(LlmConfig.class, true)
@@ -158,8 +159,8 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
 
         root = model.newJsonReflect(GeneratorSet.class, true)
                 .withSkippingNulls(true);
-        root.addField("name", asString, "getName", "setName");
-        root.addField("imports", asString, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("Wood link targets of other generator documents/bundles (overridable)."));
+        root.addField(JsonTerms.TERM_NAME, asString, "getName", "setName");
+        root.addField(JsonTerms.TERM_IMPORTS, asString, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("Wood link targets of other generator documents/bundles (overridable)."));
         root.addField("settings", settings);
         root.addField("rules", rule, JsonCollectionType.LIST);
         root.addAnnotation(JsonAnnotation.doc("Root document of a generator JSON."));
