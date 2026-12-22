@@ -156,6 +156,20 @@ skipped by the printer, enum-constant lookahead, safe `raw()` + hard step cap ag
   skip in `isTypeStart`), `non-sealed` modifier, compact record constructors (`public R { ... }`).
   After these fixes the whole jc+jce+wjj corpus (src+test, 875 units) parses with ZERO recovery errors.
 - **Brace matching (fixed 2026-12-22):** `BraceMatcher` is pure stack nesting now — the old indent-equal search misfired on wrapped header lines (`... ) {` on a deeper continuation line) and produced 200+ phantom recovery errors on wjj sources; only genuinely unmatched/unclosed braces are reported. Enum constants now print comma-separated (`A("x"), B;`) so they reparse. Guard: `JavaLiteBigRoundtripNGTest` (jc+jce+wjj src, 531 src units + 344 test-tree units (round 2): 14+8 recovery errors, all clean units printer-idempotent, anonymous-class fields survive, usage query works, 25 real units pass a 3-way merge smoke (rename survives).)
+- **Whitebox review fixes (2026-12-21, after the big roundtrip):** (A1) stray closers (`)`/`]`) no
+  longer push depth counters below zero — both `skipToSync` and `readInitializerAtDepthZero` clamp
+  with `Math.max(0, ...)`, and a `}` at depth 0 in an initializer is treated as the enclosing body's
+  closer (returned unconsumed); before, `int broken = f(1));` made the initializer scanner run to EOF
+  and swallow all following members. (A2) the anonymous-class body loop recovers per member
+  (try/catch around `parseMember`, error goes to `anon.getErrors()`) instead of discarding the whole
+  structured anon class. (A3) `JavaLiteProjectService.loadJar` reads each entry in its own
+  try-with-resources and skips unreadable entries (exception, or a unit with errors but no types)
+  with a warning instead of aborting the jar. (A4) `loadSourcesAndJars` warns on duplicate class
+  entries across jars (last wins). (B5) dead `"non-sealed"` token removed from `MODIFIERS` (handled
+  via `isNonSealedAt`). Regression tests: `JavaLiteParserNGTest.strayCloser*`,
+  `JavaLiteAnonClassNGTest.anonClassWithOneBrokenMemberKeepsStructure`,
+  `JavaLiteJarNGTest.corruptClassEntryIsSkippedWithWarning` / `duplicateClassEntryAcrossJarsWarns`.
+  jc suite 457/457.
 - **wjj edit integration:** units serialize via `LiteParseModelDefinition`; `LiteProject` itself and the
   POM POJOs are not yet wired into a definition (single-doc serialization of a whole project).
 - **JSON comment preservation (phase 2):** COMMENT nodes for JSON documents — needs positions/trivia

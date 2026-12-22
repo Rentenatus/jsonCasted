@@ -105,6 +105,34 @@ public class JavaLiteAnonClassNGTest {
                 "original anonymous class untouched by the copy");
     }
 
+    /**
+     * Regression (whitebox review A2): one broken member inside an anonymous class body must not
+     * discard the whole structured anon class — the member becomes an ErrorNode on the anon type
+     * and the remaining members still parse.
+     */
+    @Test
+    public void anonClassWithOneBrokenMemberKeepsStructure() {
+        final LiteCompilationUnit unit = JavaLiteParserService.parse("""
+                class C {
+                    Runnable r = new Runnable() {
+                        public void run() { }
+                        void broken( { }
+                        int good = 3;
+                    };
+                    int after = 4;
+                }
+                """);
+        final TypeDecl c = unit.getTypes().get(0);
+        assertTrue(c.getErrors().isEmpty(), "class itself clean: " + c.getErrors());
+        assertEquals(c.getFields().stream().map(FieldDecl::getName).toList(), java.util.List.of("r", "after"));
+        final TypeDecl anon = c.getFields().get(0).getAnonymousClass();
+        assertNotNull(anon, "anon class still parsed structurally");
+        assertEquals(anon.getMethods().stream().map(MethodDecl::getName).toList(), java.util.List.of("run"));
+        assertEquals(anon.getErrors().size(), 1, "broken member recorded as error on the anon type");
+        assertEquals(anon.getFields().stream().map(FieldDecl::getName).toList(), java.util.List.of("good"),
+                "member after the broken one survived inside the anon body");
+    }
+
     @Test
     public void anonymousClassInMethodBodyStaysOpaque() {
         final LiteCompilationUnit unit = JavaLiteParserService.parse("""

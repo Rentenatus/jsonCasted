@@ -129,6 +129,40 @@ public class JavaLiteJarNGTest {
                 "import from the jar resolves across the merge");
     }
 
+    /**
+     * Regression (whitebox review A3): one corrupt .class entry in a jar must not abort the whole
+     * jar load — the entry is skipped with a warning and the remaining classes still load.
+     */
+    @Test
+    public void corruptClassEntryIsSkippedWithWarning() throws Exception {
+        final Path dir = Files.createTempDirectory("litejarcorrupt");
+        final Path jar = compileAndJar(dir);
+        try (var fs = java.nio.file.FileSystems.newFileSystem(jar)) {
+            Files.write(fs.getPath("/com/acme/Broken.class"), new byte[] { 1, 2, 3, 4, 5 });
+        }
+        final LiteProject p = JavaLiteProjectService.loadJar(jar, "corrupt");
+        assertEquals(p.getUnits().size(), 1, "only the good class loaded: " + p.getUnits());
+        assertNotNull(p.byFqn("com.acme.Widget"));
+        assertTrue(p.getWarnings().stream().anyMatch(w -> w.contains("skipping unreadable class entry")
+                && w.contains("Broken.class")), "warning about the corrupt entry: " + p.getWarnings());
+    }
+
+    /**
+     * Regression (whitebox review A4): when two jars on the classpath carry the same class entry,
+     * the merge must say so (last wins) instead of silently overwriting the first.
+     */
+    @Test
+    public void duplicateClassEntryAcrossJarsWarns() throws Exception {
+        final Path dir = Files.createTempDirectory("litejardup");
+        final Path jar1 = compileAndJar(dir.resolve("a"));
+        final Path jar2 = compileAndJar(dir.resolve("b"));
+        final Path src = Files.createDirectories(dir.resolve("src"));
+        final LiteProject p = JavaLiteProjectService.loadSourcesAndJars(src, List.of(jar1, jar2), "dup");
+        assertNotNull(p.byFqn("com.acme.Widget"));
+        assertTrue(p.getWarnings().stream().anyMatch(w -> w.contains("duplicate class entry across jars")
+                && w.contains("com/acme/Widget.class")), "duplicate warning: " + p.getWarnings());
+    }
+
     private static Path findJar(String name) {
         final Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
         if (!Files.isDirectory(m2)) {

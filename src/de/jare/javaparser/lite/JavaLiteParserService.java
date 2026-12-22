@@ -24,7 +24,7 @@ import java.util.Set;
 public final class JavaLiteParserService {
 
     private static final Set<String> MODIFIERS = Set.of(
-            "public", "private", "protected", "static", "abstract", "final", "sealed", "non-sealed",
+            "public", "private", "protected", "static", "abstract", "final", "sealed",
             "strictfp", "transient", "volatile", "synchronized", "native", "default");
 
     private static final Set<String> TYPE_KEYWORDS = Set.of("class", "interface", "enum", "record");
@@ -67,7 +67,7 @@ public final class JavaLiteParserService {
             final JavaLiteTokenizer.Result res = JavaLiteTokenizer.tokenize(src);
             this.tokens = res.tokens();
             this.comments = res.comments();
-            this.brace = BraceMatcher.match(tokens, src); // Layer 1: indent-aware brace matching
+            this.brace = BraceMatcher.match(tokens, src); // Layer 1: pure-nesting brace matching
         }
 
         // ------------------------------------------------------------------ helpers
@@ -264,7 +264,7 @@ public final class JavaLiteParserService {
                 }
                 unit.getErrors().add(new ErrorNode(start, f.getMessage(), rawTextSince(start)));
             }
-            // Layer-1 brace mismatches (indent heuristic) surface as unit-level ERROR nodes
+            // Layer-1 brace mismatches (unmatched/unclosed braces) surface as unit-level ERROR nodes
             for (BraceMatcher.Mismatch m : brace.mismatches()) {
                 final int offset = m.openToken() >= 0 ? tokens.get(m.openToken()).start() : tokens.get(m.closeToken()).start();
                 unit.getErrors().add(new ErrorNode(offset, m.message(), ""));
@@ -324,7 +324,7 @@ public final class JavaLiteParserService {
                         }
                         continue;
                     } else if (s.equals(")") || s.equals("]")) {
-                        all--;
+                        all = Math.max(0, all - 1); // stray closer must not push depth below 0
                     } else if (s.equals(";") && all == 0) {
                         next();
                         return;
@@ -707,7 +707,18 @@ public final class JavaLiteParserService {
             next(); // '{'
             anon.setBodyStart(tokens.get(pos - 1).start());
             while (!at("}") && peek().kind() != Kind.EOF) {
-                parseMember(anon);
+                final int memberStart = peek().start();
+                try {
+                    parseMember(anon);
+                } catch (ParseFailure f) {
+                    // keep the anonymous class structured: recover per member, like parseMembers
+                    final int before = pos;
+                    skipToSync();
+                    if (pos == before && peek().kind() != Kind.EOF) {
+                        next();
+                    }
+                    anon.getErrors().add(new ErrorNode(memberStart, f.getMessage(), rawTextSince(memberStart)));
+                }
             }
             expectSymbol("}");
             anon.setBodyEnd(tokens.get(pos - 1).end());
@@ -843,7 +854,12 @@ public final class JavaLiteParserService {
                 if (t.kind() == Kind.SYMBOL) {
                     if (s.equals("(") || s.equals("{") || s.equals("[")) {
                         depth++;
-                    } else if (s.equals(")") || s.equals("}") || s.equals("]")) {
+                    } else if (s.equals(")") || s.equals("]")) {
+                        depth = Math.max(0, depth - 1); // stray closer must not push depth below 0
+                    } else if (s.equals("}")) {
+                        if (depth == 0) {
+                            return raw(from, pos); // enclosing body's closer — not part of the initializer
+                        }
                         depth--;
                     } else if (depth == 0 && (s.equals(";") || s.equals(","))) {
                         return raw(from, pos);

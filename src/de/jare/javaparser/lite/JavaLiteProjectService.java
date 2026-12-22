@@ -72,8 +72,17 @@ public final class JavaLiteProjectService {
                     .filter(e -> !e.isDirectory() && e.getName().endsWith(".class"))
                     .sorted((a, b) -> a.getName().compareTo(b.getName())).toList();
             for (ZipEntry e : entries) {
-                project.addUnit(JavaLiteClassFileReader.read(zip.getInputStream(e).readAllBytes(), e.getName()),
-                        e.getName());
+                try (var in = zip.getInputStream(e)) {
+                    final LiteCompilationUnit u = JavaLiteClassFileReader.read(in.readAllBytes(), e.getName());
+                    if (u.getTypes().isEmpty() && !u.getErrors().isEmpty()) {
+                        // reader recovered into error nodes only — the entry is not a readable class file
+                        throw new IllegalArgumentException(u.getErrors().get(0).getMessage());
+                    }
+                    project.addUnit(u, e.getName());
+                } catch (Exception ex) {
+                    // one corrupt/truncated .class must not kill the whole jar load
+                    project.getWarnings().add("skipping unreadable class entry " + e.getName() + ": " + ex);
+                }
             }
         }
         return project;
@@ -90,6 +99,9 @@ public final class JavaLiteProjectService {
         for (Path jar : jars) {
             final LiteProject jarProject = loadJar(jar, projectName + ":" + jar.getFileName());
             for (LiteCompilationUnit u : jarProject.getUnits()) {
+                if (project.byFile(u.getSourceFile()) != null) {
+                    project.getWarnings().add("duplicate class entry across jars, last wins: " + u.getSourceFile());
+                }
                 project.addUnit(u, u.getSourceFile());
             }
         }

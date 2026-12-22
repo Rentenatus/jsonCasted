@@ -283,6 +283,56 @@ public class JavaLiteParserNGTest {
         assertTrue(p.getMethods().get(0).getBodyRaw().contains("IllegalArgumentException"));
     }
 
+    /**
+     * Regression (whitebox review A1): a stray ')' inside a defective member must not push the
+     * skipToSync depth counter below zero — otherwise the terminating ';' no longer sits at depth 0
+     * and the sync would swallow every following member up to the enclosing '}'.
+     */
+    @Test
+    public void strayCloserDoesNotOverSkipPastSemicolon() {
+        // trailing comma in the param list throws at the ')' — skipToSync then meets the stray
+        // ')' first. Before the clamp fix the depth counter went negative, the terminating ';' no
+        // longer sat at depth 0, and the sync swallowed every following member up to a '}'.
+        final String src = """
+                class A {
+                    void m(int x, ) ;
+                    int good = 2;
+                    void n() { }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl a = unit.getTypes().get(0);
+        assertEquals(a.getName(), "A");
+        assertEquals(a.getErrors().size(), 1, "broken member became one error node: " + a.getErrors());
+        assertEquals(a.getFields().stream().filter(f -> "good".equals(f.getName())).count(), 1L,
+                "member after the ';' survived the sync");
+        assertEquals(a.getMethods().stream().map(MethodDecl::getName).toList(), List.of("n"),
+                "method after the broken member survived");
+    }
+
+    /**
+     * Regression (whitebox review A1, initializer lane): a stray ')' inside a field initializer
+     * must not push readInitializerAtDepthZero's depth below zero — otherwise the terminating ';'
+     * is never seen and the scanner runs to EOF, swallowing all following members.
+     */
+    @Test
+    public void strayCloserInInitializerDoesNotSwallowFollowingMembers() {
+        final String src = """
+                class A {
+                    int broken = f(1));
+                    int good = 2;
+                    void m() { }
+                }
+                """;
+        final LiteCompilationUnit unit = JavaLiteParserService.parse(src);
+        final TypeDecl a = unit.getTypes().get(0);
+        assertEquals(a.getName(), "A");
+        assertEquals(a.getFields().stream().map(FieldDecl::getName).toList(), List.of("broken", "good"),
+                "both fields parsed — the stray ')' stayed inside the raw initializer");
+        assertEquals(a.getFields().get(0).getInitializerRaw(), "f(1))");
+        assertEquals(a.getMethods().stream().map(MethodDecl::getName).toList(), List.of("m"));
+    }
+
     @Test
     public void multiDeclarationFieldsSurvivePrintRoundtrip() {
         final String src = "class C { int x, y; String s = \"a\", t; }";
