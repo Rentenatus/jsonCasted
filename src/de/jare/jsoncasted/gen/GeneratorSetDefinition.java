@@ -50,6 +50,9 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
         final JsonClass scopeEnum = model.newJsonEnumByName(Scope.class, Scope.VALUES);
         final JsonClass overwriteEnum = model.newJsonEnumByName(OverwriteMode.class, OverwriteMode.VALUES);
         final JsonClass setOpEnum = model.newJsonEnumByName(SetOp.class, SetOp.VALUES);
+        final JsonClass sortModeEnum = model.newJsonEnumByName(SortMode.class, SortMode.VALUES);
+        final JsonClass traversalEnum = model.newJsonEnumByName(DepTraversal.class, DepTraversal.VALUES);
+        final JsonClass onCycleEnum = model.newJsonEnumByName(OnCycle.class, OnCycle.VALUES);
         final JsonClass visibilityEnum = model.newJsonEnumByName(JsonTypeVisibility.class, JsonTypeVisibility.VALUES);
 
         // ---- template node implementors (self-typed fields are added after the interface exists) ----
@@ -120,7 +123,12 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
         setDef.addField("elementType", asString, "getElementType", "setElementType").addAnnotation(JsonAnnotation.doc("Element type T of the Set<T>: FQN of a described type or a descriptor class name (e.g. JsonFieldDescriptor for fields)."));
         setDef.addField("source", asString, "getSource", "setSource").addAnnotation(JsonAnnotation.doc("Source set path, e.g. fields or another custom set."));
         setDef.addField("op", setOpEnum, "getOp", "setOp").addAnnotation(JsonAnnotation.doc("CALC = registered set calculator, SQL = WHERE clause."));
-        setDef.addField("query", asString, "getQuery", "setQuery").addAnnotation(JsonAnnotation.doc("CALC: calculator name; SQL: WHERE <terms>, terms: path op literal [AND …]."));
+        setDef.addField("query", asString, "getQuery", "setQuery").addAnnotation(JsonAnnotation.doc("CALC: calculator name; SQL: WHERE <terms>, terms: path op literal [AND …]. DEPSORT: unused."));
+        setDef.addField("searchGetter", asString, "getSearchGetter", "setSearchGetter").addAnnotation(JsonAnnotation.doc("DEPSORT: nested bean path naming each element, e.g. typeName or meta.typeName; optional index suffix [0]/[-1] (last). Blank = the element itself is the key. Must resolve unambiguously (no implicit collection iteration)."));
+        setDef.addField("dependencies", asString, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("DEPSORT: dependency dot-paths, e.g. [\"fields.typeName\", \"constructorParams.typeName\"]; intermediate collections are iterated, entries additive; names outside the set are dropped."));
+        setDef.addField("sortMode", sortModeEnum, "getSortMode", "setSortMode").addAnnotation(JsonAnnotation.doc("DEPSORT: ASC (default) = independent elements (subtree depth 0) first, DESC = deepest first; siblings are ordered by depth."));
+        setDef.addField("traversal", traversalEnum, "getTraversal", "setTraversal").addAnnotation(JsonAnnotation.doc("DEPSORT: POST (default) emits a node after its dependencies, PRE before them."));
+        setDef.addField("onCycle", onCycleEnum, "getOnCycle", "setOnCycle").addAnnotation(JsonAnnotation.doc("DEPSORT: ERROR (default) fails on a dependency cycle, IGNORE cuts the closing edge with a warning."));
         setDef.addAnnotation(JsonAnnotation.editString("set ${name}"));
 
         final JsonClass paramDef = model.newJsonReflect(ParamDefNode.class, true)

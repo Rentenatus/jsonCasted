@@ -42,6 +42,7 @@
     <class name="de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest"/>
+    <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorReaderNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.NullHardeningNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.RepoTreeDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.model.JsonRepoModelNGTest"/>
@@ -65,8 +66,11 @@
     <class name="de.jare.jsoncasted.gen.GeneratorEngineNGTest"/>
     <class name="de.jare.jsoncasted.gen.CalculatorNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.GeneratorKeyWiringNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.GenFacadeNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.ModelRoundtripLoopNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.GeneratorBundleImportNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.MergeEngineNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.DepSortNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteStructuralDiffNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteThreeWayMergerNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteDiffAdapterNGTest"/>

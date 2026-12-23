@@ -15,6 +15,8 @@ import de.jare.jsoncasted.gen.GeneratorSet;
 import de.jare.jsoncasted.gen.NotCondition;
 import de.jare.jsoncasted.gen.OrCondition;
 import de.jare.jsoncasted.gen.PredicateCondition;
+import de.jare.jsoncasted.gen.SetDefNode;
+import de.jare.jsoncasted.gen.SetOp;
 import de.jare.jsoncasted.gen.TemplateKinds;
 import de.jare.jsoncasted.gen.TemplateNode;
 import de.jare.jsoncasted.gen.engine.calc.CalculatorRegistry;
@@ -53,6 +55,13 @@ public final class GenSetValidator {
         for (GeneratorRule rule : set.getRules()) {
             ruleNo++;
             final String where = "rule #" + ruleNo + " (kind=" + rule.getKind() + ")";
+            if (rule.getSets() != null) {
+                int setNo = 0;
+                for (SetDefNode def : rule.getSets()) {
+                    setNo++;
+                    checkSetDef(def, where + " set #" + setNo, problems);
+                }
+            }
             if (rule.getGenerators() == null) {
                 continue;
             }
@@ -243,6 +252,41 @@ public final class GenSetValidator {
             }
         }
         return count;
+    }
+
+    private static void checkSetDef(SetDefNode def, String where, List<String> problems) {
+        if (def == null) {
+            problems.add(where + ": null set definition");
+            return;
+        }
+        final String name = def.getName();
+        final String sWhere = name == null || name.isBlank() ? where : where + " '" + name + "'";
+        if (name == null || name.isBlank()) {
+            problems.add(sWhere + ": missing set name");
+        }
+        if (def.getSource() == null || def.getSource().isBlank()) {
+            problems.add(sWhere + ": missing source set path");
+        }
+        if (def.getOp() == SetOp.DEPSORT) {
+            if (def.getQuery() != null && !def.getQuery().isBlank()) {
+                problems.add(sWhere + ": DEPSORT does not use query (use dependencies[] instead)");
+            }
+            if (def.getDependencies() == null || def.getDependencies().isEmpty()) {
+                problems.add(sWhere + ": DEPSORT requires a non-empty dependencies[] array"
+                        + " (e.g. [\"fields.typeName\"])");
+            } else {
+                for (String d : def.getDependencies()) {
+                    if (d == null || d.isBlank()) {
+                        problems.add(sWhere + ": DEPSORT dependencies[] contains a blank path");
+                    }
+                }
+            }
+            if (def.getSearchGetter() != null && !def.getSearchGetter().isBlank()
+                    && !def.getSearchGetter().matches("[A-Za-z_]\\w*(\\[-?\\d+\\])?(\\.[A-Za-z_]\\w*(\\[-?\\d+\\])?)*")) {
+                problems.add(sWhere + ": searchGetter '" + def.getSearchGetter()
+                        + "' must be a dot-path of identifiers with optional [n]/[-1] index suffixes");
+            }
+        }
     }
 
     private static void checkCondition(Condition c, CalculatorRegistry registry, String where, List<String> problems) {
