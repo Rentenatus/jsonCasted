@@ -265,6 +265,15 @@ public class GeneratorEngine {
     }
 
     public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding) throws IOException {
+        return write(artifacts, targetRoot, encoding, (GeneratorSet) null);
+    }
+
+    /**
+     * Like {@link #write(List, File, String)}, but with the owning {@link GeneratorSet}: its
+     * {@code settings.agentMerge} switches the phase-2 merge agent on (registered via
+     * {@link MergeEngine#setMergeAgent}) for OPEN conflicts of MERGE artifacts.
+     */
+    public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding, GeneratorSet set) throws IOException {
         final Charset charset = Charset.forName(encoding == null ? "UTF-8" : encoding);
         final Path root = targetRoot.toPath().normalize();
         final GenRunReport report = new GenRunReport();
@@ -310,8 +319,10 @@ public class GeneratorEngine {
                     GenRunReport.Status.OK, List.of(), false, "wholesale"));
         }
         if (!merge.isEmpty()) {
+            final boolean agentMerge = set != null && set.getSettings() != null
+                    && Boolean.TRUE.equals(set.getSettings().getAgentMerge());
             final GenRunReport mergeReport = MergeEngine.merge(merge, targetRoot,
-                    MergeEngine.defaultSidecarDir(targetRoot), charset);
+                    MergeEngine.defaultSidecarDir(targetRoot), charset, agentMerge, MergeEngine.getMergeAgent());
             for (GenRunReport.FileReport f : mergeReport.getFiles()) {
                 report.add(f);
             }

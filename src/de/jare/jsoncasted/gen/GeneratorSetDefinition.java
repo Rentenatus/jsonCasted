@@ -164,6 +164,7 @@ public class GeneratorSetDefinition implements JsonItemDefinition {
         settings.addField("header", asString, JsonCollectionType.LIST).addAnnotation(JsonAnnotation.doc("Header lines of every generated file (joined with newline); may carry license text and the AI-generated label. Empty list = no header."));
         settings.addField("autoImports", asBoolean, "getAutoImports", "setAutoImports").addAnnotation(JsonAnnotation.doc("Import side channel on/off (default true): resolved FQNs of other own types in other packages become import statements."));
         settings.addField("llm", llmConfig).addAnnotation(JsonAnnotation.doc("LLM configuration for the LLM calculator (STR_STR_TO_STR: system prompt + user prompt). Null = LLM not configured; using ${LLM(...)} without it is an error."));
+        settings.addField("agentMerge", asBoolean, "getAgentMerge", "setAgentMerge").addAnnotation(JsonAnnotation.doc("Phase-2 agent merge (default false): OPEN conflicts of the MERGE three-way merge are resolved by a code-side registered MergeAgent (e.g. the harness loop merge) instead of the deterministic KEEP_USER. Crash regions (ErrorNode) stay pinned to the user version."));
 
         root = model.newJsonReflect(GeneratorSet.class, true)
                 .withSkippingNulls(true);

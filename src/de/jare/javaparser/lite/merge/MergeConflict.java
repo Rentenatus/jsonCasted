@@ -60,6 +60,11 @@ public final class MergeConflict {
         return detail;
     }
 
+    /** Copy with {@link Resolution#OPEN} — set by the MergeEngine when settings.agentMerge marks the conflict for the phase-2 agent. */
+    public MergeConflict asOpen() {
+        return new MergeConflict(memberKey, rule, Resolution.OPEN, detail);
+    }
+
     @Override
     public String toString() {
         return rule + " " + memberKey + " -> " + resolution + (detail.isEmpty() ? "" : " (" + detail + ")");

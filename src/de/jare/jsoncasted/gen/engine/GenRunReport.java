@@ -36,6 +36,8 @@ public class GenRunReport {
         OK,
         /** merged additive-only: no sidecar existed, nothing was deleted/overwritten */
         OK_ADDITIVE,
+        /** merged; the OPEN conflicts were resolved by the phase-2 merge agent (agentMerge=true) */
+        OK_AGENT,
         /** new file created (no previous target file) */
         CREATED,
         /** file skipped, old content kept (unparseable theirs/ours or unparseable merge result) */
