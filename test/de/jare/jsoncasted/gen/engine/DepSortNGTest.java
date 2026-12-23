@@ -240,6 +240,22 @@ public class DepSortNGTest {
     }
 
     @Test
+    public void postOrderNeverReaddsAlreadyEmittedNodes() {
+        // A,B,C already in the result; then POSTORDER of G -> H -> {B,C,D}:
+        // B,C are already in -> skipped, then new D, then H, then G  =>  [A, B, C, D, H, G]
+        final List<Object> in = List.of(
+                type("A"),
+                type("B"),
+                type("C"),
+                type("G", "H"),
+                type("H", "B", "C", "D"),
+                type("D"));
+        final List<Object> out = DepSort.apply(in, def("typeName", List.of("fields.typeName")), new ArrayList<>());
+        assertEquals(names(out), List.of("A", "B", "C", "D", "H", "G"),
+                "POST uniqueness: B,C not re-added, then D, then H, then G");
+    }
+
+    @Test
     public void validatorFlagsDepsortMisuse() {
         final SetDefNode noDeps = new SetDefNode();
         noDeps.setName("s1");
