@@ -42,6 +42,7 @@
     <class name="de.jare.jsoncasted.model.descriptor.AnnotationValueAdoptionNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.EditStringDeclarationNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorNGTest"/>
+    <class name="de.jare.jsoncasted.model.descriptor.JsonModelDescriptorReaderNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.NullHardeningNGTest"/>
     <class name="de.jare.jsoncasted.model.descriptor.RepoTreeDescriptorNGTest"/>
     <class name="de.jare.jsoncasted.model.JsonRepoModelNGTest"/>
