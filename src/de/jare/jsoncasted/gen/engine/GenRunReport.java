@@ -26,6 +26,7 @@ public class GenRunReport {
     public static final String GEN_MERGE_ERROR = "gen.merge.error";
     public static final String GEN_MERGE_CONFLICT = "gen.merge.conflict";
     public static final String GEN_MERGE_ADDITIVE = "gen.merge.additive";
+    public static final String GEN_MERGE_AGENT = "gen.merge.agent";
 
     /** one marker row: where (file path) + what (severity/code/message). */
     public record MarkerEntry(String path, Severity severity, String code, String message) {
@@ -122,6 +123,10 @@ public class GenRunReport {
             }
             for (String c : f.getConflicts()) {
                 out.add(new MarkerEntry(f.getRelativePath(), Severity.WARNING, GEN_MERGE_CONFLICT, c));
+            }
+            if (f.getStatus() == Status.OK_AGENT) {
+                out.add(new MarkerEntry(f.getRelativePath(), Severity.INFO, GEN_MERGE_AGENT,
+                        "OPEN conflicts resolved by the phase-2 merge agent: " + f.getNote()));
             }
             if (f.getStatus() == Status.OK_ADDITIVE) {
                 out.add(new MarkerEntry(f.getRelativePath(), Severity.INFO, GEN_MERGE_ADDITIVE,
