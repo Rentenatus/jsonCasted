@@ -9,6 +9,7 @@ package de.jare.jsoncasted.gen.engine;
 import de.jare.javaparser.lite.JavaLiteParserService;
 import de.jare.javaparser.lite.JavaLitePrinter;
 import de.jare.javaparser.lite.LiteCompilationUnit;
+import de.jare.javaparser.lite.merge.LiteDiagnostics;
 import de.jare.javaparser.lite.merge.LiteNorm;
 import de.jare.javaparser.lite.merge.LiteThreeWayMerger;
 import de.jare.javaparser.lite.merge.MergeConflict;
@@ -106,11 +107,14 @@ public final class MergeEngine {
 
         final String theirsText = Files.readString(out, charset);
         final LiteCompilationUnit theirs = JavaLiteParserService.parse(theirsText);
-        if (LiteNorm.hasErrors(theirs)) {
+        if (LiteDiagnostics.hasUnitErrors(theirs)) {
+            // unit-level recovery errors cannot be localized to a member -> whole file stays untouched
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, List.of(), false,
-                    "theirs unparseable (" + errorCount(theirs) + " error nodes) — skipped, old content kept"));
+                    "theirs has unit-level parse errors (" + errorCount(theirs) + " error nodes) — skipped, old content kept"));
             return;
         }
+        // type/member-level errors of theirs are NOT a file skip: LiteThreeWayMerger pins the crash
+        // regions verbatim to the user version (MergeConflict.Rule.CRASH_REGION) and merges the rest
         final LiteCompilationUnit ours = JavaLiteParserService.parse(artifact.getContent());
         if (LiteNorm.hasErrors(ours)) {
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, List.of(), false,
@@ -136,11 +140,13 @@ public final class MergeEngine {
         for (MergeConflict c : result.getConflicts()) {
             conflictStrings.add(c.toString());
         }
-        if (LiteNorm.hasErrors(check)) {
+        if (LiteDiagnostics.hasUnitErrors(check)) {
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, conflictStrings, false,
-                    "merge result unparseable — aborted, old content kept"));
+                    "merge result has unit-level parse errors — aborted, old content kept"));
             return;
         }
+        // type-level errors may survive in the merged file: they are the user's own crash regions,
+        // pinned verbatim and reported as CRASH_REGION conflicts
         writeAtomically(out, mergedText, charset);
         writeAtomically(base, artifact.getContent(), charset);
         final GenRunReport.Status status = result.isAdditiveOnly()

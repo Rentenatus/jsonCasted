@@ -73,6 +73,7 @@
     <class name="de.jare.jsoncasted.gen.engine.DepSortNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteStructuralDiffNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteThreeWayMergerNGTest"/>
+    <class name="de.jare.javaparser.lite.merge.LiteDiagnosticsNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteDiffAdapterNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteModelNGTest"/>
     <class name="de.jare.javaparser.lite.JavaLiteParserNGTest"/>
