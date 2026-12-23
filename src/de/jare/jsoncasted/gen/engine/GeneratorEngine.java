@@ -96,6 +96,9 @@ public class GeneratorEngine {
     /** report of the last {@link #write} call (also exposed to templates as the {@code param:genReport} material). */
     private GenRunReport lastRunReport;
 
+    /** warnings collected while evaluating custom sets of the last {@link #generate} call (e.g. DEPSORT onCycle=IGNORE cuts). */
+    private final List<String> setWarnings = new ArrayList<>();
+
     public GeneratorEngine() {
         this(Map.of(), new CalculatorRegistry());
     }
@@ -216,6 +219,7 @@ public class GeneratorEngine {
             throw new GenException("descriptor and generator set must not be null");
         }
         this.currentSettings = set.getSettings() != null ? set.getSettings() : new GeneratorSettings();
+        setWarnings.clear();
         if (calculators.hasBiStringCalculator(LlmCalculator.NAME)
                 && calculators.getBiStringCalculator(LlmCalculator.NAME) instanceof LlmCalculator llm) {
             llm.configure(currentSettings.getLlm()); // null = LLM not configured; using it then fails loudly
@@ -253,6 +257,11 @@ public class GeneratorEngine {
     /** the run report of the last {@link #write} call, null before the first write. */
     public GenRunReport getLastRunReport() {
         return lastRunReport;
+    }
+
+    /** warnings from custom-set evaluation of the last {@link #generate} call (e.g. DEPSORT cycle cuts). */
+    public List<String> getSetWarnings() {
+        return java.util.Collections.unmodifiableList(setWarnings);
     }
 
     public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding) throws IOException {
@@ -710,6 +719,12 @@ public class GeneratorEngine {
                 throw new GenException("set '" + def.getName() + "': unresolved source '" + def.getSource() + "'");
             }
             final List<?> sourceItems = source instanceof TypedSet ts ? ts.getItems() : toList(source);
+            if (def.getOp() == SetOp.DEPSORT) {
+                final List<Object> sorted = DepSort.apply(sourceItems, def, setWarnings);
+                checkElementType(def, sorted);
+                ctx.set(def.getName(), new TypedSet(def.getElementType(), sorted));
+                continue;
+            }
             final SetCalculator calc = def.getOp() == SetOp.CALC
                     ? calculators.getSetCalculator(def.getQuery())
                     : calculators.getSetCalculator("SQL");
