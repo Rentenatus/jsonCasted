@@ -13,16 +13,18 @@ import java.util.List;
 
 /**
  * How a custom set (SetDefNode) is computed from its source set (generator-as-model.md §5):
- * CALC = a registered set calculator (signature SET_TO_SET), SQL = a WHERE clause.
+ * CALC = a registered set calculator (signature SET_TO_SET), SQL = a WHERE clause,
+ * DEPSORT = dependency sort of the source set (searchGetter/dependencies/sortMode/traversal/onCycle).
  *
  * @author Janusch Rentenatus
  */
 public enum SetOp implements JsonEnumTemplate {
 
     CALC(0, "CALC", "calc"),
-    SQL(1, "SQL", "sql");
+    SQL(1, "SQL", "sql"),
+    DEPSORT(2, "DEPSORT", "depsort");
 
-    private static final SetOp[] VALUES_ARRAY = new SetOp[]{CALC, SQL};
+    private static final SetOp[] VALUES_ARRAY = new SetOp[]{CALC, SQL, DEPSORT};
 
     public static final List<SetOp> VALUES = Collections.unmodifiableList(Arrays.asList(VALUES_ARRAY));
 

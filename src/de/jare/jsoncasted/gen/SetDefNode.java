@@ -6,6 +6,8 @@
  */
 package de.jare.jsoncasted.gen;
 
+import java.util.List;
+
 /**
  * Definition of a custom set on a rule (generator-as-model.md §5), e.g.
  * {@code customSet42 = SQL(source=fields, query="WHERE required = true")}. Every set is really a
@@ -22,6 +24,11 @@ public class SetDefNode {
     private String source;
     private SetOp op = SetOp.SQL;
     private String query;
+    private String searchGetter;
+    private List<String> dependencies;
+    private SortMode sortMode = SortMode.ASC;
+    private DepTraversal traversal = DepTraversal.POST;
+    private OnCycle onCycle = OnCycle.ERROR;
 
     public SetDefNode() {
         // JSON reflect construction.
@@ -65,5 +72,50 @@ public class SetDefNode {
 
     public void setQuery(String query) {
         this.query = query;
+    }
+
+    /** DEPSORT: nested bean path naming each element, e.g. {@code typeName} or {@code meta.typeName}; blank = the element itself is the key. */
+    public String getSearchGetter() {
+        return searchGetter;
+    }
+
+    public void setSearchGetter(String searchGetter) {
+        this.searchGetter = searchGetter;
+    }
+
+    /** DEPSORT: dependency dot-paths, e.g. {@code fields.typeName} / {@code constructorParams.typeName}; intermediate collections are iterated, entries are additive. */
+    public List<String> getDependencies() {
+        return dependencies;
+    }
+
+    public void setDependencies(List<String> dependencies) {
+        this.dependencies = dependencies;
+    }
+
+    /** DEPSORT: ASC (default) = independent (depth 0) first, DESC = deepest first. */
+    public SortMode getSortMode() {
+        return sortMode;
+    }
+
+    public void setSortMode(SortMode sortMode) {
+        this.sortMode = sortMode;
+    }
+
+    /** DEPSORT: POST (default) emits a node after its dependencies, PRE before them. */
+    public DepTraversal getTraversal() {
+        return traversal;
+    }
+
+    public void setTraversal(DepTraversal traversal) {
+        this.traversal = traversal;
+    }
+
+    /** DEPSORT: ERROR (default) fails on a dependency cycle, IGNORE cuts the closing edge with a warning. */
+    public OnCycle getOnCycle() {
+        return onCycle;
+    }
+
+    public void setOnCycle(OnCycle onCycle) {
+        this.onCycle = onCycle;
     }
 }

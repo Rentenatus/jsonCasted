@@ -96,6 +96,9 @@ public class GeneratorEngine {
     /** report of the last {@link #write} call (also exposed to templates as the {@code param:genReport} material). */
     private GenRunReport lastRunReport;
 
+    /** warnings collected while evaluating custom sets of the last {@link #generate} call (e.g. DEPSORT onCycle=IGNORE cuts). */
+    private final List<String> setWarnings = new ArrayList<>();
+
     public GeneratorEngine() {
         this(Map.of(), new CalculatorRegistry());
     }
@@ -216,6 +219,7 @@ public class GeneratorEngine {
             throw new GenException("descriptor and generator set must not be null");
         }
         this.currentSettings = set.getSettings() != null ? set.getSettings() : new GeneratorSettings();
+        setWarnings.clear();
         if (calculators.hasBiStringCalculator(LlmCalculator.NAME)
                 && calculators.getBiStringCalculator(LlmCalculator.NAME) instanceof LlmCalculator llm) {
             llm.configure(currentSettings.getLlm()); // null = LLM not configured; using it then fails loudly
@@ -253,6 +257,11 @@ public class GeneratorEngine {
     /** the run report of the last {@link #write} call, null before the first write. */
     public GenRunReport getLastRunReport() {
         return lastRunReport;
+    }
+
+    /** warnings from custom-set evaluation of the last {@link #generate} call (e.g. DEPSORT cycle cuts). */
+    public List<String> getSetWarnings() {
+        return java.util.Collections.unmodifiableList(setWarnings);
     }
 
     public GenRunReport write(List<GenArtifact> artifacts, File targetRoot, String encoding) throws IOException {
@@ -435,13 +444,23 @@ public class GeneratorEngine {
         if (repo != null && repo.getContents() != null) {
             final List<JsonTypeDescriptor> result = new ArrayList<>();
             for (Object c : repo.getContents()) {
-                if (c instanceof JsonTypeDescriptor td && matches(selector, descriptor, td)) {
+                if (c instanceof JsonTypeDescriptor td && generatable(td) && matches(selector, descriptor, td)) {
                     result.add(td);
                 }
             }
             return result;
         }
         return ownTypes(descriptor, selector);
+    }
+
+    /**
+     * True for types a generator may emit a file for: not a flat-map basic/external type, and a plain
+     * class-file name — generic ({@code Foo<String>}) and array ({@code Foo[]}) type references are
+     * links into the flat map, not generatable compilation units.
+     */
+    private static boolean generatable(JsonTypeDescriptor td) {
+        final String name = td.getTypeName();
+        return !JsonModelDescriptor.staysInFlatMap(td, name) && name.indexOf('<') < 0 && name.indexOf('[') < 0;
     }
 
     private static void collectRepos(JsonRepo repo, List<Object> out) {
@@ -493,7 +512,7 @@ public class GeneratorEngine {
                     || (repos.isEmpty()
                         && !JsonModelDescriptor.staysInFlatMap(t, name)
                         && !BASIC_NAMES.contains(name));
-            if (own && matches(selector, descriptor, t)) {
+            if (own && generatable(t) && matches(selector, descriptor, t)) {
                 result.add(t);
             }
         }
@@ -625,6 +644,10 @@ public class GeneratorEngine {
             JsonRepo repoCtx, String packageDecl) {
         final GenContext ctx = new GenContext();
         ctx.set("model", descriptor);
+        ctx.set("modelName", descriptor.getModelName()); // MODEL scope: usable as ${modelName} in any template
+        // the own generatable types as a loopable set (fixes the former describedTypes gap):
+        // ForEach "types" iterates them, loop var is "type" (elementType JsonTypeDescriptor)
+        ctx.set("types", new TypedSet(JsonTypeDescriptor.class.getName(), ownTypes(descriptor, rule.getScope())));
         ctx.set("kind", rule.getKind());
         ctx.set("packagePath", packageSegments(packageDecl));
         ctx.set("packageDecl", packageDecl);
@@ -699,6 +722,12 @@ public class GeneratorEngine {
                 throw new GenException("set '" + def.getName() + "': unresolved source '" + def.getSource() + "'");
             }
             final List<?> sourceItems = source instanceof TypedSet ts ? ts.getItems() : toList(source);
+            if (def.getOp() == SetOp.DEPSORT) {
+                final List<Object> sorted = DepSort.apply(sourceItems, def, setWarnings);
+                checkElementType(def, sorted);
+                ctx.set(def.getName(), new TypedSet(def.getElementType(), sorted));
+                continue;
+            }
             final SetCalculator calc = def.getOp() == SetOp.CALC
                     ? calculators.getSetCalculator(def.getQuery())
                     : calculators.getSetCalculator("SQL");
@@ -1030,7 +1059,14 @@ public class GeneratorEngine {
         final String ownPackage = String.valueOf(ctx.resolve("packageDecl"));
         final String targetPackage = packageOf(descriptor, s);
         if (!targetPackage.isBlank() && !targetPackage.equals(ownPackage)) {
-            doc.imports.add(s);
+            // an import names the raw class only — strip generic args and array brackets
+            // ('import a.b.Foo<String>[];' is illegal Java)
+            int cut = s.length();
+            final int g = s.indexOf('<');
+            final int a = s.indexOf('[');
+            if (g >= 0) cut = Math.min(cut, g);
+            if (a >= 0) cut = Math.min(cut, a);
+            doc.imports.add(s.substring(0, cut));
         }
     }
 

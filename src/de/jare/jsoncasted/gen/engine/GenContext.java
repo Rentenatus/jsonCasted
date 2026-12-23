@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Interpretation context of the generator engine (generator-as-model.md §5): a stack of scopes
- * (`model`, `bundle`, `type`, `kind`, `packagePath`, `simpleName`, `fqn`, `packageDecl` plus the
+ * (`model`, `modelName`, `bundle`, `type`, `kind`, `packagePath`, `simpleName`, `fqn`, `packageDecl` plus the
  * inner-loop variable of each ForEach). Dot-paths resolve through the stack, outer variables stay
  * visible in inner loops; bean properties of context values resolve via their getters.
  *

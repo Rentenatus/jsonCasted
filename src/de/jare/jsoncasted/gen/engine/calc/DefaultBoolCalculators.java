@@ -51,6 +51,35 @@ public final class DefaultBoolCalculators {
                 registry.registerBoolCalculator(numericCalc(op));
             }
         }
+        registry.registerBoolCalculator(new BoolCalculator() {
+            @Override
+            public String getName() {
+                return "NONEMPTY";
+            }
+
+            @Override
+            public CalculatorSignature getSignature() {
+                return CalculatorSignature.STR_TO_BOOL;
+            }
+
+            @Override
+            public boolean calculate(List<String> operands, Function<String, Object> pathResolver) {
+                final Object v = pathResolver.apply(operands.get(0));
+                if (v == null) {
+                    return false;
+                }
+                if (v instanceof java.util.Collection<?> c) {
+                    return !c.isEmpty();
+                }
+                if (v instanceof java.util.Map<?, ?> m) {
+                    return !m.isEmpty();
+                }
+                if (v.getClass().isArray()) {
+                    return java.lang.reflect.Array.getLength(v) > 0;
+                }
+                return !String.valueOf(v).isBlank();
+            }
+        });
         registry.registerBoolCalculator(new ExprBoolCalculator(registry));
     }
 
