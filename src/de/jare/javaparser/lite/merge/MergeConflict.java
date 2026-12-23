@@ -23,7 +23,9 @@ public final class MergeConflict {
         /** gen changed the member, user deleted it */
         GEN_CHANGED_USER_DELETED,
         /** both sides added a member with the same key but different content */
-        BOTH_ADDED
+        BOTH_ADDED,
+        /** the user's region has lite-parser recovery errors (ErrorNode) — pinned to the user version verbatim */
+        CRASH_REGION
     }
 
     public enum Resolution {
@@ -56,6 +58,11 @@ public final class MergeConflict {
 
     public String getDetail() {
         return detail;
+    }
+
+    /** Copy with {@link Resolution#OPEN} — set by the MergeEngine when settings.agentMerge marks the conflict for the phase-2 agent. */
+    public MergeConflict asOpen() {
+        return new MergeConflict(memberKey, rule, Resolution.OPEN, detail);
     }
 
     @Override

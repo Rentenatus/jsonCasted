@@ -25,6 +25,8 @@ public class GeneratorSettings {
     private Boolean autoImports = Boolean.TRUE;
     /** LLM configuration for the {@code LLM} calculator; null = LLM not configured. */
     private LlmConfig llm;
+    /** Phase-2 agent merge (default false): OPEN conflicts of the deterministic three-way merge are handed to a registered MergeAgent instead of the silent KEEP_USER (generator-as-model.md §6.4). */
+    private Boolean agentMerge = Boolean.FALSE;
 
     public GeneratorSettings() {
         // JSON reflect construction.
@@ -76,5 +78,13 @@ public class GeneratorSettings {
 
     public void setLlm(LlmConfig llm) {
         this.llm = llm;
+    }
+
+    public Boolean getAgentMerge() {
+        return agentMerge;
+    }
+
+    public void setAgentMerge(Boolean agentMerge) {
+        this.agentMerge = agentMerge;
     }
 }
