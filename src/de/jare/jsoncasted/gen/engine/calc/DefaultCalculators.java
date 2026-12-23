@@ -85,6 +85,34 @@ public final class DefaultCalculators {
                 return joined.isEmpty() ? joined : Character.toUpperCase(joined.charAt(0)) + joined.substring(1);
             }
         });
+        // raw-string calculators (no word splitting: the package dots must survive)
+        registry.register(new GenCalculator() {
+            @Override
+            public String getName() {
+                return "SimpleName";
+            }
+
+            @Override
+            public Object calculate(Object input) {
+                final String s = input == null ? "" : String.valueOf(input);
+                final int dot = s.lastIndexOf('.');
+                return dot < 0 ? s : s.substring(dot + 1);
+            }
+        });
+        registry.register(new GenCalculator() {
+            @Override
+            public String getName() {
+                return "VarName";
+            }
+
+            @Override
+            public Object calculate(Object input) {
+                final String s = input == null ? "" : String.valueOf(input);
+                final int dot = s.lastIndexOf('.');
+                final String simple = dot < 0 ? s : s.substring(dot + 1);
+                return simple.isEmpty() ? simple : Character.toLowerCase(simple.charAt(0)) + simple.substring(1);
+            }
+        });
         registry.registerSetCalculator(new SqlWhereSetCalculator());
         registry.register(new NowCalculator(false));
         registry.register(new NowCalculator(true));

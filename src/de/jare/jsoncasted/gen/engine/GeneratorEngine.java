@@ -645,6 +645,9 @@ public class GeneratorEngine {
         final GenContext ctx = new GenContext();
         ctx.set("model", descriptor);
         ctx.set("modelName", descriptor.getModelName()); // MODEL scope: usable as ${modelName} in any template
+        // the own generatable types as a loopable set (fixes the former describedTypes gap):
+        // ForEach "types" iterates them, loop var is "type" (elementType JsonTypeDescriptor)
+        ctx.set("types", new TypedSet(JsonTypeDescriptor.class.getName(), ownTypes(descriptor, rule.getScope())));
         ctx.set("kind", rule.getKind());
         ctx.set("packagePath", packageSegments(packageDecl));
         ctx.set("packageDecl", packageDecl);

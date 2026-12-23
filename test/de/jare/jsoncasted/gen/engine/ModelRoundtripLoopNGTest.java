@@ -13,6 +13,10 @@ import de.jare.jsoncasted.gen.GeneratorRule;
 import de.jare.jsoncasted.gen.GeneratorSet;
 import de.jare.jsoncasted.gen.GeneratorSetDefinition;
 import de.jare.jsoncasted.gen.IfNode;
+import de.jare.jsoncasted.gen.ParamDefNode;
+import de.jare.jsoncasted.gen.PredicateCondition;
+import de.jare.jsoncasted.gen.Scope;
+import de.jare.jsoncasted.gen.ScopeSelector;
 import de.jare.jsoncasted.gen.SetDefNode;
 import de.jare.jsoncasted.gen.SetOp;
 import de.jare.jsoncasted.gen.TemplateKinds;
@@ -366,5 +370,175 @@ public class ModelRoundtripLoopNGTest {
                 }
             }
         }
+    }
+
+    /**
+     * The M2 definition generator: ONE model file ({@code *Definition.java} implements
+     * JsonItemDefinition) per model descriptor — not POJOs. Kind DEFINITION at MODEL scope,
+     * fileNamePattern from a userParam, types iterated dependency-first via DEPSORT.
+     */
+    private static GeneratorSet m2DefinitionSet() {
+        final GeneratorSet set = new GeneratorSet();
+        set.setName("m2-definition");
+        // the definition file carries its own explicit import block after the package line —
+        // the auto import side channel would inject imports above the package statement
+        final de.jare.jsoncasted.gen.GeneratorSettings settings = new de.jare.jsoncasted.gen.GeneratorSettings();
+        settings.setAutoImports(false);
+        set.setSettings(settings);
+        final GeneratorRule rule = new GeneratorRule();
+        rule.setKind("DEFINITION");
+        rule.setFileNamePattern("${defClassName}.java");
+        final ScopeSelector scope = new ScopeSelector();
+        scope.setScope(Scope.MODEL);
+        rule.setScope(scope);
+
+        final ParamDefNode pPackage = new ParamDefNode();
+        pPackage.setName("defPackage");
+        pPackage.setValue("de.jare.jsonconfig.def");
+        final ParamDefNode pClass = new ParamDefNode();
+        pClass.setName("defClassName");
+        pClass.setValue("JsonConfigDefinition");
+        rule.setParams(new ArrayList<>(List.of(pPackage, pClass)));
+
+        final SetDefNode sort = new SetDefNode();
+        sort.setName("sortedTypes");
+        sort.setSource("types");
+        sort.setOp(SetOp.DEPSORT);
+        sort.setElementType(JsonTypeDescriptor.class.getName());
+        sort.setSearchGetter("typeName");
+        sort.setDependencies(List.of("fields.typeName", "constructorParams.typeName"));
+        rule.setSets(List.of(sort));
+
+        // per-type declaration: enum when permittedValues non-empty, else newJsonReflect
+        final PredicateCondition isEnum = new PredicateCondition();
+        isEnum.setPath("type.permittedValues");
+        isEnum.setCalc("NONEMPTY");
+        final IfNode enumOrClass = new IfNode();
+        enumOrClass.setCondition(isEnum);
+        enumOrClass.setThenBody(List.of(new EmitNode(
+                "        final JsonClass ${VarName(type.typeName)} = model.newJsonEnumByName(${SimpleName(type.typeName)}.class);")));
+        enumOrClass.setElseBody(List.of(new EmitNode(
+                "        final JsonClass ${VarName(type.typeName)} = model.newJsonReflect(${SimpleName(type.typeName)}.class);")));
+
+        // per-field addField: with/without collection type x with/without getter/setter
+        final PredicateCondition hasGetter = new PredicateCondition();
+        hasGetter.setPath("field.getter");
+        hasGetter.setCalc("EXISTS");
+        final PredicateCondition hasCol = new PredicateCondition();
+        hasCol.setPath("field.collectionType");
+        hasCol.setCalc("NE");
+        hasCol.setValue("NONE");
+        final String target = "${VarName(type.typeName)}";
+        // addField overloads: (name, type, collectionType) and (name, type, getter, setter) —
+        // collectionType wins, getter/setter only without a collection type
+        final IfNode colIf = new IfNode();
+        colIf.setCondition(hasCol);
+        colIf.setThenBody(List.of(new EmitNode("        " + target + ".addField(\"${field.fieldName}\", model.getJsonClass(\"${field.typeName}\"), JsonCollectionType.${field.collectionType});")));
+        final IfNode getterNoCol = new IfNode();
+        getterNoCol.setCondition(hasGetter);
+        getterNoCol.setThenBody(List.of(new EmitNode("        " + target + ".addField(\"${field.fieldName}\", model.getJsonClass(\"${field.typeName}\"), \"${field.getter}\", \"${field.setter}\");")));
+        getterNoCol.setElseBody(List.of(new EmitNode("        " + target + ".addField(\"${field.fieldName}\", model.getJsonClass(\"${field.typeName}\"));")));
+        colIf.setElseBody(List.of(getterNoCol));
+
+        final ForEachNode fields = new ForEachNode();
+        fields.setPath("type.fields");
+        fields.setBody(List.of(colIf));
+
+        final ForEachNode types = new ForEachNode();
+        types.setPath("sortedTypes");
+        types.setBody(List.of(enumOrClass, new EmitNode(""), fields));
+
+        final ForEachNode imports = new ForEachNode();
+        imports.setPath("sortedTypes");
+        imports.setBody(List.of(new EmitNode("import ${type.typeName};")));
+
+        final IfNode root = new IfNode();
+        root.setThenBody(List.of(
+                new EmitNode("package ${defPackage};"),
+                new EmitNode(""),
+                new EmitNode("import de.jare.jsoncasted.io.JsonCastingLevel;"),
+                new EmitNode("import de.jare.jsoncasted.io.JsonItemDefinition;"),
+                new EmitNode("import de.jare.jsoncasted.model.JsonCollectionType;"),
+                new EmitNode("import de.jare.jsoncasted.model.JsonModel;"),
+                new EmitNode("import de.jare.jsoncasted.model.item.JsonClass;"),
+                imports,
+                new EmitNode(""),
+                new EmitNode("public class ${defClassName} implements JsonItemDefinition {"),
+                new EmitNode("    public static final ${defClassName} INSTANCE = new ${defClassName}();"),
+                new EmitNode("    public static ${defClassName} getInstance() { return INSTANCE; }"),
+                new EmitNode("    private final JsonModel model;"),
+                new EmitNode("    public ${defClassName}() {"),
+                new EmitNode("        model = new JsonModel(\"${modelName}\");"),
+                new EmitNode("        model.addBasicModel();"),
+                types,
+                new EmitNode("        model.setRootNodeCast(\"${model.rootNodeCast}\");"),
+                new EmitNode("    }"),
+                new EmitNode(""),
+                new EmitNode("    @Override"),
+                new EmitNode("    public JsonModel getModel() { return model; }"),
+                new EmitNode(""),
+                new EmitNode("    @Override"),
+                new EmitNode("    public JsonCastingLevel getCastingLevel() { return JsonCastingLevel.NEVER; }"),
+                new EmitNode("}")));
+
+        final Generator gen = new Generator();
+        gen.setName("definition");
+        gen.setBody(root);
+        rule.setGenerators(new ArrayList<>(List.of(gen)));
+        set.setRules(List.of(rule));
+        return set;
+    }
+
+    /**
+     * artifact-generation.md §4: the model-first deliverable is exactly ONE model file —
+     * a {@code *Definition.java} implements JsonItemDefinition — generated from the committed
+     * model json. The generated file must compile against the (existing, code-first) POJOs.
+     */
+    @Test
+    public void definitionGeneratorProducesExactlyOneCompilableModelFile() throws Exception {
+        final Path input = inputModel();
+        final Path tmp = Files.createTempDirectory("roundtrip-def");
+        // the fixture's ConfigProfileType is flat/primitive without values; give it enum values
+        // so the enum branch of the definition template is exercised, then re-serialize
+        final JsonModelDescriptor withEnum = JsonModelDescriptorReader.read(input);
+        final JsonTypeDescriptor enumType = withEnum.getType("de.jare.jsonconfig.item.ConfigProfileType");
+        enumType.getPermittedValues().put("DEV", "DEV");
+        enumType.getPermittedValues().put("PROD", "PROD");
+        withEnum.syncRepoTreeWithMap();
+        final de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition modelDef =
+                de.jare.jsoncasted.model.descriptor.def.JsonModelDescriptorDefinition.getInstance();
+        final Path modelJson = tmp.resolve("jsonconfig_model_with_enum.json");
+        Files.writeString(modelJson, JsonObjectWriter.writeToString(withEnum, modelDef, modelDef.getRootClass()));
+
+        final GeneratorSetDefinition def = GeneratorSetDefinition.getInstance();
+        final Path genFile = tmp.resolve("m2-definition.json");
+        Files.writeString(genFile, JsonObjectWriter.writeToString(m2DefinitionSet(), def, def.getRootClass()));
+
+        final Path srcGen = tmp.resolve("src-gen");
+        final GenRunReport report = GenFacade.run(modelJson, genFile, srcGen);
+        assertEquals(report.getFiles().size(), 1, "exactly one model file: " + report.getFiles());
+        final GenRunReport.FileReport fr = report.getFiles().get(0);
+        assertTrue(fr.getRelativePath().endsWith("JsonConfigDefinition.java"), "the one artifact is the definition file: " + fr.getRelativePath());
+
+        final Path javaFile = srcGen.resolve(fr.getRelativePath());
+        final String code = Files.readString(javaFile);
+        System.out.println("[roundtrip-def] generated definition:\n" + code);
+        assertTrue(code.contains("package de.jare.jsonconfig.def;"), "package from userParam defPackage");
+        assertTrue(code.contains("public class JsonConfigDefinition implements JsonItemDefinition {"), "class skeleton");
+        assertTrue(code.contains("model = new JsonModel(\"JsonConfig\");"), "model name from the descriptor");
+        assertTrue(code.contains("model.newJsonReflect(ConfigRoot.class);"), "root type via newJsonReflect");
+        assertTrue(code.contains("model.newJsonEnumByName(ConfigProfileType.class);"), "enum type via newJsonEnumByName");
+        assertTrue(code.contains("configRoot.addField(\"profiles\""), "root field");
+        assertTrue(code.contains("model.setRootNodeCast(\"de.jare.jsonconfig.item.ConfigRoot\");"), "root cast");
+        // dependency-first: ConfigRoot (depends on ConfigProfile/ConfigLogging) must be declared last
+        assertTrue(code.indexOf("newJsonReflect(ConfigRoot.class)") > code.indexOf("newJsonReflect(ConfigProfile.class)"),
+                "DEPSORT: ConfigProfile declared before ConfigRoot");
+
+        // the generated definition compiles against the existing code-first POJOs
+        final Path classes = Files.createDirectories(tmp.resolve("classes"));
+        final java.io.ByteArrayOutputStream err = new java.io.ByteArrayOutputStream();
+        final int rc = ToolProvider.getSystemJavaCompiler().run(null, null, err,
+                "-cp", System.getProperty("java.class.path"), "-d", classes.toString(), javaFile.toString());
+        assertEquals(rc, 0, "generated *Definition.java compiles against the POJOs:\n" + err + "\n" + code);
     }
 }
