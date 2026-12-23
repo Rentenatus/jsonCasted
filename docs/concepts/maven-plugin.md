@@ -35,7 +35,7 @@ remains useful for interactive/remote use, but mvn must not depend on it.
 - Synergy: `de.jare.javaparser.lite` incl. `MavenPomReader` can read the pom itself (optional
   module discovery).
 
-## 3. Headless core first: `GenService` / `GenCli` (jc, prerequisite)
+## 3. Headless core first: `GenService` / `GenCli` (jc, prerequisite) — **implemented** (`de.jare.jsoncasted.gen.engine.GenService`/`GenCli`, tests `GenServiceNGTest`)
 
 Before any mojo, factor the orchestration into one headless entry point in jc:
 
