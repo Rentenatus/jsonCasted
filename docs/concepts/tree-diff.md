@@ -460,3 +460,5 @@ overturning it.
 - "On the methodology of three-way structured merge in version control systems" (JSA 2023): https://www.sciencedirect.com/science/article/abs/pii/S138376212300190X
 - "LastMerge: a language-agnostic structured tool for code integration" (2025): https://arxiv.org/abs/2507.19687
 - "Evaluation of Version Control Merge Tools" (ASE 2024): https://homes.cs.washington.edu/~mernst/pubs/merge-evaluation-ase2024.pdf
+- "Merge-Bench: Resolve Merge Conflicts with Large Language Models" (2026, best 14B model <60% correct): https://arxiv.org/abs/2605.25890
+- "Can Large Language Models Resolve Real Java Merge Conflicts? A Calibrated LLM-as-Judge" (2026): https://arxiv.org/abs/2607.27674
