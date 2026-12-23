@@ -128,6 +128,30 @@ public final class GeneratorSets {
     }
 
     /**
+     * Loads a SINGLE generator document (one {@code .json} file with one named GeneratorSet) into a
+     * GenIndex — the facade case "one model + one generator json -> artifacts". The set is registered
+     * under its {@code name} (the resolution key) and its fragments under {@code self::id} /
+     * {@code <namespace>::id} / {@code <fileBase>::id}, exactly like a one-file gen partition.
+     */
+    public static GenIndex loadFile(Path genFile, String namespace) {
+        if (genFile == null || !Files.isRegularFile(genFile)) {
+            throw new GenException("not a generator file: " + genFile);
+        }
+        final GeneratorSetDefinition def = GeneratorSetDefinition.getInstance();
+        final LoadedGen loaded = loadOne(genFile, def);
+        final String name = loaded.set().getName();
+        if (name == null || name.isBlank()) {
+            throw new GenException("generator document without name (name is the resolution key): " + genFile);
+        }
+        final Map<String, GeneratorSet> byName = new LinkedHashMap<>();
+        byName.put(name, loaded.set());
+        final Map<String, TemplateNode> fragments = new LinkedHashMap<>();
+        final String fileBase = genFile.getFileName().toString().replaceAll("\\.json$", "");
+        collectFragments(loaded.rawRoot(), loaded.set(), namespace, fileBase, fragments);
+        return new GenIndex(byName, fragments, new ArrayList<>());
+    }
+
+    /**
      * Loads the gen partitions of a bundle <em>and its imported bundles</em> (generator-as-model.md
      * §4): the bundle's own {@code .woodbundle.json} {@code imports} are resolved through the given
      * {@link BundleResolver}; each resolved base bundle contributes its {@code gen} partition under

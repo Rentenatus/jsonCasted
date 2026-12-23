@@ -625,6 +625,7 @@ public class GeneratorEngine {
             JsonRepo repoCtx, String packageDecl) {
         final GenContext ctx = new GenContext();
         ctx.set("model", descriptor);
+        ctx.set("modelName", descriptor.getModelName()); // MODEL scope: usable as ${modelName} in any template
         ctx.set("kind", rule.getKind());
         ctx.set("packagePath", packageSegments(packageDecl));
         ctx.set("packageDecl", packageDecl);

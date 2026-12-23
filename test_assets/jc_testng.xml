@@ -66,6 +66,7 @@
     <class name="de.jare.jsoncasted.gen.GeneratorEngineNGTest"/>
     <class name="de.jare.jsoncasted.gen.CalculatorNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.GeneratorKeyWiringNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.GenFacadeNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.GeneratorBundleImportNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.MergeEngineNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteStructuralDiffNGTest"/>
