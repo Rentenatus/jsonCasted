@@ -435,13 +435,23 @@ public class GeneratorEngine {
         if (repo != null && repo.getContents() != null) {
             final List<JsonTypeDescriptor> result = new ArrayList<>();
             for (Object c : repo.getContents()) {
-                if (c instanceof JsonTypeDescriptor td && matches(selector, descriptor, td)) {
+                if (c instanceof JsonTypeDescriptor td && generatable(td) && matches(selector, descriptor, td)) {
                     result.add(td);
                 }
             }
             return result;
         }
         return ownTypes(descriptor, selector);
+    }
+
+    /**
+     * True for types a generator may emit a file for: not a flat-map basic/external type, and a plain
+     * class-file name — generic ({@code Foo<String>}) and array ({@code Foo[]}) type references are
+     * links into the flat map, not generatable compilation units.
+     */
+    private static boolean generatable(JsonTypeDescriptor td) {
+        final String name = td.getTypeName();
+        return !JsonModelDescriptor.staysInFlatMap(td, name) && name.indexOf('<') < 0 && name.indexOf('[') < 0;
     }
 
     private static void collectRepos(JsonRepo repo, List<Object> out) {
@@ -493,7 +503,7 @@ public class GeneratorEngine {
                     || (repos.isEmpty()
                         && !JsonModelDescriptor.staysInFlatMap(t, name)
                         && !BASIC_NAMES.contains(name));
-            if (own && matches(selector, descriptor, t)) {
+            if (own && generatable(t) && matches(selector, descriptor, t)) {
                 result.add(t);
             }
         }
@@ -1031,7 +1041,14 @@ public class GeneratorEngine {
         final String ownPackage = String.valueOf(ctx.resolve("packageDecl"));
         final String targetPackage = packageOf(descriptor, s);
         if (!targetPackage.isBlank() && !targetPackage.equals(ownPackage)) {
-            doc.imports.add(s);
+            // an import names the raw class only — strip generic args and array brackets
+            // ('import a.b.Foo<String>[];' is illegal Java)
+            int cut = s.length();
+            final int g = s.indexOf('<');
+            final int a = s.indexOf('[');
+            if (g >= 0) cut = Math.min(cut, g);
+            if (a >= 0) cut = Math.min(cut, a);
+            doc.imports.add(s.substring(0, cut));
         }
     }
 

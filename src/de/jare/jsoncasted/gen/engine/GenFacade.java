@@ -46,7 +46,20 @@ public final class GenFacade {
         final GeneratorSets.GenIndex index = Files.isDirectory(genFileOrDir)
                 ? GeneratorSets.loadFromDir(genFileOrDir, null)
                 : GeneratorSets.loadFile(genFileOrDir, null);
-        return new GeneratorEngine().generate(descriptor, index);
+        // facade fallback: a model without a generators map + exactly one generator document
+        // -> that single set is the default for every level repo
+        final java.util.function.Function<String, de.jare.jsoncasted.gen.GeneratorSet> resolver;
+        if (descriptor.getGenerators() == null || descriptor.getGenerators().isEmpty()) {
+            if (index.setsByName().size() == 1) {
+                final de.jare.jsoncasted.gen.GeneratorSet only = index.setsByName().values().iterator().next();
+                resolver = k -> only;
+            } else {
+                resolver = index::require;
+            }
+        } else {
+            resolver = index::require;
+        }
+        return new GeneratorEngine().generate(descriptor, resolver);
     }
 
     /**
