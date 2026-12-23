@@ -69,12 +69,16 @@ public final class LiteThreeWayMerger {
         merged.setSourceFile(theirs.getSourceFile());
         merged.setImports(mergeImports(ours, theirs));
         merged.setErrors(theirs.getErrors() != null ? new ArrayList<>(theirs.getErrors()) : new ArrayList<>());
+        // crash regions of the user file: members/types overlapping a lite-parser ErrorNode are
+        // pinned verbatim to theirs (LiteDiagnostics) instead of being merged or skipping the file
+        final Set<String> crash = LiteDiagnostics.crashPaths(theirs);
         merged.setTypes(mergeTypes(
                 base == null ? null : base.getTypes(),
                 ours.getTypes(),
                 theirs.getTypes(),
                 "",
-                conflicts));
+                conflicts,
+                crash));
         return new MergeResult(merged, conflicts, additiveOnly);
     }
 
@@ -107,7 +111,7 @@ public final class LiteThreeWayMerger {
     // ------------------------------------------------------------------
 
     private static List<TypeDecl> mergeTypes(List<TypeDecl> base, List<TypeDecl> ours, List<TypeDecl> theirs,
-            String prefix, List<MergeConflict> conflicts) {
+            String prefix, List<MergeConflict> conflicts, Set<String> crash) {
         final Map<String, TypeDecl> bm = index(base, LiteNorm::typeKey);
         final Map<String, TypeDecl> om = index(ours, LiteNorm::typeKey);
         final Map<String, TypeDecl> tm = index(theirs, LiteNorm::typeKey);
@@ -120,7 +124,7 @@ public final class LiteThreeWayMerger {
                 }
                 final String k = LiteNorm.typeKey(t);
                 done.add(k);
-                final TypeDecl r = decideType(k, bm.get(k), om.get(k), t, prefix, conflicts);
+                final TypeDecl r = decideType(k, bm.get(k), om.get(k), t, prefix, conflicts, crash);
                 if (r != null) {
                     result.add(r);
                 }
@@ -135,7 +139,7 @@ public final class LiteThreeWayMerger {
                 if (done.contains(k)) {
                     continue;
                 }
-                final TypeDecl r = decideType(k, bm.get(k), o, tm.get(k), prefix, conflicts);
+                final TypeDecl r = decideType(k, bm.get(k), o, tm.get(k), prefix, conflicts, crash);
                 if (r != null) {
                     result.add(r);
                 }
@@ -145,8 +149,14 @@ public final class LiteThreeWayMerger {
     }
 
     private static TypeDecl decideType(String key, TypeDecl b, TypeDecl o, TypeDecl t, String prefix,
-            List<MergeConflict> conflicts) {
+            List<MergeConflict> conflicts, Set<String> crash) {
         final String path = prefix + key;
+        if (t != null && crash.contains(path)) {
+            // the user's type (header region) has parse errors: pin it verbatim, never merge into it
+            conflicts.add(new MergeConflict(path, MergeConflict.Rule.CRASH_REGION,
+                    MergeConflict.Resolution.KEEP_USER, "type region has lite-parser recovery errors — pinned to user version"));
+            return t;
+        }
         if (o != null) {
             if (b == null) {
                 if (t == null) {
@@ -159,7 +169,7 @@ public final class LiteThreeWayMerger {
                             MergeConflict.Resolution.KEEP_USER,
                             "gen and user added the same type with different headers"));
                 }
-                return mergeType(null, o, t, path, conflicts);
+                return mergeType(null, o, t, path, conflicts, crash);
             }
             // type-level conflicts are about the HEADER only (extends/implements/annotations/…) —
             // member changes are merged member-wise below, not a type conflict
@@ -177,7 +187,7 @@ public final class LiteThreeWayMerger {
                 conflicts.add(new MergeConflict(path, MergeConflict.Rule.BOTH_CHANGED,
                         MergeConflict.Resolution.KEEP_USER, "gen changed the type header, user changed it too"));
             }
-            return mergeType(b, o, t, path, conflicts);
+            return mergeType(b, o, t, path, conflicts, crash);
         }
         if (b != null) {
             // removed by gen
@@ -225,7 +235,7 @@ public final class LiteThreeWayMerger {
     }
 
     /** merge one type that exists in all three (or gen+user) versions; result starts from the user's copy. */
-    private static TypeDecl mergeType(TypeDecl b, TypeDecl o, TypeDecl t, String path, List<MergeConflict> conflicts) {
+    private static TypeDecl mergeType(TypeDecl b, TypeDecl o, TypeDecl t, String path, List<MergeConflict> conflicts, Set<String> crash) {
         final TypeDecl merged = shallowCopy(t != null ? t : o);
         if (b != null && o != null && t != null) {
             final boolean genSigChanged = !LiteNorm.typeSig(o).equals(LiteNorm.typeSig(b));
@@ -244,14 +254,14 @@ public final class LiteThreeWayMerger {
         merged.setMethods(mergeMembers(
                 b == null ? null : b.getMethods(), o == null ? null : o.getMethods(),
                 t == null ? null : t.getMethods(), path + ".",
-                LiteNorm::methodKey, LiteNorm::methodSig, LiteNorm::methodBody, conflicts));
+                LiteNorm::methodKey, LiteNorm::methodSig, LiteNorm::methodBody, conflicts, crash));
         merged.setFields(mergeMembers(
                 b == null ? null : b.getFields(), o == null ? null : o.getFields(),
                 t == null ? null : t.getFields(), path + ".",
-                LiteNorm::fieldKey, LiteNorm::fieldSig, LiteNorm::fieldInit, conflicts));
+                LiteNorm::fieldKey, LiteNorm::fieldSig, LiteNorm::fieldInit, conflicts, crash));
         merged.setNestedTypes(mergeTypes(
                 b == null ? null : b.getNestedTypes(), o == null ? null : o.getNestedTypes(),
-                t == null ? null : t.getNestedTypes(), path + ".", conflicts));
+                t == null ? null : t.getNestedTypes(), path + ".", conflicts, crash));
         return merged;
     }
 
@@ -279,7 +289,7 @@ public final class LiteThreeWayMerger {
 
     private static <M> List<M> mergeMembers(List<M> base, List<M> ours, List<M> theirs, String prefix,
             Function<M, String> keyOf, Function<M, String> sigOf, Function<M, String> bodyOf,
-            List<MergeConflict> conflicts) {
+            List<MergeConflict> conflicts, Set<String> crash) {
         final Map<String, M> bm = index(base, keyOf);
         final Map<String, M> om = index(ours, keyOf);
         final Map<String, M> tm = index(theirs, keyOf);
@@ -292,7 +302,7 @@ public final class LiteThreeWayMerger {
                 }
                 final String k = keyOf.apply(t);
                 done.add(k);
-                final M r = decide(k, bm.get(k), om.get(k), t, prefix, sigOf, bodyOf, conflicts);
+                final M r = decide(k, bm.get(k), om.get(k), t, prefix, sigOf, bodyOf, conflicts, crash);
                 if (r != null) {
                     result.add(r);
                 }
@@ -307,7 +317,7 @@ public final class LiteThreeWayMerger {
                 if (done.contains(k)) {
                     continue;
                 }
-                final M r = decide(k, bm.get(k), o, tm.get(k), prefix, sigOf, bodyOf, conflicts);
+                final M r = decide(k, bm.get(k), o, tm.get(k), prefix, sigOf, bodyOf, conflicts, crash);
                 if (r != null) {
                     result.add(r);
                 }
@@ -317,8 +327,15 @@ public final class LiteThreeWayMerger {
     }
 
     private static <M> M decide(String key, M b, M o, M t, String prefix,
-            Function<M, String> sigOf, Function<M, String> bodyOf, List<MergeConflict> conflicts) {
+            Function<M, String> sigOf, Function<M, String> bodyOf, List<MergeConflict> conflicts,
+            Set<String> crash) {
         final String path = prefix + key;
+        if (t != null && crash.contains(path)) {
+            // the user's member overlaps a lite-parser ErrorNode: pin it verbatim, never merge into it
+            conflicts.add(new MergeConflict(path, MergeConflict.Rule.CRASH_REGION,
+                    MergeConflict.Resolution.KEEP_USER, "member region has lite-parser recovery errors — pinned to user version"));
+            return t;
+        }
         if (o != null) {
             if (b == null) {
                 if (t == null) {

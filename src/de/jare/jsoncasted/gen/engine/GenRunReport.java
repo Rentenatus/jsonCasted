@@ -26,6 +26,7 @@ public class GenRunReport {
     public static final String GEN_MERGE_ERROR = "gen.merge.error";
     public static final String GEN_MERGE_CONFLICT = "gen.merge.conflict";
     public static final String GEN_MERGE_ADDITIVE = "gen.merge.additive";
+    public static final String GEN_MERGE_AGENT = "gen.merge.agent";
 
     /** one marker row: where (file path) + what (severity/code/message). */
     public record MarkerEntry(String path, Severity severity, String code, String message) {
@@ -36,6 +37,8 @@ public class GenRunReport {
         OK,
         /** merged additive-only: no sidecar existed, nothing was deleted/overwritten */
         OK_ADDITIVE,
+        /** merged; the OPEN conflicts were resolved by the phase-2 merge agent (agentMerge=true) */
+        OK_AGENT,
         /** new file created (no previous target file) */
         CREATED,
         /** file skipped, old content kept (unparseable theirs/ours or unparseable merge result) */
@@ -120,6 +123,10 @@ public class GenRunReport {
             }
             for (String c : f.getConflicts()) {
                 out.add(new MarkerEntry(f.getRelativePath(), Severity.WARNING, GEN_MERGE_CONFLICT, c));
+            }
+            if (f.getStatus() == Status.OK_AGENT) {
+                out.add(new MarkerEntry(f.getRelativePath(), Severity.INFO, GEN_MERGE_AGENT,
+                        "OPEN conflicts resolved by the phase-2 merge agent: " + f.getNote()));
             }
             if (f.getStatus() == Status.OK_ADDITIVE) {
                 out.add(new MarkerEntry(f.getRelativePath(), Severity.INFO, GEN_MERGE_ADDITIVE,

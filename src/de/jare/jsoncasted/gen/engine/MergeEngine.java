@@ -9,6 +9,7 @@ package de.jare.jsoncasted.gen.engine;
 import de.jare.javaparser.lite.JavaLiteParserService;
 import de.jare.javaparser.lite.JavaLitePrinter;
 import de.jare.javaparser.lite.LiteCompilationUnit;
+import de.jare.javaparser.lite.merge.LiteDiagnostics;
 import de.jare.javaparser.lite.merge.LiteNorm;
 import de.jare.javaparser.lite.merge.LiteThreeWayMerger;
 import de.jare.javaparser.lite.merge.MergeConflict;
@@ -43,8 +44,11 @@ import java.util.List;
  *   <li>write atomically (temp file + move); on success the sidecar is updated to the new ours.</li>
  * </ul>
  *
- * The phase-2 agent (harness quest for {@code OPEN} conflicts when {@code settings.agentMerge}) is
- * deliberately not part of this engine.
+ * The phase-2 agent is hooked via the whitebox SPI {@link MergeAgent}: when a run passes
+ * {@code agentMerge = true} (from {@code settings.agentMerge}) and an agent is available, all
+ * conflicts except CRASH_REGION are marked OPEN and handed to the agent per file; a parseable
+ * agent result is written as {@link GenRunReport.Status#OK_AGENT}, anything else falls back to
+ * the deterministic KEEP_USER result - the never-leave-uncompilable-code guarantee stays.
  *
  * @author Janusch Rentenatus
  */
@@ -54,6 +58,19 @@ public final class MergeEngine {
     public static final String SIDECAR_FOLDER = ".gen";
     /** Sidecar suffix appended to the target file's relative path. */
     public static final String BASE_SUFFIX = ".base";
+
+    /** Registered default phase-2 agent (whitebox, analogous to the LlmBackend injection); null = none. */
+    private static volatile MergeAgent defaultAgent;
+
+    /** Registers the default {@link MergeAgent} used by runs with {@code agentMerge = true} (whitebox). */
+    public static void setMergeAgent(MergeAgent agent) {
+        defaultAgent = agent;
+    }
+
+    /** The registered default {@link MergeAgent}, null when none. */
+    public static MergeAgent getMergeAgent() {
+        return defaultAgent;
+    }
 
     private MergeEngine() {
     }
@@ -68,23 +85,38 @@ public final class MergeEngine {
      */
     public static GenRunReport merge(List<GenArtifact> artifacts, File targetRoot, File sidecarDir, Charset charset)
             throws IOException {
+        return merge(artifacts, targetRoot, sidecarDir, charset, false, null);
+    }
+
+    /**
+     * Merges the given MERGE-mode artifacts into {@code targetRoot} and returns the run report.
+     * Phase-2 agent: when {@code agentMerge} is set and {@code agent} (or the registered default)
+     * is available, every conflict with rule != CRASH_REGION is marked
+     * {@link MergeConflict.Resolution#OPEN} and handed to the agent as a {@link MergeAgentRequest};
+     * a parseable agent result is written with status {@link GenRunReport.Status#OK_AGENT}, anything
+     * else (null, exception, unparseable) falls back to the deterministic KEEP_USER result.
+     */
+    public static GenRunReport merge(List<GenArtifact> artifacts, File targetRoot, File sidecarDir, Charset charset,
+            boolean agentMerge, MergeAgent agent) throws IOException {
         final GenRunReport report = new GenRunReport();
         if (artifacts == null || artifacts.isEmpty()) {
             return report;
         }
+        final MergeAgent effective = agent != null ? agent : defaultAgent;
+        final boolean useAgent = agentMerge && effective != null;
         final Path root = targetRoot.toPath().normalize();
         final Path sidecarRoot = sidecarDir.toPath().normalize();
         // deterministic order
         final List<GenArtifact> sorted = new ArrayList<>(artifacts);
         sorted.sort(Comparator.comparing(GenArtifact::getRelativePath));
         for (GenArtifact artifact : sorted) {
-            mergeOne(artifact, root, sidecarRoot, charset, report);
+            mergeOne(artifact, root, sidecarRoot, charset, report, useAgent, effective);
         }
         return report;
     }
 
     private static void mergeOne(GenArtifact artifact, Path root, Path sidecarRoot, Charset charset,
-            GenRunReport report) throws IOException {
+            GenRunReport report, boolean agentMerge, MergeAgent agent) throws IOException {
         final String rel = artifact.getRelativePath();
         final Path out = root.resolve(rel).normalize();
         if (!out.startsWith(root)) {
@@ -106,11 +138,14 @@ public final class MergeEngine {
 
         final String theirsText = Files.readString(out, charset);
         final LiteCompilationUnit theirs = JavaLiteParserService.parse(theirsText);
-        if (LiteNorm.hasErrors(theirs)) {
+        if (LiteDiagnostics.hasUnitErrors(theirs)) {
+            // unit-level recovery errors cannot be localized to a member -> whole file stays untouched
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, List.of(), false,
-                    "theirs unparseable (" + errorCount(theirs) + " error nodes) — skipped, old content kept"));
+                    "theirs has unit-level parse errors (" + errorCount(theirs) + " error nodes) — skipped, old content kept"));
             return;
         }
+        // type/member-level errors of theirs are NOT a file skip: LiteThreeWayMerger pins the crash
+        // regions verbatim to the user version (MergeConflict.Rule.CRASH_REGION) and merges the rest
         final LiteCompilationUnit ours = JavaLiteParserService.parse(artifact.getContent());
         if (LiteNorm.hasErrors(ours)) {
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, List.of(), false,
@@ -118,12 +153,15 @@ public final class MergeEngine {
             return;
         }
         LiteCompilationUnit baseUnit = null;
+        String baseText = null;
         String note = "";
         if (Files.isRegularFile(base)) {
-            baseUnit = JavaLiteParserService.parse(Files.readString(base, charset));
+            baseText = Files.readString(base, charset);
+            baseUnit = JavaLiteParserService.parse(baseText);
             if (LiteNorm.hasErrors(baseUnit)) {
                 note = "sidecar unparseable — additive-only fallback";
                 baseUnit = null;
+                baseText = null;
             }
         } else {
             note = "no sidecar — additive-only fallback";
@@ -136,15 +174,56 @@ public final class MergeEngine {
         for (MergeConflict c : result.getConflicts()) {
             conflictStrings.add(c.toString());
         }
-        if (LiteNorm.hasErrors(check)) {
+        if (LiteDiagnostics.hasUnitErrors(check)) {
             report.add(new GenRunReport.FileReport(rel, mode, GenRunReport.Status.ERROR, conflictStrings, false,
-                    "merge result unparseable — aborted, old content kept"));
+                    "merge result has unit-level parse errors — aborted, old content kept"));
             return;
         }
-        writeAtomically(out, mergedText, charset);
-        writeAtomically(base, artifact.getContent(), charset);
-        final GenRunReport.Status status = result.isAdditiveOnly()
+        // type-level errors may survive in the merged file: they are the user's own crash regions,
+        // pinned verbatim and reported as CRASH_REGION conflicts
+        // phase-2 agent: mark all non-crash conflicts OPEN and let the agent resolve them;
+        // the deterministic mergedText stays the fallback and was verified parseable above
+        final List<MergeConflict> openConflicts;
+        if (agentMerge) {
+            openConflicts = new ArrayList<>();
+            for (MergeConflict c : result.getConflicts()) {
+                if (c.getRule() != MergeConflict.Rule.CRASH_REGION) {
+                    openConflicts.add(c.asOpen());
+                }
+            }
+        } else {
+            openConflicts = List.of();
+        }
+        String finalText = mergedText;
+        GenRunReport.Status status = result.isAdditiveOnly()
                 ? GenRunReport.Status.OK_ADDITIVE : GenRunReport.Status.OK;
+        if (!openConflicts.isEmpty() && agent != null && agent.isAvailable()) {
+            try {
+                final String agentText = agent.resolveOpenConflicts(new MergeAgentRequest(rel, baseText,
+                        artifact.getContent(), theirsText, mergedText, openConflicts,
+                        LiteDiagnostics.crashPaths(theirs), note));
+                if (agentText == null || agentText.isBlank()) {
+                    note = (note.isEmpty() ? "" : note + "; ")
+                            + "merge agent declined - deterministic result kept";
+                } else {
+                    final LiteCompilationUnit agentCheck = JavaLiteParserService.parse(agentText);
+                    if (LiteDiagnostics.hasUnitErrors(agentCheck)) {
+                        note = (note.isEmpty() ? "" : note + "; ")
+                                + "merge agent result unparseable - deterministic result kept";
+                    } else {
+                        finalText = agentText;
+                        status = GenRunReport.Status.OK_AGENT;
+                        note = (note.isEmpty() ? "" : note + "; ")
+                                + "OPEN conflicts resolved by merge agent (" + openConflicts.size() + ")";
+                    }
+                }
+            } catch (GenException e) {
+                note = (note.isEmpty() ? "" : note + "; ")
+                        + "merge agent failed: " + e.getMessage() + " - deterministic result kept";
+            }
+        }
+        writeAtomically(out, finalText, charset);
+        writeAtomically(base, artifact.getContent(), charset);
         report.add(new GenRunReport.FileReport(rel, mode, status, conflictStrings, true, note));
     }
 
