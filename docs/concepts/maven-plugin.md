@@ -81,6 +81,10 @@ plugin must NOT live inside jc (would create the cycle jc → harnes → jc) and
 | `mergeSidecarDir` | `${project.basedir}/.gen` | MERGE base sidecar — **must NOT be under `target/`**, else `mvn clean` loses the base and merge degrades to additive |
 | `encoding` | `${project.build.sourceEncoding}` | file encoding |
 | `failOnError` | `true` | descriptor validation ERROR / merge conflicts → `MojoFailureException` |
+| `agentMerge` | `false` | harness phase-2 agent for OPEN merge conflicts (optional harnes dep) |
+| `profile` | — | `-Djsoncasted.profile=<name>`: a persisted run profile from `.woodbundle.json` `genRuns[]` (`GenRunProfile`), applied via `GenOptions.withProfile` |
+| `generators` | — | `-Djsoncasted.generators=pojo,pojoenum`: comma-separated `onlyKeys` — run only these generator keys |
+| `model` | — | `-Djsoncasted.model=model/other_model.json`: override of the `_woodModel.fileName` taken from the bundle main |
 | `llm.*` | — | optional LLM calculator settings (GeneratorSettings/LlmConfig); offline deterministic default |
 | `skip` | `false` | standard skip flag |
 
