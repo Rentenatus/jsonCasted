@@ -72,6 +72,7 @@
     <class name="de.jare.jsoncasted.gen.engine.MergeEngineNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.MergeAgentNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.GenServiceNGTest"/>
+    <class name="de.jare.jsoncasted.gen.engine.GenRunProfileNGTest"/>
     <class name="de.jare.jsoncasted.gen.engine.DepSortNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteStructuralDiffNGTest"/>
     <class name="de.jare.javaparser.lite.merge.LiteThreeWayMergerNGTest"/>

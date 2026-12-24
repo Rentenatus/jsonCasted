@@ -24,11 +24,13 @@ public class BundleDescriptor {
     private List<String> files;
     private List<String> protectedFiles;
     private List<BundleImport> imports;
+    private List<GenRunProfile> genRuns;
 
     public BundleDescriptor() {
         this.files = new ArrayList<>();
         this.protectedFiles = new ArrayList<>();
         this.imports = new ArrayList<>();
+        this.genRuns = new ArrayList<>();
     }
 
     public BundleDescriptor(String name, String main) {
@@ -38,6 +40,7 @@ public class BundleDescriptor {
         this.files.add(main);
         this.protectedFiles = new ArrayList<>();
         this.imports = new ArrayList<>();
+        this.genRuns = new ArrayList<>();
     }
 
     public String getName() {
@@ -76,6 +79,31 @@ public class BundleDescriptor {
 
     public void setImports(List<BundleImport> imports) {
         this.imports = imports;
+    }
+
+    /** Persisted, repeatable generator runs of this bundle ({@code genRuns[]}, see {@link GenRunProfile}). */
+    public List<GenRunProfile> getGenRuns() {
+        if (genRuns == null) {
+            genRuns = new ArrayList<>();
+        }
+        return genRuns;
+    }
+
+    public void setGenRuns(List<GenRunProfile> genRuns) {
+        this.genRuns = genRuns;
+    }
+
+    /** @return the profile with the given name, or null when absent. */
+    public GenRunProfile genRun(String name) {
+        if (name == null) {
+            return null;
+        }
+        for (GenRunProfile p : getGenRuns()) {
+            if (name.equals(p.getName())) {
+                return p;
+            }
+        }
+        return null;
     }
 
     public boolean hasFile(String fileName) {
