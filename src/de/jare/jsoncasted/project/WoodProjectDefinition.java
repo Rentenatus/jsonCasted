@@ -59,12 +59,26 @@ public class WoodProjectDefinition implements JsonItemDefinition {
         bundleImport.addField("version", asString).addAnnotation(JsonAnnotation.doc("Dependency import: pinned version from the local bundle repository."));
         bundleImport.addAnnotation(JsonAnnotation.doc("One import of the bundle, either path (reactor) or version (dependency); item optionally selects the imported resource."));
 
+        // persisted, repeatable generator runs of the bundle (genRuns[]): a named profile the wjj UI,
+        // the maven plugin (-Djsoncasted.profile=...) or GenService.runGenProfile can apply on a run
+        final JsonClass keyBinding = model.newJsonReflect(GenRunProfile.KeyBinding.class, true);
+        keyBinding.addField("repo", asString).addAnnotation(JsonAnnotation.doc("Level repo key, e.g. classes or enums."));
+        keyBinding.addField("key", asString).addAnnotation(JsonAnnotation.doc("GeneratorSet name key the repo is rebound to for this run."));
+        final JsonClass genRunProfile = model.newJsonReflect(GenRunProfile.class, true);
+        genRunProfile.addField(JsonTerms.TERM_NAME, asString).addAnnotation(JsonAnnotation.doc("Profile name - the run identity for the UI dropdown, -Djsoncasted.profile and GenService.runGenProfile."));
+        genRunProfile.addField("model", asString).addAnnotation(JsonAnnotation.doc("Optional: override of the _woodModel.fileName taken from the bundle main - which descriptor/model JSON this run generates from."));
+        genRunProfile.addField("keys", keyBinding, LIST).addAnnotation(JsonAnnotation.doc("Optional: entry-wise override of the descriptor's generators map (level repo -> GeneratorSet name key)."));
+        genRunProfile.addField("onlyKeys", asString, LIST).addAnnotation(JsonAnnotation.doc("Optional: restrict the run to these generator keys; level repos resolving to another key are skipped."));
+        genRunProfile.addField("agentMerge", asBoolean).addAnnotation(JsonAnnotation.doc("Optional: override of the agentMerge flag (harness agent resolves OPEN merge conflicts)."));
+        genRunProfile.addAnnotation(JsonAnnotation.doc("One persisted generator run of this bundle."));
+
         bundleRoot = model.newJsonReflect(BundleDescriptor.class, true);
         bundleRoot.addField(JsonTerms.TERM_NAME, asString).addAnnotation(JsonAnnotation.doc("Display and import identity within the project, defaults to the folder name."));
         bundleRoot.addField("main", asString).addAnnotation(JsonAnnotation.doc("The entry point file a double-click opens."));
         bundleRoot.addField("files", asString, LIST).addAnnotation(JsonAnnotation.doc("The JSON files of this bundle, relative names only."));
         bundleRoot.addField("protected", asString, LIST).addAnnotation(JsonAnnotation.doc("Protected files of this bundle: temporary read-only fence per declared file, opens as a read-only view until removed."));
         bundleRoot.addField(JsonTerms.TERM_IMPORTS, bundleImport, LIST).addAnnotation(JsonAnnotation.doc("Imports of this bundle, path or version based."));
+        bundleRoot.addField("genRuns", genRunProfile, LIST).addAnnotation(JsonAnnotation.doc("Persisted generator run profiles (GenRunProfile): repeatable named runs applicable via UI, CLI or GenService.runGenProfile."));
         bundleRoot.addAnnotation(JsonAnnotation.doc("Bundle descriptor: a folder of JSON files with one identity."));
         bundleRoot.addAnnotation(JsonAnnotation.editString("${name}"));
 

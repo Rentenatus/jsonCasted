@@ -244,6 +244,20 @@ public class JsonTypeDescriptor implements de.jare.jsoncasted.model.item.JsonAnn
     }
 
     /**
+     * Enum constants of a freely modeled enum type (the {@link #getPermittedValues() permittedValues}
+     * <b>values</b> = the names, in declaration order) as a list — the generator
+     * {@code ForEach path="enumLiterals"} iterates this (loop variable {@code enumLiteral}).
+     *
+     * @return the enum constant names, empty for non-enum types.
+     */
+    public List<String> getEnumLiterals() {
+        if (permittedValues == null || permittedValues.isEmpty()) {
+            return List.of();
+        }
+        return new ArrayList<>(permittedValues.values());
+    }
+
+    /**
      * Returns all fields (constructor params + regular fields).
      *
      * @return unmodifiable list of all field descriptors.

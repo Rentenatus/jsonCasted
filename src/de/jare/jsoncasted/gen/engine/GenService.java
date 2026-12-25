@@ -21,8 +21,12 @@ import java.io.File;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Logger;
 
 /**
@@ -44,7 +48,16 @@ public final class GenService {
     /** Options of one {@link #runGen} call. */
     public record GenOptions(Path bundleDir, File projectRoot, File targetRootM2, File srcRootM1a,
                              File sidecarDir, String encoding, boolean failOnError, boolean agentMerge,
-                             MergeAgent mergeAgent) {
+                             MergeAgent mergeAgent, String modelFileName,
+                             Map<String, String> generatorKeyOverrides, Set<String> onlyKeys) {
+
+        /** Legacy 9-arg constructor: no model/key overrides (descriptor's own binding applies). */
+        public GenOptions(Path bundleDir, File projectRoot, File targetRootM2, File srcRootM1a,
+                          File sidecarDir, String encoding, boolean failOnError, boolean agentMerge,
+                          MergeAgent mergeAgent) {
+            this(bundleDir, projectRoot, targetRootM2, srcRootM1a, sidecarDir, encoding,
+                    failOnError, agentMerge, mergeAgent, null, null, null);
+        }
 
         /** Defaults per maven-plugin.md §5: everything below the bundle dir. */
         public static GenOptions defaults(Path bundleDir) {
@@ -54,6 +67,33 @@ public final class GenService {
                     new File(b, "src/main/java"),
                     new File(b, ".gen"),
                     "UTF-8", true, false, null);
+        }
+
+        /**
+         * Applies a persisted {@link GenRunProfile} (`.woodbundle.json` → {@code genRuns[]}) on top of
+         * these options: {@code model} overrides the model file, {@code keys} the descriptor's
+         * generators map (entry-wise), {@code onlyKeys} restricts the run, {@code agentMerge} the flag.
+         */
+        public GenOptions withProfile(de.jare.jsoncasted.project.GenRunProfile p) {
+            if (p == null) {
+                return this;
+            }
+            Map<String, String> keys = generatorKeyOverrides;
+            final Map<String, String> profileKeys = p.keysAsMap();
+            if (!profileKeys.isEmpty()) {
+                keys = new LinkedHashMap<>(profileKeys);
+                if (generatorKeyOverrides != null) {
+                    keys.putAll(generatorKeyOverrides); // explicit call-site overrides win
+                }
+            }
+            final Set<String> only = p.getOnlyKeys() == null || p.getOnlyKeys().isEmpty()
+                    ? onlyKeys
+                    : new LinkedHashSet<>(p.getOnlyKeys());
+            return new GenOptions(bundleDir, projectRoot, targetRootM2, srcRootM1a, sidecarDir, encoding,
+                    failOnError, p.getAgentMerge() != null ? p.getAgentMerge() : agentMerge,
+                    mergeAgent,
+                    p.getModel() != null && !p.getModel().isBlank() ? p.getModel() : modelFileName,
+                    keys, only);
         }
     }
 
@@ -78,12 +118,19 @@ public final class GenService {
                 .loadBundleDescriptor(bundleDir.toFile()).getMain();
         final JsonBundle bundle = JsonBundle.open(new File(bundleDir.toFile(), mainName),
                 resolver, JsonDebugLevel.SIMPLE);
-        final String modelPath = de.jare.jsoncasted.io.convertservice.WoodElementResolver
-                .extractDescriptionFilePath(bundle.getMainResource());
+        String modelPath = o.modelFileName();
         if (modelPath == null || modelPath.isBlank()) {
-            throw new GenException("bundle main " + bundleDir + " has no _woodModel.fileName entry");
+            modelPath = de.jare.jsoncasted.io.convertservice.WoodElementResolver
+                    .extractDescriptionFilePath(bundle.getMainResource());
+        }
+        if (modelPath == null || modelPath.isBlank()) {
+            throw new GenException("bundle main " + bundleDir + " has no _woodModel.fileName entry"
+                    + " and no modelFileName override given");
         }
         final Path descFile = bundleDir.resolve(modelPath).normalize();
+        if (!java.nio.file.Files.isRegularFile(descFile)) {
+            throw new GenException("model descriptor file not found in bundle " + bundleDir + ": " + modelPath);
+        }
         final JsonModelDescriptor descriptor = JsonModelDescriptorReader.read(descFile);
 
         final DescriptorValidationRunner runner = new DescriptorValidationRunner();
@@ -98,7 +145,8 @@ public final class GenService {
         }
 
         final GeneratorEngine engine = new GeneratorEngine();
-        final List<GenArtifact> artifacts = engine.generate(descriptor, index);
+        final List<GenArtifact> artifacts = engine.generate(descriptor, index,
+                o.generatorKeyOverrides(), o.onlyKeys());
         final List<GenArtifact> m2 = new ArrayList<>();
         final List<GenArtifact> m1a = new ArrayList<>();
         for (GenArtifact a : artifacts) {
@@ -121,5 +169,25 @@ public final class GenService {
             }
         }
         return report;
+    }
+
+    /**
+     * Runs a persisted {@link de.jare.jsoncasted.project.GenRunProfile} (`.woodbundle.json` →
+     * {@code genRuns[]}, matched by name) on top of the given base options — the repeatable,
+     * bundle-declared variant of {@link #runGen}.
+     *
+     * @throws GenException when no profile with that name exists in the bundle descriptor
+     */
+    public static GenRunReport runGenProfile(GenOptions base, String profileName) throws Exception {
+        Objects.requireNonNull(base, "base");
+        final de.jare.jsoncasted.project.BundleDescriptor bd = new de.jare.jsoncasted.project.ProjectFileService()
+                .loadBundleDescriptor(base.bundleDir().toFile());
+        final de.jare.jsoncasted.project.GenRunProfile p = bd.genRun(profileName);
+        if (p == null) {
+            throw new GenException("no genRuns profile '" + profileName + "' in "
+                    + new File(base.bundleDir().toFile(), ".woodbundle.json")
+                    + " — declared: " + bd.getGenRuns().stream().map(G -> G.getName()).toList());
+        }
+        return runGen(base.withProfile(p));
     }
 }

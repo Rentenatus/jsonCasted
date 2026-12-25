@@ -141,11 +141,30 @@ public class GeneratorEngine {
      */
     public List<GenArtifact> generate(JsonModelDescriptor descriptor,
             java.util.function.Function<String, GeneratorSet> keyResolver) {
+        return generate(descriptor, keyResolver, null, null);
+    }
+
+    /**
+     * Bundle-level entry point with per-run overrides (GenService.GenOptions, gen run profiles in
+     * `.woodbundle.json`): {@code generatorsOverride} replaces the descriptor's {@code generators}
+     * map entry-wise (null/empty = descriptor map as-is); {@code onlyKeys} restricts the run to
+     * level repos whose resolved key is in the set (null/empty = all repos of the map run).
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor,
+            java.util.function.Function<String, GeneratorSet> keyResolver,
+            Map<String, String> generatorsOverride, Set<String> onlyKeys) {
         if (descriptor == null || keyResolver == null) {
             throw new GenException("descriptor and keyResolver must not be null");
         }
         final Map<String, String> gens = descriptor.getGenerators();
-        if (gens == null || gens.isEmpty()) {
+        final Map<String, String> effective = new java.util.HashMap<>();
+        if (gens != null) {
+            effective.putAll(gens);
+        }
+        if (generatorsOverride != null) {
+            effective.putAll(generatorsOverride);
+        }
+        if (effective.isEmpty()) {
             final GeneratorSet fallback = keyResolver.apply(null);
             if (fallback == null) {
                 throw new GenException("no default generator set: resolver returned null for the null key"
@@ -162,7 +181,10 @@ public class GeneratorEngine {
             if (repoKey == null) {
                 continue;
             }
-            final String key = descriptor.generatorKeyOf(repoKey);
+            final String key = effective.get(repoKey);
+            if (onlyKeys != null && !onlyKeys.isEmpty() && (key == null || !onlyKeys.contains(key))) {
+                continue; // run restriction: this level repo's set is not selected
+            }
             final GeneratorSet set = keyResolver.apply(key);
             if (set == null) {
                 throw new GenException("unknown generator key '" + key + "' for level repo '" + repoKey
@@ -191,10 +213,20 @@ public class GeneratorEngine {
      * may live in an imported (base) generator bundle ({@code "baseBundle::42"}).
      */
     public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSets.GenIndex index) {
+        return generate(descriptor, index, null, null);
+    }
+
+    /**
+     * Bundle-level entry point with per-run overrides (see the keyResolver overload):
+     * {@code generatorsOverride} replaces descriptor map entries, {@code onlyKeys} restricts the run.
+     */
+    public List<GenArtifact> generate(JsonModelDescriptor descriptor, GeneratorSets.GenIndex index,
+            Map<String, String> generatorsOverride, Set<String> onlyKeys) {
         if (index == null) {
             throw new GenException("gen index must not be null");
         }
-        return withFragments(index.fragments()).generate(descriptor, index::require);
+        return withFragments(index.fragments()).generate(descriptor, index::require,
+                generatorsOverride, onlyKeys);
     }
 
     /** A copy of this engine with the given fragment map merged in (RefNode link → fragment). */
