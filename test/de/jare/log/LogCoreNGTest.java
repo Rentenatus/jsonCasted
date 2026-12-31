@@ -6,8 +6,14 @@
  */
 package de.jare.log;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import static org.testng.Assert.*;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
@@ -218,6 +224,44 @@ public class LogCoreNGTest {
         final LogEntry withDetail = entry(2, "GEO", 4, "boom");
         withDetail.setDetail("java.lang.RuntimeException: x");
         assertEquals(Log.format(withDetail), "GEO STEP5> boom | java.lang.RuntimeException: x");
+    }
+
+    @Test
+    public void testConcurrentLogging() throws Exception {
+        final Log log = Log.get();
+        log.reset();
+        log.setConsoleEnabled(false);
+        log.setDefaultMinSeverity(0); // record everything
+        final int threads = 8;
+        final int perThread = 500;
+        final int total = threads * perThread;
+        final ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            final List<Future<?>> futures = new ArrayList<>();
+            for (int t = 0; t < threads; t++) {
+                final String cat = "T" + t;
+                futures.add(pool.submit(() -> {
+                    for (int i = 0; i < perThread; i++) {
+                        Log.info(cat, "m" + i);
+                    }
+                }));
+            }
+            for (final Future<?> f : futures) {
+                f.get(); // propagate assertion errors / exceptions
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        final List<LogEntry> entries = log.getBuffer().getEntries();
+        assertEquals(entries.size(), total, "buffer cap " + log.getBuffer().getMaxEntries() + " must exceed " + total);
+        final Set<Long> seqs = new HashSet<>();
+        for (final LogEntry e : entries) {
+            assertTrue(seqs.add(e.getSequence()), "duplicate click sequence " + e.getSequence());
+        }
+        assertEquals(seqs.size(), total);
+        for (long i = 0; i < total; i++) {
+            assertTrue(seqs.contains(i), "missing click sequence " + i);
+        }
     }
 
     @Test

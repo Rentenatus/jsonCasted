@@ -24,6 +24,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -89,7 +90,8 @@ public final class Log {
     }
 
     private final LogBuffer buffer = new LogBuffer();
-    private final Map<String, Integer> minSeverityByCategory = new HashMap<>();
+    // concurrent map: getMinSeverity/isEnabled read it outside the lock (e.g. from the JUL bridge)
+    private final Map<String, Integer> minSeverityByCategory = new ConcurrentHashMap<>();
     private final AtomicLong sequenceCounter = new AtomicLong(0L);
     private final List<LogMeasureDefinition> measureDefs = new CopyOnWriteArrayList<>();
     private final List<LogMeasurement> measurements = new CopyOnWriteArrayList<>();
