@@ -1,17 +1,22 @@
 # Logger Concept (jc) — `de.jare.log`: runtime logging + trigger measurements, JSON-persisted via jc models
 
 **Status:** implemented on `feature/logger-package`, shipped with jc **1.1.3** (commits 12827aa, 0b9e353,
-3494ebf, 064ccae; 17 log tests green, registered in `test_assets/jc_testng.xml`). Source implementation:
-`de.jare.narrator.game.log` in `git_supply` (18 files, ~1960 LOC, plus `test_jme/.../LogMeasureNGTest.java`,
-7 TestNG tests, 51/51 green per git history). Target: new top-level package **`de.jare.log`** in jc core,
-next to `de.jare.debug` (see `package-tree.md` for the top-level `de.jare/*` packages).
+3494ebf, 064ccae, 601d6a9, 1725e1a; 20 log tests green, registered in `test_assets/jc_testng.xml`).
+Source implementation: `de.jare.narrator.game.log` in `git_supply` (18 files, ~1960 LOC, plus
+`test_jme/.../LogMeasureNGTest.java`, 7 TestNG tests, 51/51 green per git history). Target: new top-level
+package **`de.jare.log`** in jc core — the top-level `de.jare/*` packages are `debug`, `javaparser`,
+`jsoncasted`, `jsonconfig`, `jsonpost`, `tree`, and `log` joins them next to `de.jare.debug`.
 
 Implementation notes vs. this concept: level/category are stored scheme-independently (severity int +
 strings) in `LogEntry` and in the JSON models, so a scheme swap never breaks persisted JSON; the JUL bridge
 installs on the JUL **root** logger (`JulLogHandler.install()`), and the JUL global logger ("global") maps
-to `Log.DEFAULT_CATEGORY`.
+to `Log.DEFAULT_CATEGORY`. The convenience statics (`Log.info(...)` etc.) are scheme-independent too: they
+log fixed severity bands 0..4 via `Log.logRaw` (level name from `LogLevelScheme.nameOfValue`, fallback
+`STEP<n>`), so they keep working after a scheme swap; only the typed `log(String, Enum, ...)` overload
+requires a constant of the registered scheme's enum.
 
-**See also:** `package-tree.md` (package layout), wjj `docs/concepts/` (editor-side usage).
+**See also:** wjj `docs/concepts/` (editor-side usage). Note: `package-tree.md` is about the model's
+persisted repo tree, not the Java package layout.
 
 ## 1. Problem / motivation
 
