@@ -17,6 +17,7 @@
   <test name="JsonCastedTests">
     <classes>
     <class name="de.jare.log.LogCoreNGTest"/>
+    <class name="de.jare.log.LogJsonNGTest"/>
     <class name="de.jare.jsonpost.PostJsonClientNGTest"/>
     <class name="de.jare.jsonpost.PostJsonChatNGTest"/>
     <class name="de.jare.impltest.TestBoxNGTest"/>

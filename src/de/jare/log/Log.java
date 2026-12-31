@@ -6,6 +6,12 @@
  */
 package de.jare.log;
 
+import de.jare.debug.JsonDebugLevel;
+import de.jare.jsoncasted.io.JsonObjectWriter;
+import de.jare.jsoncasted.io.JsonParser;
+import de.jare.jsoncasted.io.convertservice.WoodResolution;
+import de.jare.jsoncasted.item.builder.JsonBuilder;
+import de.jare.log.def.JsonLogDefinition;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
@@ -346,6 +352,57 @@ public final class Log {
         if (logDir != null) {
             this.logDir = logDir;
         }
+    }
+
+    // --- JSON persistence (model: JsonLogDefinition) ---
+
+    /**
+     * Serializes the current buffer to a JSON string.
+     */
+    public String saveJsonString() throws Exception {
+        return toJsonString(buffer);
+    }
+
+    /**
+     * Serializes any buffer to a JSON string.
+     */
+    public static String toJsonString(final LogBuffer buffer) throws Exception {
+        return JsonObjectWriter.writeToString(buffer, JsonLogDefinition.INSTANCE);
+    }
+
+    /**
+     * Saves the current buffer to a JSON file.
+     */
+    public void saveJson(final File file) throws Exception {
+        JsonObjectWriter.write(buffer, file, JsonLogDefinition.INSTANCE);
+    }
+
+    /**
+     * Loads a JSON file into a fresh {@link LogBuffer} (the current buffer is not touched).
+     */
+    public static LogBuffer loadJson(final File file) throws Exception {
+        final WoodResolution reso = JsonParser.parse(file,
+                JsonLogDefinition.INSTANCE.getDescriptor(),
+                JsonLogDefinition.INSTANCE.getRootClass().getcName(),
+                JsonDebugLevel.SIMPLE);
+        if (reso.hasExceptions() || reso.getAnswer() == null) {
+            throw new IllegalStateException("Log JSON parse failed: " + reso.getUnmodifiableExceptions());
+        }
+        return (LogBuffer) JsonBuilder.buildInstance(JsonLogDefinition.INSTANCE.getModel(), true, reso.getAnswer());
+    }
+
+    /**
+     * Parses a JSON string into a fresh {@link LogBuffer}.
+     */
+    public static LogBuffer loadJsonString(final String json) throws Exception {
+        final WoodResolution reso = JsonParser.parse(json,
+                JsonLogDefinition.INSTANCE.getDescriptor(),
+                JsonLogDefinition.INSTANCE.getRootClass().getcName(),
+                JsonDebugLevel.SIMPLE);
+        if (reso.hasExceptions() || reso.getAnswer() == null) {
+            throw new IllegalStateException("Log JSON parse failed: " + reso.getUnmodifiableExceptions());
+        }
+        return (LogBuffer) JsonBuilder.buildInstance(JsonLogDefinition.INSTANCE.getModel(), true, reso.getAnswer());
     }
 
 }
