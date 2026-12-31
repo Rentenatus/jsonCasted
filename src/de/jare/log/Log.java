@@ -11,10 +11,20 @@ import de.jare.jsoncasted.io.JsonObjectWriter;
 import de.jare.jsoncasted.io.JsonParser;
 import de.jare.jsoncasted.io.convertservice.WoodResolution;
 import de.jare.jsoncasted.item.builder.JsonBuilder;
+import de.jare.log.def.JsonLogConfigDefinition;
 import de.jare.log.def.JsonLogDefinition;
+import de.jare.log.def.LogDebugConfig;
+import de.jare.log.def.LogMeasureDefinition;
+import de.jare.log.def.LogTriggerDef;
 import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -81,6 +91,8 @@ public final class Log {
     private final LogBuffer buffer = new LogBuffer();
     private final Map<String, Integer> minSeverityByCategory = new HashMap<>();
     private final AtomicLong sequenceCounter = new AtomicLong(0L);
+    private final List<LogMeasureDefinition> measureDefs = new CopyOnWriteArrayList<>();
+    private final List<LogMeasurement> measurements = new CopyOnWriteArrayList<>();
     private final Object lock = new Object();
 
     private int defaultMinSeverity = DEFAULT_MIN_SEVERITY;
@@ -109,6 +121,10 @@ public final class Log {
     public void setLevelScheme(final LogLevelScheme<? extends Enum<?>> newScheme) {
         if (newScheme != null) {
             this.scheme = newScheme;
+            // level names resolve through the scheme -> cached triggers are stale now
+            for (final LogMeasureDefinition def : measureDefs) {
+                def.clearTriggerCache();
+            }
         }
     }
 
@@ -177,6 +193,8 @@ public final class Log {
             resetLevels();
             buffer.clear();
             sequenceCounter.set(0L);
+            measureDefs.clear();
+            measurements.clear();
         }
     }
 
@@ -241,6 +259,8 @@ public final class Log {
         synchronized (lock) {
             final LogEntry entry = new LogEntry(nextSequence(sequenceCounter), System.currentTimeMillis(),
                     category != null ? category : DEFAULT_CATEGORY, levelName, severity, message, detail);
+            // every call is evaluated against the measurement triggers — even below the record level
+            processMeasurements(entry);
             if (!isEnabled(entry.getCategory(), severity)) {
                 return null;
             }
@@ -351,6 +371,222 @@ public final class Log {
     public void setLogDir(final File logDir) {
         if (logDir != null) {
             this.logDir = logDir;
+        }
+    }
+
+    // --- measurements ("Beobachtungen") ---
+
+    /**
+     * @return unmodifiable view of all measurements (open and closed)
+     */
+    public List<LogMeasurement> getMeasurements() {
+        return Collections.unmodifiableList(measurements);
+    }
+
+    public void addMeasureDefinition(final LogMeasureDefinition def) {
+        if (def != null) {
+            measureDefs.add(def);
+        }
+    }
+
+    public List<LogMeasureDefinition> getMeasureDefinitions() {
+        return Collections.unmodifiableList(measureDefs);
+    }
+
+    /**
+     * Explicitly starts the measurement with the given definition name (uses the current click).
+     *
+     * @return the opened measurement, or null if no enabled definition with that name exists
+     */
+    public LogMeasurement beginMeasure(final String name) {
+        synchronized (lock) {
+            for (final LogMeasureDefinition def : measureDefs) {
+                if (def.isEnabled() && def.getName() != null && def.getName().equals(name) && !isStarted(def)) {
+                    return startMeasurement(def, sequenceCounter.get(), System.currentTimeMillis());
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Explicitly closes the open measurement with the given name (writes the log file).
+     */
+    public boolean endMeasure(final String name) {
+        synchronized (lock) {
+            for (final LogMeasurement m : measurements) {
+                if (m.isOpen() && name != null && name.equals(m.getName())) {
+                    closeMeasurement(m, sequenceCounter.get(), System.currentTimeMillis());
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Emergency save on shutdown: fires the {@code app-close} event (closes event-triggered
+     * measurements), force-closes all still-open measurements (each writes its file) and persists the
+     * whole session buffer as {@code <yyyyMMdd-HHmmss>_session.json} in the log directory.
+     */
+    public void shutdown() {
+        event("app-close");
+        synchronized (lock) {
+            final long click = sequenceCounter.get();
+            final long now = System.currentTimeMillis();
+            for (final LogMeasurement m : new ArrayList<>(measurements)) {
+                if (m.isOpen()) {
+                    closeMeasurement(m, click, now);
+                }
+            }
+            if (buffer.size() > 0) {
+                try {
+                    if (!logDir.exists() && !logDir.mkdirs()) {
+                        return;
+                    }
+                    final String prefix = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date(now));
+                    JsonObjectWriter.write(buffer, new File(logDir, prefix + "_session.json"),
+                            JsonLogDefinition.INSTANCE);
+                } catch (Exception ex) {
+                    System.err.println("LOG ERROR> shutdown buffer save failed: " + ex);
+                }
+            }
+        }
+    }
+
+    /**
+     * Loads a debug config JSON (model: {@link JsonLogConfigDefinition}) and activates its measurements.
+     */
+    public void loadConfig(final File file) throws Exception {
+        final WoodResolution reso = JsonParser.parse(file,
+                JsonLogConfigDefinition.INSTANCE.getDescriptor(),
+                JsonLogConfigDefinition.INSTANCE.getRootClass().getcName(),
+                JsonDebugLevel.SIMPLE);
+        if (reso.hasExceptions() || reso.getAnswer() == null) {
+            throw new IllegalStateException("Log config parse failed: " + reso.getUnmodifiableExceptions());
+        }
+        applyConfig((LogDebugConfig) JsonBuilder.buildInstance(
+                JsonLogConfigDefinition.INSTANCE.getModel(), true, reso.getAnswer()));
+    }
+
+    public void applyConfig(final LogDebugConfig cfg) {
+        if (cfg == null) {
+            return;
+        }
+        if (cfg.getLogDir() != null && !cfg.getLogDir().isEmpty()) {
+            logDir = new File(cfg.getLogDir());
+        }
+        if (cfg.getMeasures() != null) {
+            for (final LogMeasureDefinition def : cfg.getMeasures()) {
+                addMeasureDefinition(def);
+            }
+        }
+    }
+
+    private boolean isStarted(final LogMeasureDefinition def) {
+        for (final LogMeasurement m : measurements) {
+            if (m.getDefinition() == def) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Evaluates start/end triggers of all measurement definitions against the given entry.
+     * Must be called under {@link #lock}.
+     */
+    private void processMeasurements(final LogEntry entry) {
+        if (entry == null || measureDefs.isEmpty()) {
+            return;
+        }
+        final long click = entry.getSequence();
+        // start triggers (no context yet)
+        for (final LogMeasureDefinition def : measureDefs) {
+            if (!def.isEnabled() || def.getStart() == null || isStarted(def)) {
+                continue;
+            }
+            final LogTrigger trigger = def.getStart().toTrigger();
+            if (trigger != null && trigger.matches(click, entry, null)) {
+                startMeasurement(def, click, entry.getTimestamp());
+            }
+        }
+        // end triggers of open measurements (first matching end trigger closes)
+        for (final LogMeasurement m : measurements) {
+            if (!m.isOpen()) {
+                continue;
+            }
+            // capture: everything at or above the measurement's own capture severity (default: all),
+            // independent of the global record level
+            if (entry.getSeverity() >= m.getDefinition().getCaptureSeverity()) {
+                m.addCaptured(entry);
+            }
+            if (m.getDefinition().getEnd() == null) {
+                continue;
+            }
+            final LogMeasureContext ctx = m.context();
+            for (final LogTriggerDef endDef : m.getDefinition().getEnd()) {
+                final LogTrigger trigger = endDef != null ? endDef.toTrigger() : null;
+                if (trigger != null && trigger.matches(click, entry, ctx)) {
+                    closeMeasurement(m, click, entry.getTimestamp());
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Internal lifecycle note: printed to console only — consumes no click, is not buffered and does
+     * not evaluate triggers (keeps click semantics clean and avoids recursion).
+     */
+    private void logInternal(final String message) {
+        if (consoleEnabled) {
+            System.out.println("LOG> " + message);
+        }
+    }
+
+    private LogMeasurement startMeasurement(final LogMeasureDefinition def, final long click, final long timestamp) {
+        final LogMeasurement m = new LogMeasurement(def);
+        m.setOpen(true);
+        m.setStartClick(click);
+        m.setStartTimestamp(timestamp);
+        measurements.add(m);
+        logInternal("measure STARTED '" + def.getName() + "' at click " + click);
+        return m;
+    }
+
+    private void closeMeasurement(final LogMeasurement m, final long endClick, final long endTimestamp) {
+        m.setOpen(false);
+        m.setEndClick(endClick);
+        m.setEndTimestamp(endTimestamp);
+        final File file = writeMeasurementFile(m);
+        logInternal("measure CLOSED '" + m.getName() + "' clicks " + m.getStartClick() + ".." + endClick
+                + (file != null ? " -> " + file.getPath() : " (file write failed)"));
+    }
+
+    /**
+     * Writes the entries captured by the measurement as JSON into the log directory.
+     * Filename: {@code <yyyyMMdd-HHmmss>_<name>.json} (timestamp prefix for comparing over time).
+     *
+     * @return the written file, or null on failure
+     */
+    private File writeMeasurementFile(final LogMeasurement m) {
+        try {
+            if (!logDir.exists() && !logDir.mkdirs()) {
+                return null;
+            }
+            final String prefix = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date(m.getStartTimestamp()));
+            final String safeName = String.valueOf(m.getName()).replaceAll("[^a-zA-Z0-9_.-]", "_");
+            final File file = new File(logDir, prefix + "_" + safeName + ".json");
+            final LogBuffer slice = new LogBuffer();
+            for (final LogEntry e : m.getCaptured()) {
+                slice.add(e);
+            }
+            JsonObjectWriter.write(slice, file, JsonLogDefinition.INSTANCE);
+            return file;
+        } catch (Exception ex) {
+            System.err.println("LOG ERROR> writing measurement file failed: " + ex);
+            return null;
         }
     }
 
