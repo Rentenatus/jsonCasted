@@ -1,9 +1,15 @@
 # Logger Concept (jc) — `de.jare.log`: runtime logging + trigger measurements, JSON-persisted via jc models
 
-**Status:** proposed (concept only, not implemented). Source implementation: `de.jare.narrator.game.log`
-in `git_supply` (18 files, ~1960 LOC, plus `test_jme/.../LogMeasureNGTest.java`, 7 TestNG tests, 51/51 green
-per git history). Target: new top-level package **`de.jare.log`** in jc core, next to `de.jare.debug`
-(see `package-tree.md` for the top-level `de.jare/*` packages), shipped with jc **1.1.3**.
+**Status:** implemented on `feature/logger-package`, shipped with jc **1.1.3** (commits 12827aa, 0b9e353,
+3494ebf, 064ccae; 17 log tests green, registered in `test_assets/jc_testng.xml`). Source implementation:
+`de.jare.narrator.game.log` in `git_supply` (18 files, ~1960 LOC, plus `test_jme/.../LogMeasureNGTest.java`,
+7 TestNG tests, 51/51 green per git history). Target: new top-level package **`de.jare.log`** in jc core,
+next to `de.jare.debug` (see `package-tree.md` for the top-level `de.jare/*` packages).
+
+Implementation notes vs. this concept: level/category are stored scheme-independently (severity int +
+strings) in `LogEntry` and in the JSON models, so a scheme swap never breaks persisted JSON; the JUL bridge
+installs on the JUL **root** logger (`JulLogHandler.install()`), and the JUL global logger ("global") maps
+to `Log.DEFAULT_CATEGORY`.
 
 **See also:** `package-tree.md` (package layout), wjj `docs/concepts/` (editor-side usage).
 

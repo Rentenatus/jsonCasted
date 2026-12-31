@@ -36,7 +36,7 @@ public class JavaLiteMavenNGTest {
     @Test
     public void readsJcPomWithPropertySubstitution() throws Exception {
         final PomInfo pom = MavenPomReader.read(jcPom());
-        assertEquals(pom.coordinates(), "de.jare.jsoncasted:jsoncasted:1.1.2");
+        assertEquals(pom.coordinates(), "de.jare.jsoncasted:jsoncasted:1.1.3");
         assertEquals(pom.getPackaging(), "jar");
         assertEquals(pom.getProperties().get("testng.version"), "7.10.2");
         assertEquals(pom.getDependencies().size(), 1);
@@ -51,7 +51,7 @@ public class JavaLiteMavenNGTest {
     @Test
     public void loadMavenProjectMergesSourcesAndDependencyJars() throws Exception {
         final LiteProject p = JavaLiteProjectService.loadMavenProject(jcPom(), true);
-        assertEquals(p.getName(), "de.jare.jsoncasted:jsoncasted:1.1.2");
+        assertEquals(p.getName(), "de.jare.jsoncasted:jsoncasted:1.1.3");
         // own sources loaded
         assertNotNull(p.byFqn("de.jare.jsoncasted.gen.engine.GeneratorEngine"), "jc sources in the project");
         // testng dependency jar loaded from ~/.m2 at signature level
