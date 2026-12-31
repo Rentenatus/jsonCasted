@@ -120,6 +120,19 @@ public final class LogLevelScheme<E extends Enum<E>> {
     }
 
     /**
+     * @param value a severity value
+     * @return the constant name for that value, or {@code null} if no constant has it
+     */
+    public String nameOfValue(final int value) {
+        for (final E v : values) {
+            if (valueFn.applyAsInt(v) == value) {
+                return v.name();
+            }
+        }
+        return null;
+    }
+
+    /**
      * @return the lowest severity value of the scheme
      */
     public int minValue() {

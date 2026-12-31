@@ -249,6 +249,17 @@ public final class Log {
     }
 
     /**
+     * Scheme-independent entry point (used by bridges like {@code de.jare.log.jul.JulLogHandler}):
+     * logs with a raw severity int + level name. Every call consumes a click (sequence number).
+     *
+     * @return the created entry when recorded, or {@code null} when below the record level
+     */
+    public LogEntry logRaw(final String category, final int severity, final String levelName,
+            final String message, final String detail) {
+        return logResolved(category, severity, levelName, message, detail);
+    }
+
+    /**
      * Logs one entry. Every call consumes a click (sequence number). Only entries passing
      * {@link #isEnabled} are buffered and printed.
      *
