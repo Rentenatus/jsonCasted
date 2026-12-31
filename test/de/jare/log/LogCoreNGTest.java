@@ -150,6 +150,68 @@ public class LogCoreNGTest {
     }
 
     @Test
+    public void testStaticsWorkUnderForeignScheme() {
+        final Log log = Log.get();
+        log.reset();
+        log.setConsoleEnabled(false);
+        log.setDefaultMinSeverity(0); // record everything
+        log.setLevelScheme(LogLevelScheme.of(
+                ForeignLevel.class, Arrays.asList(ForeignLevel.values()), ForeignLevel::getValue));
+        try {
+            // convenience statics must NOT throw under a swapped scheme (fixed bands 0..4)
+            final LogEntry info = Log.info("X", "hello");
+            assertNotNull(info);
+            assertEquals(info.getSeverity(), 2);
+            // no foreign constant has value 2 -> fallback name
+            assertEquals(info.getLevel(), "STEP3");
+            final LogEntry err = Log.error("X", "boom", new RuntimeException("x"));
+            assertEquals(err.getSeverity(), 4);
+            assertTrue(err.getDetail().contains("RuntimeException"));
+            // event entries still carry the prefix (shutdown relies on this)
+            final LogEntry ev = Log.event("app-close");
+            assertEquals(ev.getMessage(), Log.EVENT_PREFIX + "app-close");
+            assertEquals(ev.getSeverity(), 2);
+            // typed overload still resolves foreign constants
+            assertEquals(log.log("X", ForeignLevel.HIGH, "typed").getSeverity(), 9);
+            // and still rejects a mismatching enum
+            try {
+                log.log("X", LogStep.STEP3, "mismatch");
+                fail("expected IllegalArgumentException for enum not matching the scheme");
+            } catch (IllegalArgumentException expected) {
+                // ok
+            }
+        } finally {
+            log.setLevelScheme(LogLevelScheme.defaultScheme());
+            log.reset();
+        }
+    }
+
+    @Test
+    public void testSchemeSwapClearsTriggerCache() {
+        final Log log = Log.get();
+        log.reset();
+        log.setConsoleEnabled(false);
+        final de.jare.log.def.LogTriggerDef def = new de.jare.log.def.LogTriggerDef(de.jare.log.LogTriggerType.LEVEL);
+        def.setCategory("GEO");
+        def.setLevel("STEP2");
+        log.addMeasureDefinition(new de.jare.log.def.LogMeasureDefinition("m", def, null));
+        try {
+            final de.jare.log.LogTrigger t1 = def.toTrigger();
+            assertEquals(((de.jare.log.trigger.LevelTrigger) t1).getMinSeverity(), 1); // STEP2 under default scheme
+            assertSame(def.toTrigger(), t1); // cached
+
+            log.setLevelScheme(LogLevelScheme.of(
+                    ForeignLevel.class, Arrays.asList(ForeignLevel.values()), ForeignLevel::getValue));
+            final de.jare.log.LogTrigger t2 = def.toTrigger();
+            assertNotSame(t2, t1); // cache was cleared by setLevelScheme
+            // "STEP2" unknown under the foreign scheme -> default INFO-equivalent
+            assertEquals(((de.jare.log.trigger.LevelTrigger) t2).getMinSeverity(), Log.DEFAULT_MIN_SEVERITY);
+        } finally {
+            log.reset();
+        }
+    }
+
+    @Test
     public void testFormat() {
         assertEquals(Log.format(entry(0, "GEO", 2, "hello")), "GEO> hello");
         assertEquals(Log.format(entry(1, "ACT", 4, "failed")), "ACT STEP5> failed");

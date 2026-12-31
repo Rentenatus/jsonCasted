@@ -320,45 +320,64 @@ public final class Log {
         }
     }
 
-    // --- convenience level methods (default scheme LogStep) ---
+    // --- convenience level methods (scheme-independent: fixed severity bands 0..4) ---
+
+    /**
+     * Level name for a fixed severity band under the active scheme; fallback "STEP&lt;n&gt;".
+     */
+    private String levelNameFor(final int severity) {
+        final String name = scheme.nameOfValue(severity);
+        return name != null ? name : "STEP" + (severity + 1);
+    }
+
+    /**
+     * Logs with a fixed severity band (0=trace .. 4=error). Works under ANY registered scheme —
+     * unlike the typed {@link #log(String, Enum, String, String)} overload, which requires a
+     * constant of the scheme's own enum.
+     */
+    private static LogEntry step(final int severity, final String category, final String message,
+            final String detail) {
+        final Log log = get();
+        return log.logRaw(category, severity, log.levelNameFor(severity), message, detail);
+    }
 
     public static LogEntry trace(final String category, final String message) {
-        return get().log(category, LogStep.STEP1, message, null);
+        return step(0, category, message, null);
     }
 
     public static LogEntry debug(final String category, final String message) {
-        return get().log(category, LogStep.STEP2, message, null);
+        return step(1, category, message, null);
     }
 
     public static LogEntry debug(final String category, final String message, final String detail) {
-        return get().log(category, LogStep.STEP2, message, detail);
+        return step(1, category, message, detail);
     }
 
     public static LogEntry info(final String category, final String message) {
-        return get().log(category, LogStep.STEP3, message, null);
+        return step(2, category, message, null);
     }
 
     public static LogEntry warn(final String category, final String message) {
-        return get().log(category, LogStep.STEP4, message, null);
+        return step(3, category, message, null);
     }
 
     public static LogEntry warn(final String category, final String message, final String detail) {
-        return get().log(category, LogStep.STEP4, message, detail);
+        return step(3, category, message, detail);
     }
 
     public static LogEntry error(final String category, final String message) {
-        return get().log(category, LogStep.STEP5, message, null);
+        return step(4, category, message, null);
     }
 
     public static LogEntry error(final String category, final String message, final Throwable t) {
-        return get().log(category, LogStep.STEP5, message, t != null ? String.valueOf(t) : null);
+        return step(4, category, message, t != null ? String.valueOf(t) : null);
     }
 
     /**
      * Logs an explicit event entry ({@code event:<name>}); matched by event triggers.
      */
     public static LogEntry event(final String name) {
-        return get().log(DEFAULT_CATEGORY, LogStep.STEP3, EVENT_PREFIX + name, null);
+        return step(2, DEFAULT_CATEGORY, EVENT_PREFIX + name, null);
     }
 
     // --- buffer / console / log dir ---
